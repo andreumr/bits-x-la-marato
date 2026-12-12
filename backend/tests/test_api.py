@@ -181,6 +181,15 @@ def test_stale_proposal_is_refused(client, engine):
     assert r.status_code == 409 and r.json()["error"]["code"] == "proposal_stale"
 
 
+def test_invalid_proposal_is_refused(client, engine):
+    engine.result = feasible([move_ap002("2027-02-03", "09:00", "09:50")])  # RM01 no trabaja el 3/2
+    prop = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
+    r = client.post(f"/proposals/{prop['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "proposal_invalid"
+    assert {d["code"] for d in r.json()["error"]["details"]} == {"resource_unavailable"}
+    assert client.get("/participants/P001", headers=COORD).json()["appointments"][1]["date"] == "2027-02-02"
+
+
 def test_e06_infeasible(client, engine):
     engine.result = INFEASIBLE
     prop = client.post("/incidents", headers=COORD, json={"scenario": "E06"}).json()["proposal"]
@@ -222,7 +231,10 @@ def test_request_on_other_participant_appointment(client):
 
 
 # ------------------------------------------------------------------ planificació amb precalculat (pla B)
-def test_plan_from_precalculated_scenario(client, tmp_path):
+def test_plan_from_precalculated_scenario(client, tmp_path, monkeypatch):
+    # El precalculado de este test es incompleto a propósito (solo A01): aquí se prueba el flujo del plan B,
+    # no el validador, que lo rechazaría (ver test_invalid_proposal_is_refused).
+    monkeypatch.setattr(planning, "violations", lambda conn, diff: [])
     (tmp_path / "scenarios").mkdir()
     create = {"participant_id": "P002", "visit_id": "S", "activity_id": "A01", "action": "create", "before": None,
               "after": {"date": "2027-02-03", "start": "09:00", "end": "09:30", "resource_ids": ["NEU01", "CON01"]}}

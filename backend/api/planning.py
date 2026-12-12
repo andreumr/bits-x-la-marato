@@ -73,8 +73,12 @@ def _slot(s: dict) -> dict:
 
 
 def violations(conn, diff: list[dict]) -> list[dict] | None:
-    """Infraccions de l'agenda resultant, o None si el validador encara no està fet."""
+    """Infraccions que la proposta afegeix a l'agenda actual (les que ja hi havia no compten),
+    o None si el validador encara no està fet."""
     try:
-        return validator.validate(apply_diff_to_state(load_state(conn), diff))
+        state = load_state(conn)
+        before = {validator.violation_key(v) for v in validator.validate(state)}
+        after = validator.validate(apply_diff_to_state(state, diff))
     except NotImplementedError:
         return None
+    return [v for v in after if validator.violation_key(v) not in before]
