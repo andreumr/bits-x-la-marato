@@ -238,6 +238,18 @@ def test_e10_change_with_engine_and_approve(client, engine):
     assert req["proposal_id"]
     client.post(f"/proposals/{req['proposal_id']}/approve", headers=COORD, json={"profile": "min_changes"})
     assert client.get("/requests", headers=COORD).json()["items"][0]["status"] == "resolved"
+    # el participant rep al xat que la seva sol·licitud s'ha resolt
+    items = client.get("/participants/P001/messages", headers=P001).json()["items"]
+    last = [x for x in items if x["from"] == "coord"][-1]
+    assert last["kind"] == "message" and last["text"].startswith("Fet: hem canviat la cita de"), last["text"]
+
+
+def test_rejected_request_tells_the_participant_why(client, engine):
+    req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
+    client.post(f"/proposals/{req['proposal_id']}/reject", headers=COORD, json={"reason": "No hi ha cap altra hora de RM aquella setmana"})
+    last = client.get("/participants/P001/messages", headers=P001).json()["items"][-1]
+    assert last["from"] == "coord" and "no l'hem pogut atendre" in last["text"]
+    assert "Motiu: No hi ha cap altra hora de RM aquella setmana." in last["text"]
 
 
 def test_request_on_other_participant_appointment(client):

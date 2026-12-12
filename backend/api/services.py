@@ -251,3 +251,29 @@ def _close_links(conn, p: dict, outcome: str) -> None:
         repo.update_incident(conn, {**inc, "status": "resolved" if outcome == "resolved" else "open"})
     if kind == "request" and ref and (req := repo.get_request(conn, ref)):
         repo.update_request(conn, {**req, "status": outcome})
+        if (text := _request_reply(conn, p, req, outcome)):
+            repo.insert_notification(conn, {"to": req["participant_id"], "channel": "chat", "from": "coord",
+                                            "at": p["resolved"]["at"], "text": text})
+
+
+def _request_reply(conn, p: dict, req: dict, outcome: str) -> str | None:
+    """Missatge al xat del participant quan coordinació resol la seva sol·licitud de canviar o anul·lar una cita.
+    Les que tanca el sistema (proposta obsoleta) no s'expliquen al participant: no és una resposta de coordinació."""
+    res = p.get("resolved") or {}
+    if res.get("by") == "system":
+        return None
+    appt = repo.get_appointment(conn, req.get("appointment_id") or "")
+    what = f"la cita de {appt['activity_name']} del {human_date(appt['date'])}" if appt else "la teva cita"
+    verb = "anul·lar" if req.get("type") == "cancel" else "canviar"
+    if outcome == "rejected":
+        why = f" Motiu: {res['reason'].rstrip('.')}." if res.get("reason") else ""
+        return (f"Hem revisat la teva sol·licitud per {verb} {what} i no l'hem pogut atendre.{why} "
+                "La cita es manté com estava. Si ho necessites, escriu-nos i ho mirem.")
+    if req.get("type") == "cancel":
+        return f"Fet: hem anul·lat {what}, tal com demanaves."
+    alt = next((a for a in p.get("alternatives", []) if a["profile"] == res.get("profile")), None)
+    new = next((d["after"] for d in (alt or {}).get("diff", [])
+                if d.get("appointment_id") == req.get("appointment_id") and d.get("after")), None)
+    if new:
+        return f"Fet: hem canviat {what}. Ara és el {human_date(new['date'])} a les {new['start']}."
+    return f"Hem resolt la teva sol·licitud per {verb} {what}. Consulta les teves cites per veure com queden."
