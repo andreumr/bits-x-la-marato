@@ -252,15 +252,15 @@ def participant_ids(conn, study_id: str | None = None) -> list[str]:
 
 
 def participant_code(participant_id: str, study_id: str) -> str:
-    """Codi del participant dins del seu estudi (P001…). L'id és global: és el codi, o «ESTUDI-codi» si un
-    altre estudi ja feia servir aquest codi quan es va donar d'alta."""
+    """Codi del participant dins del seu estudi (P001…). L'id global és «ESTUDI-codi»; els 10 participants
+    originals de NEURO-RUTA-02 (dades de l'organització) conserven el codi pelat com a id."""
     prefix = f"{study_id}-"
     return participant_id[len(prefix):] if participant_id.startswith(prefix) else participant_id
 
 
 def new_participant_id(conn, study_id: str, code: str) -> str:
-    taken = conn.execute("SELECT 1 FROM participants WHERE id = ?", (code,)).fetchone()
-    return f"{study_id}-{code}" if taken else code
+    """Id global d'un participant nou: sempre «ESTUDI-codi»."""
+    return f"{study_id}-{code}"
 
 
 def participant_records(conn, study_id: str | None = None) -> list[dict]:

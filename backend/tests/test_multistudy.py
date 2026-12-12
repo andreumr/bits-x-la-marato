@@ -202,13 +202,13 @@ def test_plan_several_studies_at_once(client, engine):
     create_memo_study(client)
     prop = client.post("/plan", headers=COORD, json={}).json()
     call = engine.calls[-1]
-    assert set(call["participant_ids"]) == {f"P{i:03d}" for i in range(1, 11)} | {"M001", "M002"}
+    assert set(call["participant_ids"]) == {f"P{i:03d}" for i in range(1, 11)} | {"MEMO-LITE-M001", "MEMO-LITE-M002"}
     assert set(call["state"]["protocols"]) == {"NEURO-RUTA-02", "MEMO-LITE"}
     assert prop["reason"]["type"] == "initial_plan" and prop["reason"]["id"] == "MEMO-LITE+NEURO-RUTA-02"
     assert "MEMO-LITE, NEURO-RUTA-02" in prop["reason"]["text"]
 
-    client.post("/plan", headers=COORD, json={"study_ids": ["MEMO-LITE"], "participant_ids": ["M002"]})
-    assert engine.calls[-1]["participant_ids"] == ["M002"]
+    client.post("/plan", headers=COORD, json={"study_ids": ["MEMO-LITE"], "participant_ids": ["MEMO-LITE-M002"]})
+    assert engine.calls[-1]["participant_ids"] == ["MEMO-LITE-M002"]
 
 
 def test_plan_one_study_sees_all_studies(client, engine):
@@ -216,7 +216,7 @@ def test_plan_one_study_sees_all_studies(client, engine):
     create_memo_study(client)
     client.post("/studies/MEMO-LITE/plan", headers=COORD, json={})
     call = engine.calls[-1]
-    assert call["participant_ids"] == ["M001", "M002"] and call["move_others"] is True
+    assert call["participant_ids"] == ["MEMO-LITE-M001", "MEMO-LITE-M002"] and call["move_others"] is True
     assert {p["study_id"] for p in call["state"]["participants"]} == {"NEURO-RUTA-02", "MEMO-LITE"}
     client.post("/studies/MEMO-LITE/plan", headers=COORD, json={"move_others": False})
     assert engine.calls[-1]["move_others"] is False
@@ -228,9 +228,9 @@ def test_plan_checks(client, engine):
     assert r.status_code == 409 and r.json()["error"]["code"] == "no_protocol"
     # sense protocol publicat, /plan sense estudis només planifica els que en tenen
     client.post("/plan", headers=COORD, json={})
-    assert not {"M001", "M002"} & set(engine.calls[-1]["participant_ids"])
-    r = client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={"participant_ids": ["P001", "M001"]})
-    assert r.status_code == 400 and r.json()["error"]["details"] == {"ids": ["M001"]}
+    assert not {"MEMO-LITE-M001", "MEMO-LITE-M002"} & set(engine.calls[-1]["participant_ids"])
+    r = client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={"participant_ids": ["P001", "MEMO-LITE-M001"]})
+    assert r.status_code == 400 and r.json()["error"]["details"] == {"ids": ["MEMO-LITE-M001"]}
     assert client.post("/plan", headers=COORD, json={"study_ids": ["NOPE"]}).status_code == 404
     assert client.post("/plan", headers=P001_ROLE, json={}).status_code == 403
 
@@ -259,14 +259,14 @@ def test_each_study_has_its_own_participant_codes(client):
     r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json=body)
     assert r.status_code == 201, r.json()
     assert r.json()["id"] == "MEMO-LITE-P001" and r.json()["code"] == "P001"
-    # un codi que cap altre estudi fa servir es queda tal qual
+    # l'id global sempre porta l'estudi, també amb un codi que cap altre estudi fa servir
     r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json={**body, "id": "P050"}).json()
-    assert r["id"] == r["code"] == "P050"
+    assert r["id"] == "MEMO-LITE-P050" and r["code"] == "P050"
     # dins del mateix estudi, el codi no es pot repetir
     r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json=body)
     assert r.status_code == 409 and r.json()["error"]["code"] == "participant_exists"
     items = client.get("/studies/MEMO-LITE/participants", headers=COORD).json()["items"]
-    assert {(p["id"], p["code"]) for p in items} == {("MEMO-LITE-P001", "P001"), ("P050", "P050")}
+    assert {(p["id"], p["code"]) for p in items} == {("MEMO-LITE-P001", "P001"), ("MEMO-LITE-P050", "P050")}
     neuro = client.get("/studies/NEURO-RUTA-02/participants", headers=COORD).json()["items"]
     assert next(p for p in neuro if p["id"] == "P001")["code"] == "P001"
     me = client.get("/participants/MEMO-LITE-P001", headers={"X-Role": "participant:MEMO-LITE-P001"})

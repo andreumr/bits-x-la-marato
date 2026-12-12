@@ -136,8 +136,8 @@ class ParticipantIn(BaseModel):
 
 @router.post("/studies/{study_id}/participants", status_code=201)
 def create_participant(study_id: str, body: ParticipantIn, conn=Depends(get_conn)):
-    """`id` és el codi dins de l'estudi (P001…): cada estudi té els seus. Si un altre estudi ja fa servir el
-    codi, l'id global passa a ser «ESTUDI-codi»; la resposta porta `id` (global, per a la resta de crides) i `code`."""
+    """`id` és el codi dins de l'estudi (P001…): cada estudi té els seus. L'id global és sempre
+    «ESTUDI-codi»; la resposta porta `id` (global, per a la resta de crides) i `code`."""
     _study(conn, study_id)
     code = body.id.strip()
     if not code:
