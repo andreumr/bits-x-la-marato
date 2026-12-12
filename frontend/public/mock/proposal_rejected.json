@@ -91,6 +91,7 @@
         {
           "appointment_id": "AP001",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "move",
           "before": {
@@ -115,6 +116,7 @@
         {
           "appointment_id": "AP101",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "move",
           "before": {
@@ -139,6 +141,7 @@
         {
           "appointment_id": "AP102",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "move",
           "before": {
@@ -163,6 +166,7 @@
         {
           "appointment_id": "AP002",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "move",
           "before": {
@@ -267,6 +271,7 @@
         {
           "appointment_id": "AP001",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "move",
           "before": {
@@ -291,6 +296,7 @@
         {
           "appointment_id": "AP101",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "move",
           "before": {
@@ -315,6 +321,7 @@
         {
           "appointment_id": "AP102",
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "move",
           "before": {

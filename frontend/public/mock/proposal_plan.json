@@ -89,8 +89,9 @@
       },
       "diff": [
         {
-          "appointment_id": "AP101",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -105,8 +106,9 @@
           }
         },
         {
-          "appointment_id": "AP102",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -121,8 +123,9 @@
           }
         },
         {
-          "appointment_id": "AP103",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -137,8 +140,9 @@
           }
         },
         {
-          "appointment_id": "AP104",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -153,8 +157,9 @@
           }
         },
         {
-          "appointment_id": "AP105",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -169,8 +174,9 @@
           }
         },
         {
-          "appointment_id": "AP106",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -185,8 +191,9 @@
           }
         },
         {
-          "appointment_id": "AP107",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -201,8 +208,9 @@
           }
         },
         {
-          "appointment_id": "AP108",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -217,8 +225,9 @@
           }
         },
         {
-          "appointment_id": "AP109",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -233,8 +242,9 @@
           }
         },
         {
-          "appointment_id": "AP110",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -249,8 +259,9 @@
           }
         },
         {
-          "appointment_id": "AP111",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -265,8 +276,9 @@
           }
         },
         {
-          "appointment_id": "AP112",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -281,8 +293,9 @@
           }
         },
         {
-          "appointment_id": "AP113",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -297,8 +310,9 @@
           }
         },
         {
-          "appointment_id": "AP150",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -309,12 +323,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP151",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -325,12 +341,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP152",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -341,12 +359,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP153",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -357,12 +377,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP154",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -373,12 +395,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP155",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -389,12 +413,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP201",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -409,8 +435,9 @@
           }
         },
         {
-          "appointment_id": "AP202",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -425,8 +452,9 @@
           }
         },
         {
-          "appointment_id": "AP203",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -441,8 +469,9 @@
           }
         },
         {
-          "appointment_id": "AP204",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -457,8 +486,9 @@
           }
         },
         {
-          "appointment_id": "AP205",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -473,8 +503,9 @@
           }
         },
         {
-          "appointment_id": "AP206",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -489,8 +520,9 @@
           }
         },
         {
-          "appointment_id": "AP207",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -505,8 +537,9 @@
           }
         },
         {
-          "appointment_id": "AP208",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -521,8 +554,9 @@
           }
         },
         {
-          "appointment_id": "AP209",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -537,8 +571,9 @@
           }
         },
         {
-          "appointment_id": "AP210",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -553,8 +588,9 @@
           }
         },
         {
-          "appointment_id": "AP211",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -569,8 +605,9 @@
           }
         },
         {
-          "appointment_id": "AP212",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -585,8 +622,9 @@
           }
         },
         {
-          "appointment_id": "AP213",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -601,8 +639,9 @@
           }
         },
         {
-          "appointment_id": "AP214",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -617,8 +656,9 @@
           }
         },
         {
-          "appointment_id": "AP250",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -629,12 +669,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP251",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -645,12 +687,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP252",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -661,12 +705,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP253",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -677,12 +723,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP254",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -693,12 +741,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP255",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -709,12 +759,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP301",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -729,8 +781,9 @@
           }
         },
         {
-          "appointment_id": "AP302",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -745,8 +798,9 @@
           }
         },
         {
-          "appointment_id": "AP303",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -761,8 +815,9 @@
           }
         },
         {
-          "appointment_id": "AP304",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -777,8 +832,9 @@
           }
         },
         {
-          "appointment_id": "AP305",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -793,8 +849,9 @@
           }
         },
         {
-          "appointment_id": "AP306",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -809,8 +866,9 @@
           }
         },
         {
-          "appointment_id": "AP307",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -825,8 +883,9 @@
           }
         },
         {
-          "appointment_id": "AP308",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -841,8 +900,9 @@
           }
         },
         {
-          "appointment_id": "AP309",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -857,8 +917,9 @@
           }
         },
         {
-          "appointment_id": "AP310",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -873,8 +934,9 @@
           }
         },
         {
-          "appointment_id": "AP311",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -889,8 +951,9 @@
           }
         },
         {
-          "appointment_id": "AP312",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -905,8 +968,9 @@
           }
         },
         {
-          "appointment_id": "AP313",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -921,8 +985,9 @@
           }
         },
         {
-          "appointment_id": "AP314",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -937,8 +1002,9 @@
           }
         },
         {
-          "appointment_id": "AP315",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -953,8 +1019,9 @@
           }
         },
         {
-          "appointment_id": "AP350",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -965,12 +1032,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP351",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -981,12 +1050,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP352",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -997,12 +1068,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP353",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1013,12 +1086,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP354",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1029,12 +1104,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP355",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1045,12 +1122,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP401",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -1065,8 +1144,9 @@
           }
         },
         {
-          "appointment_id": "AP402",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1081,8 +1161,9 @@
           }
         },
         {
-          "appointment_id": "AP403",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1097,8 +1178,9 @@
           }
         },
         {
-          "appointment_id": "AP404",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -1113,8 +1195,9 @@
           }
         },
         {
-          "appointment_id": "AP405",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -1129,8 +1212,9 @@
           }
         },
         {
-          "appointment_id": "AP406",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1145,8 +1229,9 @@
           }
         },
         {
-          "appointment_id": "AP407",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1161,8 +1246,9 @@
           }
         },
         {
-          "appointment_id": "AP408",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1177,8 +1263,9 @@
           }
         },
         {
-          "appointment_id": "AP409",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1193,8 +1280,9 @@
           }
         },
         {
-          "appointment_id": "AP410",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1209,8 +1297,9 @@
           }
         },
         {
-          "appointment_id": "AP411",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1225,8 +1314,9 @@
           }
         },
         {
-          "appointment_id": "AP412",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -1241,8 +1331,9 @@
           }
         },
         {
-          "appointment_id": "AP413",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1257,8 +1348,9 @@
           }
         },
         {
-          "appointment_id": "AP414",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1273,8 +1365,9 @@
           }
         },
         {
-          "appointment_id": "AP450",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1285,12 +1378,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP451",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1301,12 +1396,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP452",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1317,12 +1414,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP453",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1333,12 +1432,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP454",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1349,12 +1450,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP455",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1365,12 +1468,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP501",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -1385,8 +1490,9 @@
           }
         },
         {
-          "appointment_id": "AP502",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1401,8 +1507,9 @@
           }
         },
         {
-          "appointment_id": "AP503",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1417,8 +1524,9 @@
           }
         },
         {
-          "appointment_id": "AP504",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -1433,8 +1541,9 @@
           }
         },
         {
-          "appointment_id": "AP505",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -1449,8 +1558,9 @@
           }
         },
         {
-          "appointment_id": "AP506",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1465,8 +1575,9 @@
           }
         },
         {
-          "appointment_id": "AP507",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -1481,8 +1592,9 @@
           }
         },
         {
-          "appointment_id": "AP508",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1497,8 +1609,9 @@
           }
         },
         {
-          "appointment_id": "AP509",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1513,8 +1626,9 @@
           }
         },
         {
-          "appointment_id": "AP510",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1529,8 +1643,9 @@
           }
         },
         {
-          "appointment_id": "AP511",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1545,8 +1660,9 @@
           }
         },
         {
-          "appointment_id": "AP512",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1561,8 +1677,9 @@
           }
         },
         {
-          "appointment_id": "AP513",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -1577,8 +1694,9 @@
           }
         },
         {
-          "appointment_id": "AP514",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1593,8 +1711,9 @@
           }
         },
         {
-          "appointment_id": "AP515",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1609,8 +1728,9 @@
           }
         },
         {
-          "appointment_id": "AP550",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1621,12 +1741,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP551",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1637,12 +1759,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP552",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1653,12 +1777,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP553",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1669,12 +1795,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP554",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1685,12 +1813,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP555",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1701,12 +1831,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP601",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -1721,8 +1853,9 @@
           }
         },
         {
-          "appointment_id": "AP602",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1737,8 +1870,9 @@
           }
         },
         {
-          "appointment_id": "AP603",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1753,8 +1887,9 @@
           }
         },
         {
-          "appointment_id": "AP604",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -1769,8 +1904,9 @@
           }
         },
         {
-          "appointment_id": "AP605",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -1785,8 +1921,9 @@
           }
         },
         {
-          "appointment_id": "AP606",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1801,8 +1938,9 @@
           }
         },
         {
-          "appointment_id": "AP607",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1817,8 +1955,9 @@
           }
         },
         {
-          "appointment_id": "AP608",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1833,8 +1972,9 @@
           }
         },
         {
-          "appointment_id": "AP609",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -1849,8 +1989,9 @@
           }
         },
         {
-          "appointment_id": "AP610",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1865,8 +2006,9 @@
           }
         },
         {
-          "appointment_id": "AP611",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -1881,8 +2023,9 @@
           }
         },
         {
-          "appointment_id": "AP612",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -1897,8 +2040,9 @@
           }
         },
         {
-          "appointment_id": "AP613",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -1913,8 +2057,9 @@
           }
         },
         {
-          "appointment_id": "AP614",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -1929,8 +2074,9 @@
           }
         },
         {
-          "appointment_id": "AP650",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1941,12 +2087,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP651",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1957,12 +2105,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP652",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1973,12 +2123,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP653",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -1989,12 +2141,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP654",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2005,12 +2159,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP655",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2021,12 +2177,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP701",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -2041,8 +2199,9 @@
           }
         },
         {
-          "appointment_id": "AP702",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2057,8 +2216,9 @@
           }
         },
         {
-          "appointment_id": "AP703",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2073,8 +2233,9 @@
           }
         },
         {
-          "appointment_id": "AP704",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -2089,8 +2250,9 @@
           }
         },
         {
-          "appointment_id": "AP705",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -2105,8 +2267,9 @@
           }
         },
         {
-          "appointment_id": "AP706",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2121,8 +2284,9 @@
           }
         },
         {
-          "appointment_id": "AP707",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2137,8 +2301,9 @@
           }
         },
         {
-          "appointment_id": "AP708",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2153,8 +2318,9 @@
           }
         },
         {
-          "appointment_id": "AP709",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2169,8 +2335,9 @@
           }
         },
         {
-          "appointment_id": "AP710",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2185,8 +2352,9 @@
           }
         },
         {
-          "appointment_id": "AP711",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2201,8 +2369,9 @@
           }
         },
         {
-          "appointment_id": "AP712",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -2217,8 +2386,9 @@
           }
         },
         {
-          "appointment_id": "AP713",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2233,8 +2403,9 @@
           }
         },
         {
-          "appointment_id": "AP714",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2249,8 +2420,9 @@
           }
         },
         {
-          "appointment_id": "AP750",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2261,12 +2433,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP751",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2277,12 +2451,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP752",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2293,12 +2469,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP753",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2309,12 +2487,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP754",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2325,12 +2505,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP755",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2341,12 +2523,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP801",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -2361,8 +2545,9 @@
           }
         },
         {
-          "appointment_id": "AP802",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2377,8 +2562,9 @@
           }
         },
         {
-          "appointment_id": "AP803",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2393,8 +2579,9 @@
           }
         },
         {
-          "appointment_id": "AP804",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -2409,8 +2596,9 @@
           }
         },
         {
-          "appointment_id": "AP805",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -2425,8 +2613,9 @@
           }
         },
         {
-          "appointment_id": "AP806",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2441,8 +2630,9 @@
           }
         },
         {
-          "appointment_id": "AP807",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -2457,8 +2647,9 @@
           }
         },
         {
-          "appointment_id": "AP808",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2473,8 +2664,9 @@
           }
         },
         {
-          "appointment_id": "AP809",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2489,8 +2681,9 @@
           }
         },
         {
-          "appointment_id": "AP810",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2505,8 +2698,9 @@
           }
         },
         {
-          "appointment_id": "AP811",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2521,8 +2715,9 @@
           }
         },
         {
-          "appointment_id": "AP812",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2537,8 +2732,9 @@
           }
         },
         {
-          "appointment_id": "AP813",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -2553,8 +2749,9 @@
           }
         },
         {
-          "appointment_id": "AP814",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2569,8 +2766,9 @@
           }
         },
         {
-          "appointment_id": "AP815",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2585,8 +2783,9 @@
           }
         },
         {
-          "appointment_id": "AP850",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2597,12 +2796,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP851",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2613,12 +2814,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP852",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2629,12 +2832,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP853",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2645,12 +2850,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP854",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2661,12 +2868,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP855",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2677,12 +2886,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP901",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -2697,8 +2908,9 @@
           }
         },
         {
-          "appointment_id": "AP902",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2713,8 +2925,9 @@
           }
         },
         {
-          "appointment_id": "AP903",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2729,8 +2942,9 @@
           }
         },
         {
-          "appointment_id": "AP904",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -2745,8 +2959,9 @@
           }
         },
         {
-          "appointment_id": "AP905",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -2761,8 +2976,9 @@
           }
         },
         {
-          "appointment_id": "AP906",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2777,8 +2993,9 @@
           }
         },
         {
-          "appointment_id": "AP907",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2793,8 +3010,9 @@
           }
         },
         {
-          "appointment_id": "AP908",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2809,8 +3027,9 @@
           }
         },
         {
-          "appointment_id": "AP909",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -2825,8 +3044,9 @@
           }
         },
         {
-          "appointment_id": "AP910",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2841,8 +3061,9 @@
           }
         },
         {
-          "appointment_id": "AP911",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -2857,8 +3078,9 @@
           }
         },
         {
-          "appointment_id": "AP912",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -2873,8 +3095,9 @@
           }
         },
         {
-          "appointment_id": "AP913",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -2889,8 +3112,9 @@
           }
         },
         {
-          "appointment_id": "AP914",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -2905,8 +3129,9 @@
           }
         },
         {
-          "appointment_id": "AP950",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2917,12 +3142,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP951",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2933,12 +3160,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP952",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2949,12 +3178,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP953",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2965,12 +3196,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP954",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2981,12 +3214,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP955",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -2997,12 +3232,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1001",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -3017,8 +3254,9 @@
           }
         },
         {
-          "appointment_id": "AP1002",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3033,8 +3271,9 @@
           }
         },
         {
-          "appointment_id": "AP1003",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3049,8 +3288,9 @@
           }
         },
         {
-          "appointment_id": "AP1004",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -3065,8 +3305,9 @@
           }
         },
         {
-          "appointment_id": "AP1005",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -3081,8 +3322,9 @@
           }
         },
         {
-          "appointment_id": "AP1006",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3097,8 +3339,9 @@
           }
         },
         {
-          "appointment_id": "AP1007",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3113,8 +3356,9 @@
           }
         },
         {
-          "appointment_id": "AP1008",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3129,8 +3373,9 @@
           }
         },
         {
-          "appointment_id": "AP1009",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3145,8 +3390,9 @@
           }
         },
         {
-          "appointment_id": "AP1010",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3161,8 +3407,9 @@
           }
         },
         {
-          "appointment_id": "AP1011",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3177,8 +3424,9 @@
           }
         },
         {
-          "appointment_id": "AP1012",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -3193,8 +3441,9 @@
           }
         },
         {
-          "appointment_id": "AP1013",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3209,8 +3458,9 @@
           }
         },
         {
-          "appointment_id": "AP1014",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3225,8 +3475,9 @@
           }
         },
         {
-          "appointment_id": "AP1050",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3237,12 +3488,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1051",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3253,12 +3506,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1052",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3269,12 +3524,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1053",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3285,12 +3542,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1054",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3301,12 +3560,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1055",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3317,7 +3578,8 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         }
       ]
@@ -3401,8 +3663,9 @@
       },
       "diff": [
         {
-          "appointment_id": "AP101",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3417,8 +3680,9 @@
           }
         },
         {
-          "appointment_id": "AP102",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3433,8 +3697,9 @@
           }
         },
         {
-          "appointment_id": "AP103",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -3449,8 +3714,9 @@
           }
         },
         {
-          "appointment_id": "AP104",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3465,8 +3731,9 @@
           }
         },
         {
-          "appointment_id": "AP105",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -3481,8 +3748,9 @@
           }
         },
         {
-          "appointment_id": "AP106",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3497,8 +3765,9 @@
           }
         },
         {
-          "appointment_id": "AP107",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3513,8 +3782,9 @@
           }
         },
         {
-          "appointment_id": "AP108",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3529,8 +3799,9 @@
           }
         },
         {
-          "appointment_id": "AP109",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3545,8 +3816,9 @@
           }
         },
         {
-          "appointment_id": "AP110",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3561,8 +3833,9 @@
           }
         },
         {
-          "appointment_id": "AP111",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -3577,8 +3850,9 @@
           }
         },
         {
-          "appointment_id": "AP112",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3593,8 +3867,9 @@
           }
         },
         {
-          "appointment_id": "AP113",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3609,8 +3884,9 @@
           }
         },
         {
-          "appointment_id": "AP150",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3621,12 +3897,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP151",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3637,12 +3915,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP152",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3653,12 +3933,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP153",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3669,12 +3951,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP154",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3685,12 +3969,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP155",
+          "appointment_id": null,
           "participant_id": "P001",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3701,12 +3987,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP201",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -3721,8 +4009,9 @@
           }
         },
         {
-          "appointment_id": "AP202",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3737,8 +4026,9 @@
           }
         },
         {
-          "appointment_id": "AP203",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3753,8 +4043,9 @@
           }
         },
         {
-          "appointment_id": "AP204",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -3769,8 +4060,9 @@
           }
         },
         {
-          "appointment_id": "AP205",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -3785,8 +4077,9 @@
           }
         },
         {
-          "appointment_id": "AP206",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3801,8 +4094,9 @@
           }
         },
         {
-          "appointment_id": "AP207",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3817,8 +4111,9 @@
           }
         },
         {
-          "appointment_id": "AP208",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3833,8 +4128,9 @@
           }
         },
         {
-          "appointment_id": "AP209",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -3849,8 +4145,9 @@
           }
         },
         {
-          "appointment_id": "AP210",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3865,8 +4162,9 @@
           }
         },
         {
-          "appointment_id": "AP211",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -3881,8 +4179,9 @@
           }
         },
         {
-          "appointment_id": "AP212",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -3897,8 +4196,9 @@
           }
         },
         {
-          "appointment_id": "AP213",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -3913,8 +4213,9 @@
           }
         },
         {
-          "appointment_id": "AP214",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -3929,8 +4230,9 @@
           }
         },
         {
-          "appointment_id": "AP250",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3941,12 +4243,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP251",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3957,12 +4261,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP252",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3973,12 +4279,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP253",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -3989,12 +4297,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP254",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4005,12 +4315,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP255",
+          "appointment_id": null,
           "participant_id": "P002",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4021,12 +4333,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP301",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -4041,8 +4355,9 @@
           }
         },
         {
-          "appointment_id": "AP302",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4057,8 +4372,9 @@
           }
         },
         {
-          "appointment_id": "AP303",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4073,8 +4389,9 @@
           }
         },
         {
-          "appointment_id": "AP304",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -4089,8 +4406,9 @@
           }
         },
         {
-          "appointment_id": "AP305",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -4105,8 +4423,9 @@
           }
         },
         {
-          "appointment_id": "AP306",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4121,8 +4440,9 @@
           }
         },
         {
-          "appointment_id": "AP307",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -4137,8 +4457,9 @@
           }
         },
         {
-          "appointment_id": "AP308",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4153,8 +4474,9 @@
           }
         },
         {
-          "appointment_id": "AP309",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4169,8 +4491,9 @@
           }
         },
         {
-          "appointment_id": "AP310",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4185,8 +4508,9 @@
           }
         },
         {
-          "appointment_id": "AP311",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4201,8 +4525,9 @@
           }
         },
         {
-          "appointment_id": "AP312",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4217,8 +4542,9 @@
           }
         },
         {
-          "appointment_id": "AP313",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -4233,8 +4559,9 @@
           }
         },
         {
-          "appointment_id": "AP314",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4249,8 +4576,9 @@
           }
         },
         {
-          "appointment_id": "AP315",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4265,8 +4593,9 @@
           }
         },
         {
-          "appointment_id": "AP350",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4277,12 +4606,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP351",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4293,12 +4624,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP352",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4309,12 +4642,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP353",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4325,12 +4660,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP354",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4341,12 +4678,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP355",
+          "appointment_id": null,
           "participant_id": "P003",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4357,12 +4696,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP401",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -4377,8 +4718,9 @@
           }
         },
         {
-          "appointment_id": "AP402",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4393,8 +4735,9 @@
           }
         },
         {
-          "appointment_id": "AP403",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4409,8 +4752,9 @@
           }
         },
         {
-          "appointment_id": "AP404",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -4425,8 +4769,9 @@
           }
         },
         {
-          "appointment_id": "AP405",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -4441,8 +4786,9 @@
           }
         },
         {
-          "appointment_id": "AP406",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4457,8 +4803,9 @@
           }
         },
         {
-          "appointment_id": "AP407",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4473,8 +4820,9 @@
           }
         },
         {
-          "appointment_id": "AP408",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4489,8 +4837,9 @@
           }
         },
         {
-          "appointment_id": "AP409",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4505,8 +4854,9 @@
           }
         },
         {
-          "appointment_id": "AP410",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4521,8 +4871,9 @@
           }
         },
         {
-          "appointment_id": "AP411",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4537,8 +4888,9 @@
           }
         },
         {
-          "appointment_id": "AP412",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -4553,8 +4905,9 @@
           }
         },
         {
-          "appointment_id": "AP413",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4569,8 +4922,9 @@
           }
         },
         {
-          "appointment_id": "AP414",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4585,8 +4939,9 @@
           }
         },
         {
-          "appointment_id": "AP450",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4597,12 +4952,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP451",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4613,12 +4970,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP452",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4629,12 +4988,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP453",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4645,12 +5006,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP454",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4661,12 +5024,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP455",
+          "appointment_id": null,
           "participant_id": "P004",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4677,12 +5042,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP501",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -4697,8 +5064,9 @@
           }
         },
         {
-          "appointment_id": "AP502",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4713,8 +5081,9 @@
           }
         },
         {
-          "appointment_id": "AP503",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4729,8 +5098,9 @@
           }
         },
         {
-          "appointment_id": "AP504",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -4745,8 +5115,9 @@
           }
         },
         {
-          "appointment_id": "AP505",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -4761,8 +5132,9 @@
           }
         },
         {
-          "appointment_id": "AP506",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4777,8 +5149,9 @@
           }
         },
         {
-          "appointment_id": "AP507",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -4793,8 +5166,9 @@
           }
         },
         {
-          "appointment_id": "AP508",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4809,8 +5183,9 @@
           }
         },
         {
-          "appointment_id": "AP509",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4825,8 +5200,9 @@
           }
         },
         {
-          "appointment_id": "AP510",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -4841,8 +5217,9 @@
           }
         },
         {
-          "appointment_id": "AP511",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4857,8 +5234,9 @@
           }
         },
         {
-          "appointment_id": "AP512",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -4873,8 +5251,9 @@
           }
         },
         {
-          "appointment_id": "AP513",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -4889,8 +5268,9 @@
           }
         },
         {
-          "appointment_id": "AP514",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -4905,8 +5285,9 @@
           }
         },
         {
-          "appointment_id": "AP515",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -4921,8 +5302,9 @@
           }
         },
         {
-          "appointment_id": "AP550",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4933,12 +5315,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP551",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4949,12 +5333,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP552",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4965,12 +5351,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP553",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4981,12 +5369,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP554",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -4997,12 +5387,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP555",
+          "appointment_id": null,
           "participant_id": "P005",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5013,12 +5405,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP601",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -5033,8 +5427,9 @@
           }
         },
         {
-          "appointment_id": "AP602",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5049,8 +5444,9 @@
           }
         },
         {
-          "appointment_id": "AP603",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5065,8 +5461,9 @@
           }
         },
         {
-          "appointment_id": "AP604",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -5081,8 +5478,9 @@
           }
         },
         {
-          "appointment_id": "AP605",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -5097,8 +5495,9 @@
           }
         },
         {
-          "appointment_id": "AP606",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5113,8 +5512,9 @@
           }
         },
         {
-          "appointment_id": "AP607",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5129,8 +5529,9 @@
           }
         },
         {
-          "appointment_id": "AP608",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5145,8 +5546,9 @@
           }
         },
         {
-          "appointment_id": "AP609",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5161,8 +5563,9 @@
           }
         },
         {
-          "appointment_id": "AP610",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5177,8 +5580,9 @@
           }
         },
         {
-          "appointment_id": "AP611",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5193,8 +5597,9 @@
           }
         },
         {
-          "appointment_id": "AP612",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -5209,8 +5614,9 @@
           }
         },
         {
-          "appointment_id": "AP613",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5225,8 +5631,9 @@
           }
         },
         {
-          "appointment_id": "AP614",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5241,8 +5648,9 @@
           }
         },
         {
-          "appointment_id": "AP650",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5253,12 +5661,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP651",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5269,12 +5679,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP652",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5285,12 +5697,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP653",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5301,12 +5715,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP654",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5317,12 +5733,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP655",
+          "appointment_id": null,
           "participant_id": "P006",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5333,12 +5751,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP701",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -5353,8 +5773,9 @@
           }
         },
         {
-          "appointment_id": "AP702",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5369,8 +5790,9 @@
           }
         },
         {
-          "appointment_id": "AP703",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5385,8 +5807,9 @@
           }
         },
         {
-          "appointment_id": "AP704",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -5401,8 +5824,9 @@
           }
         },
         {
-          "appointment_id": "AP705",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -5417,8 +5841,9 @@
           }
         },
         {
-          "appointment_id": "AP706",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5433,8 +5858,9 @@
           }
         },
         {
-          "appointment_id": "AP707",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5449,8 +5875,9 @@
           }
         },
         {
-          "appointment_id": "AP708",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5465,8 +5892,9 @@
           }
         },
         {
-          "appointment_id": "AP709",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5481,8 +5909,9 @@
           }
         },
         {
-          "appointment_id": "AP710",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5497,8 +5926,9 @@
           }
         },
         {
-          "appointment_id": "AP711",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5513,8 +5943,9 @@
           }
         },
         {
-          "appointment_id": "AP712",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -5529,8 +5960,9 @@
           }
         },
         {
-          "appointment_id": "AP713",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5545,8 +5977,9 @@
           }
         },
         {
-          "appointment_id": "AP714",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5561,8 +5994,9 @@
           }
         },
         {
-          "appointment_id": "AP750",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5573,12 +6007,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP751",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5589,12 +6025,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP752",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5605,12 +6043,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP753",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5621,12 +6061,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP754",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5637,12 +6079,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP755",
+          "appointment_id": null,
           "participant_id": "P007",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5653,12 +6097,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP801",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -5673,8 +6119,9 @@
           }
         },
         {
-          "appointment_id": "AP802",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5689,8 +6136,9 @@
           }
         },
         {
-          "appointment_id": "AP803",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5705,8 +6153,9 @@
           }
         },
         {
-          "appointment_id": "AP804",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -5721,8 +6170,9 @@
           }
         },
         {
-          "appointment_id": "AP805",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -5737,8 +6187,9 @@
           }
         },
         {
-          "appointment_id": "AP806",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5753,8 +6204,9 @@
           }
         },
         {
-          "appointment_id": "AP807",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A07",
           "action": "create",
           "before": null,
@@ -5769,8 +6221,9 @@
           }
         },
         {
-          "appointment_id": "AP808",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5785,8 +6238,9 @@
           }
         },
         {
-          "appointment_id": "AP809",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5801,8 +6255,9 @@
           }
         },
         {
-          "appointment_id": "AP810",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -5817,8 +6272,9 @@
           }
         },
         {
-          "appointment_id": "AP811",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5833,8 +6289,9 @@
           }
         },
         {
-          "appointment_id": "AP812",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -5849,8 +6306,9 @@
           }
         },
         {
-          "appointment_id": "AP813",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -5865,8 +6323,9 @@
           }
         },
         {
-          "appointment_id": "AP814",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -5881,8 +6340,9 @@
           }
         },
         {
-          "appointment_id": "AP815",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -5897,8 +6357,9 @@
           }
         },
         {
-          "appointment_id": "AP850",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5909,12 +6370,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP851",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5925,12 +6388,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP852",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5941,12 +6406,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP853",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5957,12 +6424,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP854",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5973,12 +6442,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP855",
+          "appointment_id": null,
           "participant_id": "P008",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -5989,12 +6460,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP901",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -6009,8 +6482,9 @@
           }
         },
         {
-          "appointment_id": "AP902",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -6025,8 +6499,9 @@
           }
         },
         {
-          "appointment_id": "AP903",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6041,8 +6516,9 @@
           }
         },
         {
-          "appointment_id": "AP904",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -6057,8 +6533,9 @@
           }
         },
         {
-          "appointment_id": "AP905",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -6073,8 +6550,9 @@
           }
         },
         {
-          "appointment_id": "AP906",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -6089,8 +6567,9 @@
           }
         },
         {
-          "appointment_id": "AP907",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -6105,8 +6584,9 @@
           }
         },
         {
-          "appointment_id": "AP908",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -6121,8 +6601,9 @@
           }
         },
         {
-          "appointment_id": "AP909",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -6137,8 +6618,9 @@
           }
         },
         {
-          "appointment_id": "AP910",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6153,8 +6635,9 @@
           }
         },
         {
-          "appointment_id": "AP911",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -6169,8 +6652,9 @@
           }
         },
         {
-          "appointment_id": "AP912",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -6185,8 +6669,9 @@
           }
         },
         {
-          "appointment_id": "AP913",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -6201,8 +6686,9 @@
           }
         },
         {
-          "appointment_id": "AP914",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -6217,8 +6703,9 @@
           }
         },
         {
-          "appointment_id": "AP950",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6229,12 +6716,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP951",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6245,12 +6734,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP952",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6261,12 +6752,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP953",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6277,12 +6770,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP954",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6293,12 +6788,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP955",
+          "appointment_id": null,
           "participant_id": "P009",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6309,12 +6806,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1001",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A01",
           "action": "create",
           "before": null,
@@ -6329,8 +6828,9 @@
           }
         },
         {
-          "appointment_id": "AP1002",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -6345,8 +6845,9 @@
           }
         },
         {
-          "appointment_id": "AP1003",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6361,8 +6862,9 @@
           }
         },
         {
-          "appointment_id": "AP1004",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A05",
           "action": "create",
           "before": null,
@@ -6377,8 +6879,9 @@
           }
         },
         {
-          "appointment_id": "AP1005",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A06",
           "action": "create",
           "before": null,
@@ -6393,8 +6896,9 @@
           }
         },
         {
-          "appointment_id": "AP1006",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -6409,8 +6913,9 @@
           }
         },
         {
-          "appointment_id": "AP1007",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -6425,8 +6930,9 @@
           }
         },
         {
-          "appointment_id": "AP1008",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "S",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -6441,8 +6947,9 @@
           }
         },
         {
-          "appointment_id": "AP1009",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A03",
           "action": "create",
           "before": null,
@@ -6457,8 +6964,9 @@
           }
         },
         {
-          "appointment_id": "AP1010",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6473,8 +6981,9 @@
           }
         },
         {
-          "appointment_id": "AP1011",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A08",
           "action": "create",
           "before": null,
@@ -6489,8 +6998,9 @@
           }
         },
         {
-          "appointment_id": "AP1012",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A09",
           "action": "create",
           "before": null,
@@ -6505,8 +7015,9 @@
           }
         },
         {
-          "appointment_id": "AP1013",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A04",
           "action": "create",
           "before": null,
@@ -6521,8 +7032,9 @@
           }
         },
         {
-          "appointment_id": "AP1014",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "B",
           "activity_id": "A10",
           "action": "create",
           "before": null,
@@ -6537,8 +7049,9 @@
           }
         },
         {
-          "appointment_id": "AP1050",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W4",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6549,12 +7062,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1051",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W8",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6565,12 +7080,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1052",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W12",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6581,12 +7098,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1053",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W16",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6597,12 +7116,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1054",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W20",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6613,12 +7134,14 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         },
         {
-          "appointment_id": "AP1055",
+          "appointment_id": null,
           "participant_id": "P010",
+          "visit_id": "W24",
           "activity_id": "A02",
           "action": "create",
           "before": null,
@@ -6629,7 +7152,8 @@
             "resource_ids": [
               "NEU01",
               "CON01"
-            ]
+            ],
+            "provisional": true
           }
         }
       ]

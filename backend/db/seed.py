@@ -132,6 +132,17 @@ def reset(path: Path | str | None = None) -> dict:
         conn.close()
 
 
+def reset_in_place(conn: sqlite3.Connection) -> dict:
+    """Com reset(), però sobre una connexió oberta (POST /demo/reset amb l'API en marxa)."""
+    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                                         "AND name NOT LIKE 'sqlite_%'")]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    for t in tables:
+        conn.execute(f'DROP TABLE IF EXISTS "{t}"')
+    conn.execute("PRAGMA foreign_keys = ON")
+    return seed(conn)
+
+
 if __name__ == "__main__":
     counts = reset()
     print(f"  {db_path().relative_to(ROOT)}: " + ", ".join(f"{v} {k}" for k, v in counts.items()))

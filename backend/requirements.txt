@@ -2,3 +2,4 @@ fastapi>=0.110
 uvicorn[standard]>=0.29
 ortools>=9.10
 pytest>=8.0
+httpx2>=2.18

@@ -1,6 +1,6 @@
 # AssaigHub · Contrato entre frontend y backend
 
-Versión 0.2 · acordado; ejemplos en `frontend/public/mock/`. Complementa las secciones «Modelo de datos» y «API» de [especificacio.md](especificacio.md).
+Versión 0.3 · implementado en `backend/api/`; ejemplos en `frontend/public/mock/`. Complementa las secciones «Modelo de datos» y «API» de [especificacio.md](especificacio.md).
 
 La regla de trabajo en paralelo: **el backend devuelve exactamente estas formas y el frontend solo lee estas formas.** Cada llamada tiene su JSON de ejemplo en `frontend/public/mock/` (sección 8).
 
@@ -17,7 +17,7 @@ La regla de trabajo en paralelo: **el backend devuelve exactamente estas formas 
 | IDs | Los mismos que en los CSV: `P001`, `AP001`, `NEU01`, `A05`, `S`, `W4`, `E01`, `R04`… Los objetos que crea el sistema usan prefijo: `PR-` propuesta, `AL-` alerta, `SOL-` solicitud, `LOG-` historial, `NOT-` notificación. |
 | Códigos | Los valores de estado y tipo son **códigos en inglés y snake_case** (`pending`, `critical`). El texto visible sale de `ca.json`. Ver la sección 4. |
 | Listas | Siempre `{ "items": [...] }`, aunque estén vacías. Sin paginación (hay pocos datos). |
-| Errores | Código HTTP + `{ "error": { "code": "proposal_not_pending", "message": "Text llegible en català" } }`. `400` datos mal formados · `403` el rol no puede · `404` no existe · `409` conflicto de estado (p. ej. validar una propuesta ya validada). |
+| Errores | Código HTTP + `{ "error": { "code": "proposal_not_pending", "message": "Text llegible en català" } }`. `400` datos mal formados · `403` el rol no puede · `404` no existe · `409` conflicto de estado (p. ej. validar una propuesta ya validada) · `501` `engine_unavailable`: el motor aún no está y no hay resultado precalculado. A veces `error.details` trae más información (campos erróneos, reglas incumplidas). |
 | Texto para la usuaria | Los campos `text`, `cause`, `message`, `label` y `suggestions` vienen ya redactados en catalán desde el backend, porque los genera el motor. Todo lo demás lo traduce el frontend. |
 
 ---
@@ -83,7 +83,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
         ]
       },
       "diff": [
-        { "appointment_id": "AP002", "participant_id": "P001", "activity_id": "A05", "action": "move",
+        { "appointment_id": "AP002", "participant_id": "P001", "visit_id": "S", "activity_id": "A05", "action": "move",
           "before": { "date": "2027-02-02", "start": "09:00", "end": "09:50", "resource_ids": ["RM01", "RM_SALA"] },
           "after":  { "date": "2027-02-03", "start": "10:20", "end": "11:10", "resource_ids": ["RM01", "RM_SALA"] } }
       ]
@@ -94,7 +94,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
 }
 ```
 - `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`.
-- `diff[].action`: `create` (`before: null`) · `move` · `cancel` (`after: null`).
+- `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`.
 - `metrics.per_participant` alimenta el gráfico de equidad de C4.
 - Si `feasible` es `false`: `alternatives: []` e `infeasibility`:
   ```json
@@ -176,6 +176,7 @@ Orden por pantalla. **P1** = imprescindible para la demo.
 | Llamada | Rol | Envía | Devuelve | Prio |
 | --- | --- | --- | --- | --- |
 | `GET /studies` | coord | — | `{ items: [{ id, name, sponsor, protocol_version, status, participants_total, participants_by_status: { screening: 10 }, next_visit, open_alerts }] }` | P1 |
+| `GET /studies/{id}` | coord | — | un estudio, con la misma forma | P2 |
 | `POST /studies` | coord | `{ id, name, sponsor }` | el estudio creado, con un borrador de protocolo vacío (E11) | P1 |
 
 ### C3 · Asistente de protocolo
@@ -212,8 +213,10 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 | `GET /resources` | coord, section | — | `{ items: [Resource] }` como en `catalog.json` | P1 |
 | `GET /resources/calendar?from&to&group` | coord, section | — | `{ from, to, resources: [{ id, name, group_id, building, slots: [{ date, start, end, status, appointment_id, participant_id }], occupancy: [{ date, pct }] }] }` | P1 |
 | `PUT /resources/{id}/slots?dry_run=true` | coord, section | `{ date, slots: [{ start, end, status }] }` | `{ affected_appointments: [Appointment], requires_validation: true }` — **no guarda nada** (E07, impacto antes de guardar) | P2 |
-| `PUT /resources/{id}/slots` | coord, section | ídem | `{ saved: true, proposal_id: "PR-…" \| null }` — si afecta a citas, crea propuesta pendiente | P2 |
-| `POST /incidents` | coord | `{ type, target_id, date_from, date_to, start, end, description }` | `{ incident: {…}, proposal: Proposal }` | P1 |
+| `PUT /resources/{id}/slots` | coord, section | ídem | Si no afecta a ninguna cita: `{ saved: true, proposal_id: null }`. Si afecta: `{ saved: false, proposal_id: "PR-…" }` — no se guarda hasta validar la propuesta | P2 |
+| `GET /incidents/scenarios` | coord | — | `{ items: [...] }` — E01…E06 tal como vienen de los CSV, para botones de la demo | P1 |
+| `POST /incidents` | coord | `{ scenario: "E01" }` o `{ type, target_id, date_from, date_to, start, end, reference, description }` | `{ incident: { id, type, target_id, date_from, date_to, start, end, description, status, proposal_id }, proposal: Proposal }`. Si el motor no responde (`501`) no se guarda nada | P1 |
+| `GET /incidents?status` | coord | — | `{ items: [incident] }` | P2 |
 
 ### C7 · Propuestas
 
@@ -227,7 +230,7 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 
 | Llamada | Rol | Envía | Devuelve | Prio |
 | --- | --- | --- | --- | --- |
-| `POST /requests` | participant | `{ type, appointment_id, message }` | `Request`. Para `change` y `cancel` el backend crea una propuesta pendiente y la enlaza en `proposal_id`; la cita no cambia | P1 |
+| `POST /requests` | participant | `{ type, appointment_id, message }` | `Request`. `confirm` se aplica al momento (`status: "resolved"`). Para `change` y `cancel` el backend crea una propuesta pendiente y la enlaza en `proposal_id`; la cita no cambia. Si el motor aún no está, `proposal_id` es `null` y la solicitud igualmente llega a la bandeja | P1 |
 | `GET /requests?status=pending` | coord | — | `{ items: [Request] }` — bandeja de coordinación | P1 |
 
 ### C8 · Historial · Notificaciones
@@ -275,7 +278,7 @@ Los genera `make mocks` (`backend/importer/make_mocks.py`): **no se editan a man
 | `GET /appointments?from&to` | `appointments_week.json` |
 | `GET /resources` · `GET /resources/calendar` | `resources.json` · `resources_calendar.json` (semana del 1 al 7 de febrero) |
 | `PUT /resources/{id}/slots` | `slots_dry_run.json` (`?dry_run=true`) · `slots_saved.json` |
-| `POST /incidents` | `incident_E01_created.json` · `incident_E06_created.json` (inviable) |
+| `GET /incidents/scenarios` · `POST /incidents` | (sin ejemplo) · `incident_E01_created.json`, `incident_E06_created.json` (inviable) |
 | `GET /proposals?status=pending` · `GET /proposals/{id}` | `proposals_pending.json` · `proposal_PR-012.json`, `proposal_PR-013.json`, `proposal_PR-014.json` |
 | `POST /proposals/{id}/approve` · `…/reject` | `proposal_approved.json` · `proposal_rejected.json` |
 | `GET /alerts` | `alerts.json` |

@@ -1,0 +1,172 @@
+"""Lògica de negoci de la API: cicle de vida de les propostes, historial i notificacions.
+
+Regla de la casa: cap agenda canvia fins que coordinació valida (approve). Tot el que fa approve
+va dins d'una sola transacció.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from backend.db import repo
+from backend.db.connection import transaction
+
+from . import planning
+from .deps import ApiError, not_found
+
+WEEKDAYS = ["dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte", "diumenge"]
+
+
+def now(conn) -> str:
+    """Data de la demo (fixa) amb l'hora real."""
+    return f"{repo.today(conn)}T{datetime.now():%H:%M}"
+
+
+def human_date(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{WEEKDAYS[d.weekday()]} {d.day}/{d.month}"
+
+
+# ============================================================================ crear propostes
+def create_proposal(conn, reason: dict, core: dict, extra: dict | None = None) -> dict:
+    """Desa una proposta pendent i la seva alerta (pendent de validació, o crítica si és inviable)."""
+    at = now(conn)
+    proposal = repo.insert_proposal(conn, {
+        "created_at": at, "reason": reason, "status": "pending",
+        "feasible": core["feasible"], "alternatives": core["alternatives"],
+        "infeasibility": core.get("infeasibility"), "resolved": None, **(extra or {}),
+    })
+    inf = proposal["infeasibility"] or {}
+    blocking = inf.get("blocking") or {}
+    affected = sorted({d["participant_id"] for alt in proposal["alternatives"] for d in alt.get("diff", [])}
+                      | set(inf.get("affected", [])))
+    resources = sorted({r for alt in proposal["alternatives"] for d in alt.get("diff", [])
+                        for side in ("before", "after") if d.get(side) for r in d[side]["resource_ids"]}
+                       | set(blocking.get("resources", [])))
+    repo.insert_alert(conn, {
+        "type": "pending_validation" if proposal["feasible"] else "critical",
+        "priority": 2 if proposal["feasible"] else 1,
+        "title": ("Proposta pendent de validar: " if proposal["feasible"] else "Sense agenda vàlida: ") + reason["text"],
+        "cause": inf.get("cause") or reason["text"],
+        "resource_ids": resources, "participant_ids": affected,
+        "proposal_id": proposal["id"], "created_at": at, "status": "open",
+    })
+    return proposal
+
+
+# ============================================================================ validar
+def _notification_text(conn, changes: list[dict]) -> str:
+    if len(changes) > 1:
+        return f"AssaigHub: hi ha {len(changes)} canvis a les teves cites. Consulta-les a l'aplicació."
+    d = changes[0]
+    appt = repo.get_appointment(conn, d["appointment_id"]) if d.get("appointment_id") else None
+    name = appt["activity_name"] if appt else d["activity_id"]
+    if d["action"] == "cancel":
+        return f"AssaigHub: s'ha anul·lat la cita de {name} del {human_date(d['before']['date'])}."
+    a = d["after"]
+    building = appt["location"]["building"] if appt and appt.get("location") else ""
+    verb = "s'ha mogut al" if d["action"] == "move" else "nova cita el"
+    return f"AssaigHub: {name}: {verb} {human_date(a['date'])} a les {a['start']}" + \
+        (f" (edifici {building})." if building else ".")
+
+
+def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
+    p = repo.get_proposal(conn, proposal_id)
+    if not p:
+        raise not_found("la proposta", proposal_id)
+    if p["status"] != "pending":
+        raise ApiError(409, "proposal_not_pending", f"La proposta {proposal_id} ja està {p['status']}.")
+    if not p["feasible"]:
+        raise ApiError(409, "proposal_infeasible", "Una proposta sense solució no es pot validar; cal rebutjar-la.")
+    alt = next((a for a in p["alternatives"] if a["profile"] == profile), None)
+    if not alt:
+        raise ApiError(400, "profile_not_found", f"La proposta no té l'alternativa {profile}.")
+
+    # La proposta es va calcular sobre un estat: si alguna cita ha canviat després, ja no és vàlida.
+    for d in alt["diff"]:
+        if d["action"] in ("move", "cancel"):
+            cur = repo.get_appointment(conn, d["appointment_id"], enrich=False)
+            if not cur or (cur["date"], cur["start"]) != (d["before"]["date"], d["before"]["start"]):
+                raise ApiError(409, "proposal_stale",
+                               f"La cita {d['appointment_id']} ha canviat des que es va fer la proposta.")
+    bad = planning.violations(conn, alt["diff"])
+    if bad:
+        raise ApiError(409, "proposal_invalid", "L'agenda resultant incompleix alguna regla.", bad)
+
+    at = now(conn)
+    logs, notes = [], []
+    with transaction(conn):
+        by_participant: dict[str, list[dict]] = {}
+        for d in alt["diff"]:
+            if d["action"] == "create":
+                aid = repo.insert_appointment(conn, {
+                    "id": None, "participant_id": d["participant_id"], "visit_id": d["visit_id"],
+                    "activity_id": d["activity_id"], **planning._slot(d["after"]), "status": "proposed",
+                    "provisional": bool(d["after"].get("provisional")), "proposal_id": proposal_id})
+                d = {**d, "appointment_id": aid}
+            elif d["action"] == "move":
+                repo.update_appointment(conn, d["appointment_id"], **planning._slot(d["after"]),
+                                        proposal_id=proposal_id)
+            elif d["action"] == "cancel":
+                repo.update_appointment(conn, d["appointment_id"], status="cancelled", proposal_id=proposal_id)
+            by_participant.setdefault(d["participant_id"], []).append(d)
+            logs.append(repo.insert_changelog(conn, {
+                "at": at, "actor": actor, "role": "coord", "participant_id": d["participant_id"],
+                "entity": {"type": "appointment", "id": d["appointment_id"]},
+                "before": d.get("before"), "after": d.get("after"),
+                "reason": p["reason"]["text"], "validation": "approved", "proposal_id": proposal_id}))
+
+        # D0 fixat en la planificació inicial
+        if p["reason"]["type"] == "initial_plan":
+            for x in alt["metrics"].get("per_participant", []):
+                if x.get("d0"):
+                    repo.update_participant(conn, x["participant_id"], d0=x["d0"])
+
+        # canvi de franges que esperava validació (E07)
+        if p.get("slot_change"):
+            sc = p["slot_change"]
+            repo.replace_slots(conn, sc["resource_id"], sc["date"], sc["slots"])
+
+        p["status"] = "approved"
+        p["resolved"] = {"at": at, "by": actor, "profile": profile, "reason": None}
+        repo.update_proposal(conn, p)
+        logs.append(repo.insert_changelog(conn, {
+            "at": at, "actor": actor, "role": "coord", "entity": {"type": "proposal", "id": proposal_id},
+            "before": {"status": "pending"}, "after": {"status": "approved", "profile": profile},
+            "reason": p["reason"]["text"], "validation": "approved", "proposal_id": proposal_id}))
+        _close_links(conn, p, "resolved")
+
+        for pid, changes in by_participant.items():
+            notes.append(repo.insert_notification(conn, {
+                "to": pid, "channel": "sms", "at": at, "text": _notification_text(conn, changes)}))
+    return {"proposal": p, "notifications": notes, "changelog": logs}
+
+
+def reject(conn, proposal_id: str, reason: str, actor: str) -> dict:
+    p = repo.get_proposal(conn, proposal_id)
+    if not p:
+        raise not_found("la proposta", proposal_id)
+    if p["status"] != "pending":
+        raise ApiError(409, "proposal_not_pending", f"La proposta {proposal_id} ja està {p['status']}.")
+    at = now(conn)
+    with transaction(conn):
+        p["status"] = "rejected"
+        p["resolved"] = {"at": at, "by": actor, "profile": None, "reason": reason}
+        repo.update_proposal(conn, p)
+        repo.insert_changelog(conn, {
+            "at": at, "actor": actor, "role": "coord", "entity": {"type": "proposal", "id": proposal_id},
+            "before": {"status": "pending"}, "after": {"status": "rejected"},
+            "reason": reason, "validation": "rejected", "proposal_id": proposal_id})
+        _close_links(conn, p, "rejected")
+    return p
+
+
+def _close_links(conn, p: dict, outcome: str) -> None:
+    """Tanca l'alerta, la incidència i la sol·licitud lligades a la proposta."""
+    for a in repo.list_alerts(conn, "open"):
+        if a.get("proposal_id") == p["id"]:
+            repo.update_alert(conn, {**a, "status": "resolved"})
+    kind, ref = p["reason"]["type"], p["reason"].get("id")
+    if kind == "incident" and ref and (inc := repo.get_incident(conn, ref)):
+        repo.update_incident(conn, {**inc, "status": "resolved" if outcome == "resolved" else "open"})
+    if kind == "request" and ref and (req := repo.get_request(conn, ref)):
+        repo.update_request(conn, {**req, "status": outcome})

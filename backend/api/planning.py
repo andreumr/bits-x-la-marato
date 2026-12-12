@@ -1,0 +1,80 @@
+"""Pont entre la API i el motor.
+
+Ordre per obtenir una proposta:
+  1. el motor (backend.engine.solver.propose);
+  2. si el motor encara no està fet, un resultat precalculat de data/scenarios/<clau>.json (pla B);
+  3. si no n'hi ha, error 501 engine_unavailable.
+"""
+from __future__ import annotations
+
+import json
+
+from backend.db.connection import ROOT
+from backend.db.state import copy_state, load_state
+from backend.engine import solver, validator
+
+from .deps import ApiError
+
+SCENARIOS = ROOT / "data" / "scenarios"
+
+
+class EngineUnavailable(ApiError):
+    def __init__(self):
+        super().__init__(501, "engine_unavailable",
+                         "El motor de planificació encara no està disponible i no hi ha cap resultat precalculat "
+                         "per a aquest cas.")
+
+
+def _scenario(key: str | None) -> dict | None:
+    path = SCENARIOS / f"{key}.json" if key else None
+    if not path or not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {k: data[k] for k in ("feasible", "alternatives", "infeasibility") if k in data}
+
+
+def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
+            incident: dict | None = None, slot_change: dict | None = None, study_id: str | None = None) -> dict:
+    """Nucli de la proposta: {feasible, alternatives, infeasibility}."""
+    state = copy_state(load_state(conn, study_id))
+    try:
+        core = solver.propose(state, reason, participant_ids=participant_ids, incident=incident,
+                              slot_change=slot_change)
+    except NotImplementedError:
+        core = _scenario(scenario_key)
+    if core is None:
+        raise EngineUnavailable()
+    core.setdefault("infeasibility", None)
+    core.setdefault("alternatives", [])
+    return core
+
+
+def apply_diff_to_state(state: dict, diff: list[dict]) -> dict:
+    """Estat resultant d'aplicar un diff (per validar abans de desar)."""
+    state = copy_state(state)
+    by_id = {a["id"]: a for a in state["appointments"]}
+    for n, d in enumerate(diff):
+        if d["action"] == "create":
+            state["appointments"].append({
+                "id": d.get("appointment_id") or f"NEW{n}", "participant_id": d["participant_id"],
+                "visit_id": d.get("visit_id"), "activity_id": d["activity_id"], **_slot(d["after"]),
+                "status": "proposed", "provisional": bool(d["after"].get("provisional")), "proposal_id": None})
+        elif d["appointment_id"] in by_id:
+            a = by_id[d["appointment_id"]]
+            if d["action"] == "move":
+                a.update(_slot(d["after"]))
+            elif d["action"] == "cancel":
+                a["status"] = "cancelled"
+    return state
+
+
+def _slot(s: dict) -> dict:
+    return {"date": s["date"], "start": s["start"], "end": s["end"], "resource_ids": s["resource_ids"]}
+
+
+def violations(conn, diff: list[dict]) -> list[dict] | None:
+    """Infraccions de l'agenda resultant, o None si el validador encara no està fet."""
+    try:
+        return validator.validate(apply_diff_to_state(load_state(conn), diff))
+    except NotImplementedError:
+        return None

@@ -154,7 +154,8 @@ def metrics(changed: int, affected: int, resources: int, **override) -> dict:
 
 
 def move(a: dict, dt: str, start: str, end: str, res: list[str] | None = None) -> dict:
-    return {"appointment_id": a["id"], "participant_id": a["participant_id"], "activity_id": a["activity_id"],
+    return {"appointment_id": a["id"], "participant_id": a["participant_id"], "visit_id": a["visit_id"],
+            "activity_id": a["activity_id"],
             "action": "move", "before": slot(a),
             "after": {"date": dt, "start": start, "end": end, "resource_ids": res or a["resource_ids"]}}
 
@@ -238,8 +239,9 @@ write("participants.json", {"study_id": STUDY, "items": items})
 
 real_ids = {a["id"] for a in ops["appointments"]}
 plan_diff = [
-    {"appointment_id": a["id"], "participant_id": a["participant_id"], "activity_id": a["activity_id"],
-     "action": "create", "before": None, "after": slot(a)}
+    {"appointment_id": None, "participant_id": a["participant_id"], "visit_id": a["visit_id"],
+     "activity_id": a["activity_id"], "action": "create", "before": None,
+     "after": {**slot(a), "provisional": True} if a["provisional"] else slot(a)}
     for items_ in planned.values() for a in items_ if a["id"] not in real_ids
 ]
 proposal_plan = {
@@ -309,7 +311,7 @@ write("resources_calendar.json", {"from": WEEK[0], "to": WEEK[1], "resources": c
 
 nps = next(a for a in planned["P001"] if a["activity_id"] == "A04" and a["visit_id"] == "S")
 write("slots_dry_run.json", {"affected_appointments": [nps], "requires_validation": True})
-write("slots_saved.json", {"saved": True, "proposal_id": "PR-015"})
+write("slots_saved.json", {"saved": False, "proposal_id": "PR-015"})
 
 # ----------------------------------------------------------------------------- C7 · propostes
 ap002 = by_id["AP002"]

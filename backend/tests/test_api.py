@@ -1,0 +1,245 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.api import planning
+from backend.db.seed import reset
+from backend.engine import solver
+
+STUDY = "NEURO-RUTA-02"
+COORD = {"X-Role": "coord"}
+P001 = {"X-Role": "participant:P001"}
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    db = tmp_path / "api.db"
+    monkeypatch.setenv("ASSAIGHUB_DB", str(db))
+    monkeypatch.setattr(planning, "SCENARIOS", tmp_path / "scenarios")
+    reset(db)
+    from backend.api.main import app
+    with TestClient(app) as c:
+        yield c
+
+
+def move_ap002(date="2027-02-04", start="10:30", end="11:20"):
+    return {"appointment_id": "AP002", "participant_id": "P001", "visit_id": "S", "activity_id": "A05",
+            "action": "move",
+            "before": {"date": "2027-02-02", "start": "09:00", "end": "09:50", "resource_ids": ["RM01", "RM_SALA"]},
+            "after": {"date": date, "start": start, "end": end, "resource_ids": ["RM01", "RM_SALA"]}}
+
+
+def feasible(diff):
+    return {"feasible": True, "infeasibility": None, "alternatives": [
+        {"profile": "min_changes", "label": "Menys canvis", "recommended": True,
+         "metrics": {"changed": len(diff), "per_participant": []}, "diff": diff}]}
+
+
+INFEASIBLE = {"feasible": False, "alternatives": [], "infeasibility": {
+    "cause": "No hi ha franges de PET", "blocking": {"resources": ["PET01"], "rules": ["R02-window-S"]},
+    "affected": ["P001", "P002"], "suggestions": ["Habilitar franges extraordinàries"]}}
+
+
+@pytest.fixture
+def engine(monkeypatch):
+    """Motor fals: retorna el que se li posa a engine.result."""
+    class Fake:
+        result = feasible([move_ap002()])
+        calls = []
+
+    def propose(state, reason, **kw):
+        Fake.calls.append((reason, kw))
+        return json.loads(json.dumps(Fake.result))
+    monkeypatch.setattr(solver, "propose", propose)
+    return Fake
+
+
+# ------------------------------------------------------------------ general i rols
+def test_health_and_meta_without_role(client):
+    assert client.get("/health").json() == {"status": "ok"}
+    meta = client.get("/meta").json()
+    assert meta["today"] == "2027-01-31"
+    ids = [r["id"] for r in meta["roles"]]
+    assert "coord" in ids and "section:neuropsicologia" in ids and "participant:P010" in ids
+
+
+def test_role_required_and_checked(client):
+    assert client.get("/studies").status_code == 403
+    r = client.get("/studies", headers={"X-Role": "participant:P999"})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "role_invalid"
+    assert client.get("/studies", headers=P001).json()["error"]["code"] == "forbidden"
+
+
+def test_participant_sees_only_own_route_without_history(client):
+    r = client.get("/participants/P001", headers=P001).json()
+    assert "history" not in r and [a["id"] for a in r["appointments"]] == ["AP001", "AP002"]
+    assert client.get("/participants/P002", headers=P001).status_code == 403
+    assert "history" in client.get("/participants/P001", headers=COORD).json()
+
+
+def test_validation_error_shape(client):
+    r = client.post("/proposals/PR-001/approve", headers=COORD, json={})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_request"
+
+
+# ------------------------------------------------------------------ estudis i protocol
+def test_studies_and_participants(client):
+    [s] = client.get("/studies", headers=COORD).json()["items"]
+    assert s["id"] == STUDY and s["participants_total"] == 10
+    items = client.get(f"/studies/{STUDY}/participants", headers=COORD).json()["items"]
+    assert len(items) == 10 and items[0]["next_appointment"]["id"] == "AP001"
+
+
+def test_protocol_validate(client):
+    proto = client.get(f"/studies/{STUDY}/protocol", headers=COORD).json()
+    ok = client.post(f"/studies/{STUDY}/protocol/validate", headers=COORD, json=proto).json()
+    assert ok["ok"] and all(c["level"] == "warning" for c in ok["checks"])
+    proto["rules"].append({"id": "RX", "type": "order", "before": "A02", "after": "A03", "scope": "same_visit"})
+    bad = client.post(f"/studies/{STUDY}/protocol/validate", headers=COORD, json=proto).json()
+    assert not bad["ok"] and "order_cycle" in [c["code"] for c in bad["checks"]]
+
+
+def test_new_study_draft_publish(client):
+    assert client.post("/studies", headers=COORD, json={"id": "MEMO-LITE", "name": "MEMO-LITE"}).status_code == 201
+    draft = client.get("/studies/MEMO-LITE/protocol?version=draft", headers=COORD).json()
+    r = client.post("/studies/MEMO-LITE/protocol/publish", headers=COORD, json={"version": "1.0"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "protocol_invalid"  # esborrany buit
+
+    base = client.get(f"/studies/{STUDY}/protocol", headers=COORD).json()
+    draft.update({k: base[k] for k in ("participant_attributes", "visits", "activities", "soa", "rules")})
+    assert client.post("/studies/MEMO-LITE/protocol/drafts", headers=COORD, json=draft).status_code == 200
+    r = client.post("/studies/MEMO-LITE/protocol/publish", headers=COORD, json={"version": "1.0"})
+    assert r.status_code == 200 and r.json()["version"] == "1.0"
+    assert client.get("/studies/MEMO-LITE", headers=COORD).json()["status"] == "active"
+
+
+# ------------------------------------------------------------------ calendari i franges
+def test_calendar_and_section_filter(client):
+    cal = client.get("/resources/calendar?from=2027-02-01&to=2027-02-01&group=NEU", headers=COORD).json()
+    neu01 = next(r for r in cal["resources"] if r["id"] == "NEU01")
+    assert any(s["status"] == "RESERVED" and s["appointment_id"] == "AP001" for s in neu01["slots"])
+    mine = client.get("/resources", headers={"X-Role": "section:imatge"}).json()["items"]
+    assert {r["section"] for r in mine} == {"imatge"}
+
+
+def test_slots_dry_run_and_pending(client, engine):
+    sec = {"X-Role": "section:neurologia"}
+    body = {"date": "2027-02-01", "slots": [{"start": "10:00", "end": "14:00", "status": "FREE"}]}
+    dry = client.put("/resources/NEU01/slots?dry_run=true", headers=sec, json=body).json()
+    assert dry["requires_validation"] and [a["id"] for a in dry["affected_appointments"]] == ["AP001"]
+    assert client.put("/resources/RM01/slots", headers=sec, json=body).status_code == 403  # no és seva
+
+    r = client.put("/resources/NEU01/slots", headers=sec, json=body).json()
+    assert r["saved"] is False and r["proposal_id"]
+    cal = client.get("/resources/calendar?from=2027-02-01&to=2027-02-01&group=NEU", headers=COORD).json()
+    neu01 = next(x for x in cal["resources"] if x["id"] == "NEU01")
+    assert neu01["slots"][0]["start"] == "08:00"  # encara no s'ha aplicat
+
+    ok = {"date": "2027-02-01", "slots": [{"start": "08:00", "end": "13:00", "status": "FREE"}]}
+    assert client.put("/resources/NEU02/slots", headers=sec, json=ok).json() == {"saved": True, "proposal_id": None}
+
+
+# ------------------------------------------------------------------ incidències i propostes (E01, E06)
+def test_incident_without_engine_saves_nothing(client):
+    r = client.post("/incidents", headers=COORD, json={"scenario": "E01"})
+    assert r.status_code == 501 and r.json()["error"]["code"] == "engine_unavailable"
+    assert client.get("/incidents", headers=COORD).json()["items"] == []
+
+
+def test_e01_incident_approve_flow(client, engine):
+    r = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()
+    inc, prop = r["incident"], r["proposal"]
+    assert inc["id"] == "E01" and inc["type"] == "BLOCK_RESOURCE" and inc["date_from"] == "2027-02-02"
+    assert prop["status"] == "pending" and prop["reason"] == {"type": "incident", "id": "E01",
+                                                              "text": inc["description"]}
+    [alert] = client.get("/alerts?status=open", headers=COORD).json()["items"]
+    assert alert["type"] == "pending_validation" and alert["proposal_id"] == prop["id"]
+    assert client.get("/participants/P001", headers=COORD).json()["appointments"][1]["date"] == "2027-02-02"
+
+    out = client.post(f"/proposals/{prop['id']}/approve", headers=COORD, json={"profile": "min_changes"}).json()
+    assert out["proposal"]["status"] == "approved" and out["proposal"]["resolved"]["profile"] == "min_changes"
+    assert out["notifications"][0]["to"] == "P001" and "RM cerebral" in out["notifications"][0]["text"]
+    ap002 = client.get("/participants/P001", headers=COORD).json()["appointments"][1]
+    assert (ap002["date"], ap002["start"], ap002["proposal_id"]) == ("2027-02-04", "10:30", prop["id"])
+    assert client.get("/alerts?status=open", headers=COORD).json()["items"] == []
+    assert client.get("/incidents", headers=COORD).json()["items"][0]["status"] == "resolved"
+    assert client.get("/notifications", headers=P001).json()["items"][0]["text"] == out["notifications"][0]["text"]
+    hist = client.get("/changelog?participant=P001", headers=COORD).json()["items"]
+    assert any(e["entity"] == {"type": "appointment", "id": "AP002"} for e in hist)
+
+    again = client.post(f"/proposals/{prop['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert again.status_code == 409 and again.json()["error"]["code"] == "proposal_not_pending"
+
+
+def test_stale_proposal_is_refused(client, engine):
+    p1 = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
+    engine.result = feasible([move_ap002("2027-02-05", "09:00", "09:50")])
+    p2 = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
+    client.post(f"/proposals/{p1['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    r = client.post(f"/proposals/{p2['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "proposal_stale"
+
+
+def test_e06_infeasible(client, engine):
+    engine.result = INFEASIBLE
+    prop = client.post("/incidents", headers=COORD, json={"scenario": "E06"}).json()["proposal"]
+    assert prop["feasible"] is False and prop["infeasibility"]["blocking"]["resources"] == ["PET01"]
+    [alert] = client.get("/alerts", headers={"X-Role": "section:imatge"}).json()["items"]
+    assert alert["type"] == "critical" and alert["priority"] == 1
+    r = client.post(f"/proposals/{prop['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "proposal_infeasible"
+    rej = client.post(f"/proposals/{prop['id']}/reject", headers=COORD, json={"reason": "S'habiliten franges"})
+    assert rej.json()["status"] == "rejected"
+
+
+# ------------------------------------------------------------------ sol·licituds (E10)
+def test_confirm_applies_directly(client):
+    r = client.post("/requests", headers=P001, json={"type": "confirm", "appointment_id": "AP001"}).json()
+    assert r["status"] == "resolved"
+
+
+def test_e10_change_without_engine_reaches_inbox(client):
+    r = client.post("/requests", headers=P001,
+                    json={"type": "change", "appointment_id": "AP001", "message": "No puc dilluns"})
+    assert r.status_code == 201 and r.json()["proposal_id"] is None and r.json()["status"] == "pending"
+    assert [x["id"] for x in client.get("/requests?status=pending", headers=COORD).json()["items"]] == [r.json()["id"]]
+    assert client.get("/notifications", headers=COORD).json()["items"][0]["to"] == "coord"
+    assert client.get("/participants/P001", headers=P001).json()["appointments"][0]["date"] == "2027-02-01"
+
+
+def test_e10_change_with_engine_and_approve(client, engine):
+    req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
+    assert req["proposal_id"]
+    client.post(f"/proposals/{req['proposal_id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert client.get("/requests", headers=COORD).json()["items"][0]["status"] == "resolved"
+
+
+def test_request_on_other_participant_appointment(client):
+    r = client.post("/requests", headers={"X-Role": "participant:P002"},
+                    json={"type": "change", "appointment_id": "AP001"})
+    assert r.status_code == 404
+
+
+# ------------------------------------------------------------------ planificació amb precalculat (pla B)
+def test_plan_from_precalculated_scenario(client, tmp_path):
+    (tmp_path / "scenarios").mkdir()
+    create = {"participant_id": "P002", "visit_id": "S", "activity_id": "A01", "action": "create", "before": None,
+              "after": {"date": "2027-02-03", "start": "09:00", "end": "09:30", "resource_ids": ["NEU01", "CON01"]}}
+    scenario = feasible([create])
+    scenario["alternatives"][0]["metrics"]["per_participant"] = [{"participant_id": "P002", "days": 1,
+                                                                  "wait_min": 0, "d0": "2027-02-17"}]
+    (tmp_path / "scenarios" / "base.json").write_text(json.dumps(scenario))
+
+    prop = client.post(f"/studies/{STUDY}/plan", headers=COORD, json={}).json()
+    assert prop["reason"]["type"] == "initial_plan"
+    client.post(f"/proposals/{prop['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    p2 = client.get("/participants/P002", headers=COORD).json()
+    assert p2["d0"] == "2027-02-17"
+    assert [(a["id"], a["activity_id"], a["status"]) for a in p2["appointments"]] == [("AP003", "A01", "proposed")]
+
+
+def test_demo_reset(client, engine):
+    client.post("/incidents", headers=COORD, json={"scenario": "E01"})
+    assert client.post("/demo/reset", headers=COORD).json() == {"ok": True}
+    assert client.get("/proposals", headers=COORD).json()["items"] == []
