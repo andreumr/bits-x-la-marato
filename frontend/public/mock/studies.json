@@ -4,14 +4,15 @@
     {
       "id": "NEURO-RUTA-02",
       "name": "NEURO-RUTA 02",
-      "protocol_version": "2.1",
       "sponsor": "Promotor fictici",
+      "protocol_version": "2.1",
+      "status": "active",
       "participants_total": 10,
       "participants_by_status": {
-        "en_seleccio": 10
+        "screening": 10
       },
       "next_visit": "2027-02-01",
-      "open_alerts": 3
+      "open_alerts": 4
     }
   ]
 }

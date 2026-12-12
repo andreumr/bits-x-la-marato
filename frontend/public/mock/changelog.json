@@ -1,0 +1,62 @@
+{
+  "_mock": true,
+  "items": [
+    {
+      "id": "LOG-3",
+      "at": "2027-02-01T12:10",
+      "actor": "coord",
+      "role": "coord",
+      "entity": {
+        "type": "appointment",
+        "id": "AP002"
+      },
+      "before": {
+        "date": "2027-02-02",
+        "start": "09:00"
+      },
+      "after": {
+        "date": "2027-02-03",
+        "start": "10:20"
+      },
+      "reason": "E01 · Avaria RM01",
+      "validation": "approved",
+      "proposal_id": "PR-012"
+    },
+    {
+      "id": "LOG-2",
+      "at": "2027-01-31T18:20",
+      "actor": "P001",
+      "role": "participant",
+      "entity": {
+        "type": "request",
+        "id": "SOL-1"
+      },
+      "before": null,
+      "after": {
+        "type": "change",
+        "appointment_id": "AP001"
+      },
+      "reason": "Sol·licitud de canvi des del mòbil",
+      "validation": "pending",
+      "proposal_id": "PR-014"
+    },
+    {
+      "id": "LOG-1",
+      "at": "2027-01-31T09:30",
+      "actor": "coord",
+      "role": "coord",
+      "entity": {
+        "type": "proposal",
+        "id": "PR-011"
+      },
+      "before": null,
+      "after": {
+        "status": "approved",
+        "profile": "min_days"
+      },
+      "reason": "Planificació conjunta inicial",
+      "validation": "approved",
+      "proposal_id": "PR-011"
+    }
+  ]
+}

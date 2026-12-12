@@ -1,0 +1,11 @@
+{
+  "_mock": true,
+  "id": "SOL-2",
+  "participant_id": "P001",
+  "type": "change",
+  "appointment_id": "AP104",
+  "message": "Puc venir a la tarda?",
+  "created_at": "2027-01-31T19:00",
+  "status": "pending",
+  "proposal_id": "PR-016"
+}

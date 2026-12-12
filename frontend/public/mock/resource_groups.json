@@ -1,0 +1,100 @@
+{
+  "_mock": true,
+  "items": [
+    {
+      "id": "NEU",
+      "name": "Neurologia",
+      "section": "neurologia",
+      "resources": [
+        "NEU01",
+        "NEU02"
+      ]
+    },
+    {
+      "id": "NPS",
+      "name": "Neuropsicologia",
+      "section": "neuropsicologia",
+      "resources": [
+        "NPS01",
+        "NPS02"
+      ]
+    },
+    {
+      "id": "ENF",
+      "name": "Infermeria",
+      "section": "infermeria",
+      "resources": [
+        "INF01",
+        "INF02"
+      ]
+    },
+    {
+      "id": "PET",
+      "name": "Equip PET",
+      "section": "imatge",
+      "resources": [
+        "PET01"
+      ]
+    },
+    {
+      "id": "RM",
+      "name": "Equip RM",
+      "section": "imatge",
+      "resources": [
+        "RM01"
+      ]
+    },
+    {
+      "id": "CONS",
+      "name": "Consultes",
+      "section": "neurologia",
+      "resources": [
+        "CON01",
+        "CON02"
+      ]
+    },
+    {
+      "id": "SALA_NPS",
+      "name": "Sales de neuropsicologia",
+      "section": "neuropsicologia",
+      "resources": [
+        "NPSALA01",
+        "NPSALA02"
+      ]
+    },
+    {
+      "id": "BOX",
+      "name": "Boxes d'infermeria",
+      "section": "infermeria",
+      "resources": [
+        "BOX01",
+        "BOX02"
+      ]
+    },
+    {
+      "id": "CADIRA",
+      "name": "Cadires d'infusió",
+      "section": "infermeria",
+      "resources": [
+        "CAD01",
+        "CAD02"
+      ]
+    },
+    {
+      "id": "SALA_PET",
+      "name": "Sala PET",
+      "section": "imatge",
+      "resources": [
+        "PET_SALA"
+      ]
+    },
+    {
+      "id": "SALA_RM",
+      "name": "Sala RM",
+      "section": "imatge",
+      "resources": [
+        "RM_SALA"
+      ]
+    }
+  ]
+}

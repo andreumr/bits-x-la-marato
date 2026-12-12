@@ -12,7 +12,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -54,7 +54,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": true,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -91,7 +91,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -128,7 +128,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -165,7 +165,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -202,7 +202,7 @@
       },
       "max_active_min_day": 180,
       "needs_companion_nps": true,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -244,7 +244,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -281,7 +281,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -318,7 +318,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {
@@ -355,7 +355,7 @@
       },
       "max_active_min_day": 240,
       "needs_companion_nps": false,
-      "status": "en_seleccio",
+      "status": "screening",
       "preference": "Preferir concentrar visites",
       "availability": [
         {

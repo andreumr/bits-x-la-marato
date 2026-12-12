@@ -4,177 +4,333 @@
   "items": [
     {
       "id": "P001",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-02-15",
       "d0_range": [
         "2027-02-13",
         "2027-02-18"
       ],
+      "d0": "2027-02-15",
       "current_visit": "S",
-      "tau": true,
       "next_appointment": {
+        "id": "AP001",
+        "participant_id": "P001",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
         "date": "2027-02-01",
         "start": "09:00",
-        "activity": "A01"
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
       },
       "alerts": 1,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 2
-      }
+      "days_in_hospital": 7
     },
     {
       "id": "P002",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-02-17",
       "d0_range": [
         "2027-02-15",
         "2027-02-20"
       ],
+      "d0": "2027-02-17",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
-      "alerts": 1,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 2
-      }
+      "next_appointment": {
+        "id": "AP201",
+        "participant_id": "P002",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-03",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
+      "alerts": 0,
+      "days_in_hospital": 6
     },
     {
       "id": "P003",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-02-22",
       "d0_range": [
         "2027-02-20",
         "2027-02-25"
       ],
+      "d0": "2027-02-22",
       "current_visit": "S",
-      "tau": true,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP301",
+        "participant_id": "P003",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-08",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 4,
-        "sequential": 3
-      }
+      "days_in_hospital": 7
     },
     {
       "id": "P004",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-02-24",
       "d0_range": [
         "2027-02-22",
         "2027-02-27"
       ],
+      "d0": "2027-02-24",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP401",
+        "participant_id": "P004",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-10",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 3
-      }
+      "days_in_hospital": 6
     },
     {
       "id": "P005",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-01",
       "d0_range": [
         "2027-02-27",
         "2027-03-04"
       ],
+      "d0": "2027-03-01",
       "current_visit": "S",
-      "tau": true,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP501",
+        "participant_id": "P005",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-15",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 3
-      }
+      "days_in_hospital": 7
     },
     {
       "id": "P006",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-03",
       "d0_range": [
         "2027-03-01",
         "2027-03-06"
       ],
+      "d0": "2027-03-03",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP601",
+        "participant_id": "P006",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-17",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 4,
-        "sequential": 4
-      }
+      "days_in_hospital": 6
     },
     {
       "id": "P007",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-08",
       "d0_range": [
         "2027-03-06",
         "2027-03-11"
       ],
+      "d0": "2027-03-08",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP701",
+        "participant_id": "P007",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-22",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 4
-      }
+      "days_in_hospital": 7
     },
     {
       "id": "P008",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-10",
       "d0_range": [
         "2027-03-08",
         "2027-03-13"
       ],
+      "d0": "2027-03-10",
       "current_visit": "S",
-      "tau": true,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP801",
+        "participant_id": "P008",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-02-24",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 5
-      }
+      "days_in_hospital": 6
     },
     {
       "id": "P009",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-15",
       "d0_range": [
         "2027-03-13",
         "2027-03-18"
       ],
+      "d0": "2027-03-15",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP901",
+        "participant_id": "P009",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-03-01",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 4,
-        "sequential": 5
-      }
+      "days_in_hospital": 7
     },
     {
       "id": "P010",
-      "status": "en_seleccio",
+      "status": "screening",
       "d0_preferred": "2027-03-17",
       "d0_range": [
         "2027-03-15",
         "2027-03-20"
       ],
+      "d0": "2027-03-17",
       "current_visit": "S",
-      "tau": false,
-      "next_appointment": null,
+      "next_appointment": {
+        "id": "AP1001",
+        "participant_id": "P010",
+        "visit_id": "S",
+        "activity_id": "A01",
+        "activity_name": "Consentiment informat",
+        "date": "2027-03-03",
+        "start": "09:00",
+        "end": "09:30",
+        "resource_ids": [
+          "NEU01",
+          "CON01"
+        ],
+        "location": {
+          "building": "A",
+          "room": "Consulta 1"
+        },
+        "status": "confirmed",
+        "provisional": false
+      },
       "alerts": 0,
-      "days_in_hospital_selection_baseline": {
-        "joint": 3,
-        "sequential": 5
-      }
+      "days_in_hospital": 6
     }
   ]
 }

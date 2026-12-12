@@ -1,0 +1,66 @@
+{
+  "_mock": true,
+  "today": "2027-01-31",
+  "roles": [
+    {
+      "id": "coord",
+      "label": "Coordinació"
+    },
+    {
+      "id": "section:imatge",
+      "label": "Secció · Imatge"
+    },
+    {
+      "id": "section:infermeria",
+      "label": "Secció · Infermeria"
+    },
+    {
+      "id": "section:neurologia",
+      "label": "Secció · Neurologia"
+    },
+    {
+      "id": "section:neuropsicologia",
+      "label": "Secció · Neuropsicologia"
+    },
+    {
+      "id": "participant:P001",
+      "label": "Participant · P001"
+    },
+    {
+      "id": "participant:P002",
+      "label": "Participant · P002"
+    },
+    {
+      "id": "participant:P003",
+      "label": "Participant · P003"
+    },
+    {
+      "id": "participant:P004",
+      "label": "Participant · P004"
+    },
+    {
+      "id": "participant:P005",
+      "label": "Participant · P005"
+    },
+    {
+      "id": "participant:P006",
+      "label": "Participant · P006"
+    },
+    {
+      "id": "participant:P007",
+      "label": "Participant · P007"
+    },
+    {
+      "id": "participant:P008",
+      "label": "Participant · P008"
+    },
+    {
+      "id": "participant:P009",
+      "label": "Participant · P009"
+    },
+    {
+      "id": "participant:P010",
+      "label": "Participant · P010"
+    }
+  ]
+}

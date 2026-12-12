@@ -1,0 +1,1671 @@
+{
+  "_mock": true,
+  "from": "2027-02-01",
+  "to": "2027-02-07",
+  "resources": [
+    {
+      "id": "NEU01",
+      "name": "Neurologia 1",
+      "group_id": "NEU",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "09:40",
+          "status": "RESERVED",
+          "appointment_id": "AP001",
+          "participant_id": "P001"
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:40",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "12:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "12:30",
+          "end": "13:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "13:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "10:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "10:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 11
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 8
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 25
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "NEU02",
+      "name": "Neurologia 2",
+      "group_id": "NEU",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "10:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "10:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "10:00",
+          "end": "11:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "11:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 25
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 17
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "NPS01",
+      "name": "Neuropsicologia 1",
+      "group_id": "NPS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "10:00",
+          "end": "11:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "11:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:00",
+          "end": "12:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "12:30",
+          "end": "13:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "13:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 30
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 10
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 20
+        }
+      ]
+    },
+    {
+      "id": "NPS02",
+      "name": "Neuropsicologia 2",
+      "group_id": "NPS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "11:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "11:30",
+          "end": "13:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "10:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "10:30",
+          "end": "13:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "13:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "13:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-02",
+          "pct": 30
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 30
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "INF01",
+      "name": "Infermeria 1",
+      "group_id": "ENF",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "08:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "08:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "12:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "12:30",
+          "end": "13:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "13:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 8
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 17
+        }
+      ]
+    },
+    {
+      "id": "INF02",
+      "name": "Infermeria 2",
+      "group_id": "ENF",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "12:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "12:30",
+          "end": "13:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "13:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "12:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "12:30",
+          "end": "13:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "13:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:30",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 17
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 25
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 17
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "PET01",
+      "name": "Equip i personal PET",
+      "group_id": "PET",
+      "building": "B",
+      "slots": [
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "RM01",
+      "name": "Equip i personal RM",
+      "group_id": "RM",
+      "building": "B",
+      "slots": [
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "RESERVED",
+          "appointment_id": "AP002",
+          "participant_id": "P001"
+        },
+        {
+          "date": "2027-02-02",
+          "start": "10:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-02",
+          "pct": 17
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "CON01",
+      "name": "Consulta 1",
+      "group_id": "CONS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "09:40",
+          "status": "RESERVED",
+          "appointment_id": "AP001",
+          "participant_id": "P001"
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:40",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "14:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "14:30",
+          "end": "15:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "15:00",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 8
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 6
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 6
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 6
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 6
+        }
+      ]
+    },
+    {
+      "id": "CON02",
+      "name": "Consulta 2",
+      "group_id": "CONS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "14:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "14:30",
+          "end": "15:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "15:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "10:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "10:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "14:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "14:30",
+          "end": "15:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "15:30",
+          "end": "16:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "14:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "14:30",
+          "end": "16:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "14:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "14:30",
+          "end": "16:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 12
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 19
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 12
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 19
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 19
+        }
+      ]
+    },
+    {
+      "id": "NPSALA01",
+      "name": "Sala neuropsicologia 1",
+      "group_id": "SALA_NPS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "13:30",
+          "end": "14:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "14:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "08:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "08:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "08:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 7
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 7
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 7
+        }
+      ]
+    },
+    {
+      "id": "NPSALA02",
+      "name": "Sala neuropsicologia 2",
+      "group_id": "SALA_NPS",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "13:30",
+          "end": "14:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "14:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 7
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "BOX01",
+      "name": "Box infermeria 1",
+      "group_id": "BOX",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "13:30",
+          "end": "14:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "14:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "13:30",
+          "end": "15:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "10:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "08:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 21
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 21
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 7
+        }
+      ]
+    },
+    {
+      "id": "BOX02",
+      "name": "Box infermeria 2",
+      "group_id": "BOX",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "13:30",
+          "end": "15:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "10:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 21
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 21
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 14
+        }
+      ]
+    },
+    {
+      "id": "CAD01",
+      "name": "Cadira infusió 1",
+      "group_id": "CADIRA",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "10:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "10:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "13:30",
+          "end": "14:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "14:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "10:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 21
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "CAD02",
+      "name": "Cadira infusió 2",
+      "group_id": "CADIRA",
+      "building": "A",
+      "slots": [
+        {
+          "date": "2027-02-01",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-01",
+          "start": "09:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "09:30",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:30",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "15:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "13:30",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "13:30",
+          "end": "15:00",
+          "status": "BUSY",
+          "appointment_id": "ACTIVITAT_EXTERNA",
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-01",
+          "pct": 14
+        },
+        {
+          "date": "2027-02-02",
+          "pct": 7
+        },
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 21
+        }
+      ]
+    },
+    {
+      "id": "PET_SALA",
+      "name": "Sala PET",
+      "group_id": "SALA_PET",
+      "building": "B",
+      "slots": [
+        {
+          "date": "2027-02-03",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-05",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-03",
+          "pct": 0
+        },
+        {
+          "date": "2027-02-05",
+          "pct": 0
+        }
+      ]
+    },
+    {
+      "id": "RM_SALA",
+      "name": "Sala RM",
+      "group_id": "SALA_RM",
+      "building": "B",
+      "slots": [
+        {
+          "date": "2027-02-02",
+          "start": "08:00",
+          "end": "09:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-02",
+          "start": "09:00",
+          "end": "10:00",
+          "status": "RESERVED",
+          "appointment_id": "AP002",
+          "participant_id": "P001"
+        },
+        {
+          "date": "2027-02-02",
+          "start": "10:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        },
+        {
+          "date": "2027-02-04",
+          "start": "08:00",
+          "end": "14:00",
+          "status": "FREE",
+          "appointment_id": null,
+          "participant_id": null
+        }
+      ],
+      "occupancy": [
+        {
+          "date": "2027-02-02",
+          "pct": 17
+        },
+        {
+          "date": "2027-02-04",
+          "pct": 0
+        }
+      ]
+    }
+  ]
+}

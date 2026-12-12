@@ -208,7 +208,7 @@ def build_protocol() -> dict:
 
 
 # --------------------------------------------------------------------------- capa 3
-STATE_MAP = {"SCREENING_PENDING": "en_seleccio"}
+STATE_MAP = {"SCREENING_PENDING": "screening"}
 
 
 def build_participants() -> dict:

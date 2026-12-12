@@ -1,0 +1,156 @@
+{
+  "_mock": true,
+  "items": [
+    {
+      "id": "PR-012",
+      "created_at": "2027-02-01T12:05",
+      "reason": {
+        "type": "incident",
+        "id": "E01",
+        "text": "Avaria RM01 el 2027-02-02 de 09:00 a 13:00"
+      },
+      "status": "pending",
+      "feasible": true,
+      "alternatives": [
+        {
+          "profile": "min_days",
+          "label": "Menys dies a l'hospital",
+          "recommended": true,
+          "metrics": {
+            "changed": 1,
+            "participants_affected": 1,
+            "resources_affected": 2,
+            "max_days": 7,
+            "avg_days": 6.4,
+            "total_days": 64,
+            "avg_wait_min": 102,
+            "in_window_pct": 100,
+            "max_d0_deviation_days": 0
+          }
+        },
+        {
+          "profile": "earliest",
+          "label": "El més aviat possible",
+          "recommended": false,
+          "metrics": {
+            "changed": 1,
+            "participants_affected": 1,
+            "resources_affected": 2,
+            "max_days": 7,
+            "avg_days": 6.5,
+            "total_days": 65,
+            "avg_wait_min": 102,
+            "in_window_pct": 100,
+            "max_d0_deviation_days": 0
+          }
+        },
+        {
+          "profile": "min_changes",
+          "label": "Menys canvis",
+          "recommended": false,
+          "metrics": {
+            "changed": 1,
+            "participants_affected": 1,
+            "resources_affected": 2,
+            "max_days": 7,
+            "avg_days": 6.5,
+            "total_days": 65,
+            "avg_wait_min": 102,
+            "in_window_pct": 100,
+            "max_d0_deviation_days": 0
+          }
+        }
+      ],
+      "infeasibility": null,
+      "resolved": null
+    },
+    {
+      "id": "PR-013",
+      "created_at": "2027-02-01T08:05",
+      "reason": {
+        "type": "incident",
+        "id": "E06",
+        "text": "Totes les franges PET bloquejades de l'1 de febrer al 31 de març"
+      },
+      "status": "pending",
+      "feasible": false,
+      "alternatives": [],
+      "infeasibility": {
+        "cause": "No hi ha cap franja de PET dins de les finestres de selecció. El PET amiloide (A06) és obligatori a S.",
+        "blocking": {
+          "resources": [
+            "PET01",
+            "PET_SALA"
+          ],
+          "rules": [
+            "R02-window-S"
+          ]
+        },
+        "affected": [
+          "P001",
+          "P002",
+          "P003",
+          "P004",
+          "P005",
+          "P006",
+          "P007",
+          "P008",
+          "P009",
+          "P010"
+        ],
+        "suggestions": [
+          "Habilitar franges extraordinàries de PET",
+          "Valorar un altre equip PET autoritzat"
+        ]
+      },
+      "resolved": null
+    },
+    {
+      "id": "PR-014",
+      "created_at": "2027-01-31T18:21",
+      "reason": {
+        "type": "request",
+        "id": "SOL-1",
+        "text": "P001 demana canviar la cita de dilluns 1/2 (consentiment)"
+      },
+      "status": "pending",
+      "feasible": true,
+      "alternatives": [
+        {
+          "profile": "min_changes",
+          "label": "Menys canvis",
+          "recommended": true,
+          "metrics": {
+            "changed": 4,
+            "participants_affected": 1,
+            "resources_affected": 6,
+            "max_days": 7,
+            "avg_days": 6.5,
+            "total_days": 65,
+            "avg_wait_min": 102,
+            "in_window_pct": 100,
+            "max_d0_deviation_days": 0
+          }
+        },
+        {
+          "profile": "earliest",
+          "label": "El més aviat possible",
+          "recommended": false,
+          "metrics": {
+            "changed": 3,
+            "participants_affected": 1,
+            "resources_affected": 4,
+            "max_days": 7,
+            "avg_days": 6.5,
+            "total_days": 65,
+            "avg_wait_min": 102,
+            "in_window_pct": 100,
+            "max_d0_deviation_days": 0
+          }
+        }
+      ],
+      "infeasibility": null,
+      "resolved": null
+    }
+  ]
+}

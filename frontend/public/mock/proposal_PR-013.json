@@ -1,6 +1,7 @@
 {
   "_mock": true,
   "id": "PR-013",
+  "created_at": "2027-02-01T08:05",
   "reason": {
     "type": "incident",
     "id": "E06",
@@ -17,8 +18,7 @@
         "PET_SALA"
       ],
       "rules": [
-        "R02-window-S",
-        "R04-results"
+        "R02-window-S"
       ]
     },
     "affected": [
@@ -37,5 +37,6 @@
       "Habilitar franges extraordinàries de PET",
       "Valorar un altre equip PET autoritzat"
     ]
-  }
+  },
+  "resolved": null
 }

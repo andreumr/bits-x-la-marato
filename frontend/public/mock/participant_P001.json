@@ -1,0 +1,586 @@
+{
+  "_mock": true,
+  "participant": {
+    "id": "P001",
+    "study_id": "NEURO-RUTA-02",
+    "d0_preferred": "2027-02-15",
+    "d0_min": "2027-02-13",
+    "d0_max": "2027-02-18",
+    "attributes": {
+      "accepta_tau": true,
+      "elegible_tau": true
+    },
+    "max_active_min_day": 240,
+    "needs_companion_nps": false,
+    "status": "screening",
+    "preference": "Preferir concentrar visites",
+    "availability": [
+      {
+        "weekday": 1,
+        "start": "08:00",
+        "end": "15:00"
+      },
+      {
+        "weekday": 2,
+        "start": "08:00",
+        "end": "15:00"
+      },
+      {
+        "weekday": 3,
+        "start": "08:00",
+        "end": "15:00"
+      },
+      {
+        "weekday": 4,
+        "start": "08:00",
+        "end": "15:00"
+      },
+      {
+        "weekday": 5,
+        "start": "08:00",
+        "end": "15:00"
+      }
+    ]
+  },
+  "d0": "2027-02-15",
+  "windows": [
+    {
+      "visit_id": "S",
+      "name": "Selecció",
+      "from": "2027-01-18",
+      "to": "2027-02-14",
+      "status": "scheduled"
+    },
+    {
+      "visit_id": "B",
+      "name": "Basal",
+      "from": "2027-02-13",
+      "to": "2027-02-17",
+      "status": "scheduled"
+    },
+    {
+      "visit_id": "W4",
+      "name": "Setmana 4",
+      "from": "2027-03-11",
+      "to": "2027-03-19",
+      "status": "pending"
+    },
+    {
+      "visit_id": "W8",
+      "name": "Setmana 8",
+      "from": "2027-04-08",
+      "to": "2027-04-16",
+      "status": "pending"
+    },
+    {
+      "visit_id": "W12",
+      "name": "Setmana 12",
+      "from": "2027-05-03",
+      "to": "2027-05-17",
+      "status": "pending"
+    },
+    {
+      "visit_id": "W16",
+      "name": "Setmana 16",
+      "from": "2027-05-31",
+      "to": "2027-06-14",
+      "status": "pending"
+    },
+    {
+      "visit_id": "W20",
+      "name": "Setmana 20",
+      "from": "2027-06-28",
+      "to": "2027-07-12",
+      "status": "pending"
+    },
+    {
+      "visit_id": "W24",
+      "name": "Setmana 24",
+      "from": "2027-07-23",
+      "to": "2027-08-12",
+      "status": "pending"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "AP001",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A01",
+      "activity_name": "Consentiment informat",
+      "date": "2027-02-01",
+      "start": "09:00",
+      "end": "09:30",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP101",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A03",
+      "activity_name": "Constants i extracció",
+      "date": "2027-02-01",
+      "start": "09:40",
+      "end": "10:10",
+      "resource_ids": [
+        "INF01",
+        "BOX01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Box infermeria 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP102",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-02-01",
+      "start": "10:20",
+      "end": "11:05",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP002",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A05",
+      "activity_name": "RM cerebral",
+      "date": "2027-02-02",
+      "start": "09:00",
+      "end": "09:50",
+      "resource_ids": [
+        "RM01",
+        "RM_SALA"
+      ],
+      "location": {
+        "building": "B",
+        "room": "Sala RM"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP103",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A06",
+      "activity_name": "PET amiloide",
+      "date": "2027-02-03",
+      "start": "08:00",
+      "end": "10:00",
+      "resource_ids": [
+        "PET01",
+        "PET_SALA"
+      ],
+      "location": {
+        "building": "B",
+        "room": "Sala PET"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP104",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A04",
+      "activity_name": "Avaluació neuropsicològica",
+      "date": "2027-02-04",
+      "start": "09:00",
+      "end": "10:15",
+      "resource_ids": [
+        "NPS02",
+        "NPSALA01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Sala neuropsicologia 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP105",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A07",
+      "activity_name": "PET tau",
+      "date": "2027-02-05",
+      "start": "08:00",
+      "end": "10:00",
+      "resource_ids": [
+        "PET01",
+        "PET_SALA"
+      ],
+      "location": {
+        "building": "B",
+        "room": "Sala PET"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP106",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A08",
+      "activity_name": "Validació elegibilitat / autorització simulada",
+      "date": "2027-02-05",
+      "start": "10:30",
+      "end": "10:50",
+      "resource_ids": [
+        "NEU02",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP107",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A10",
+      "activity_name": "Tancament de visita i revisió",
+      "date": "2027-02-05",
+      "start": "11:00",
+      "end": "11:20",
+      "resource_ids": [
+        "NEU02",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP108",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A03",
+      "activity_name": "Constants i extracció",
+      "date": "2027-02-15",
+      "start": "08:00",
+      "end": "08:30",
+      "resource_ids": [
+        "INF01",
+        "BOX01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Box infermeria 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP109",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-02-15",
+      "start": "08:40",
+      "end": "09:25",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP110",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A08",
+      "activity_name": "Validació elegibilitat / autorització simulada",
+      "date": "2027-02-15",
+      "start": "09:35",
+      "end": "09:55",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP111",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A09",
+      "activity_name": "Administració i observació simulades",
+      "date": "2027-02-15",
+      "start": "10:05",
+      "end": "12:05",
+      "resource_ids": [
+        "INF02",
+        "CAD01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Cadira infusió 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP112",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A04",
+      "activity_name": "Avaluació neuropsicològica",
+      "date": "2027-02-16",
+      "start": "09:00",
+      "end": "10:15",
+      "resource_ids": [
+        "NPS02",
+        "NPSALA01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Sala neuropsicologia 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP113",
+      "participant_id": "P001",
+      "visit_id": "B",
+      "activity_id": "A10",
+      "activity_name": "Tancament de visita i revisió",
+      "date": "2027-02-16",
+      "start": "10:30",
+      "end": "10:50",
+      "resource_ids": [
+        "NEU01",
+        "CON02"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 2"
+      },
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP150",
+      "participant_id": "P001",
+      "visit_id": "W4",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-03-15",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    },
+    {
+      "id": "AP151",
+      "participant_id": "P001",
+      "visit_id": "W8",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-04-12",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    },
+    {
+      "id": "AP152",
+      "participant_id": "P001",
+      "visit_id": "W12",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-05-10",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    },
+    {
+      "id": "AP153",
+      "participant_id": "P001",
+      "visit_id": "W16",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-06-07",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    },
+    {
+      "id": "AP154",
+      "participant_id": "P001",
+      "visit_id": "W20",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-07-05",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    },
+    {
+      "id": "AP155",
+      "participant_id": "P001",
+      "visit_id": "W24",
+      "activity_id": "A02",
+      "activity_name": "Visita neurològica i revisió clínica",
+      "date": "2027-08-02",
+      "start": "09:00",
+      "end": "09:45",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Consulta 1"
+      },
+      "status": "proposed",
+      "provisional": true
+    }
+  ],
+  "pending_results": [
+    {
+      "activity_id": "A05",
+      "available_at": "2027-02-03T08:00"
+    },
+    {
+      "activity_id": "A06",
+      "available_at": "2027-02-04T08:00"
+    }
+  ],
+  "requests": [
+    {
+      "id": "SOL-1",
+      "participant_id": "P001",
+      "type": "change",
+      "appointment_id": "AP001",
+      "message": "No puc venir dilluns al matí, podria ser un altre dia?",
+      "created_at": "2027-01-31T18:20",
+      "status": "pending",
+      "proposal_id": "PR-014"
+    }
+  ],
+  "history": [
+    {
+      "id": "LOG-1",
+      "at": "2027-01-31T09:30",
+      "actor": "coord",
+      "role": "coord",
+      "entity": {
+        "type": "proposal",
+        "id": "PR-011"
+      },
+      "before": null,
+      "after": {
+        "status": "approved",
+        "profile": "min_days"
+      },
+      "reason": "Planificació conjunta inicial",
+      "validation": "approved",
+      "proposal_id": "PR-011"
+    },
+    {
+      "id": "LOG-2",
+      "at": "2027-01-31T18:20",
+      "actor": "P001",
+      "role": "participant",
+      "entity": {
+        "type": "request",
+        "id": "SOL-1"
+      },
+      "before": null,
+      "after": {
+        "type": "change",
+        "appointment_id": "AP001"
+      },
+      "reason": "Sol·licitud de canvi des del mòbil",
+      "validation": "pending",
+      "proposal_id": "PR-014"
+    }
+  ]
+}

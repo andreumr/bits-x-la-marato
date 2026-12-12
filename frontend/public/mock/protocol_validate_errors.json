@@ -1,0 +1,32 @@
+{
+  "_mock": true,
+  "ok": false,
+  "checks": [
+    {
+      "level": "error",
+      "code": "order_cycle",
+      "text": "Cicle a les regles d'ordre: A02 abans d'A03 i A03 abans d'A02.",
+      "refs": [
+        "R03a",
+        "R03x"
+      ]
+    },
+    {
+      "level": "error",
+      "code": "optional_without_condition",
+      "text": "A07 és opcional (O) a S però no té condició.",
+      "refs": [
+        "A07"
+      ]
+    },
+    {
+      "level": "warning",
+      "code": "tight_window",
+      "text": "La finestra de B (D0-2..D0+2) és de només 5 dies.",
+      "refs": [
+        "R02-window-B"
+      ]
+    }
+  ],
+  "test_route": null
+}

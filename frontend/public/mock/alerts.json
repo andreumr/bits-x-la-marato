@@ -3,46 +3,78 @@
   "items": [
     {
       "id": "AL-1",
-      "type": "critica",
+      "type": "critical",
       "priority": 1,
       "title": "No hi ha agenda vàlida per al PET (E06)",
       "cause": "PET bloquejat de l'1/2 al 31/3",
-      "affected": [
+      "resource_ids": [
+        "PET01",
+        "PET_SALA"
+      ],
+      "participant_ids": [
         "P001",
         "P002",
-        "P003"
+        "P003",
+        "P004",
+        "P005",
+        "P006",
+        "P007",
+        "P008",
+        "P009",
+        "P010"
       ],
       "proposal_id": "PR-013",
+      "created_at": "2027-02-01T08:05",
       "status": "open"
     },
     {
       "id": "AL-2",
-      "type": "pendent_validacio",
+      "type": "pending_validation",
       "priority": 2,
       "title": "Proposta per l'avaria de la RM (E01)",
-      "cause": "RM01 fora de servei el 2/2",
-      "affected": [
+      "cause": "RM01 fora de servei el 2/2 de 09:00 a 13:00",
+      "resource_ids": [
+        "RM01"
+      ],
+      "participant_ids": [
         "P001"
       ],
       "proposal_id": "PR-012",
+      "created_at": "2027-02-01T12:05",
       "status": "open"
     },
     {
       "id": "AL-3",
-      "type": "preventiva",
+      "type": "preventive",
       "priority": 3,
       "title": "Capacitat de PET justa al febrer",
-      "cause": "Demanda de selecció propera a les franges lliures",
-      "affected": [],
+      "cause": "La demanda de PET de selecció és propera a les franges lliures",
+      "resource_ids": [
+        "PET01"
+      ],
+      "participant_ids": [
+        "P007",
+        "P008",
+        "P009",
+        "P010"
+      ],
+      "proposal_id": null,
+      "created_at": "2027-01-31T08:00",
       "status": "open"
     },
     {
       "id": "AL-4",
-      "type": "preventiva",
+      "type": "operational",
       "priority": 4,
       "title": "Disponibilitat de març sense actualitzar (Neuropsicologia)",
-      "cause": "E08",
-      "affected": [],
+      "cause": "La secció no ha publicat les franges de març (E08)",
+      "resource_ids": [
+        "NPS01",
+        "NPS02"
+      ],
+      "participant_ids": [],
+      "proposal_id": null,
+      "created_at": "2027-01-31T08:00",
       "status": "open"
     }
   ]

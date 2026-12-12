@@ -1,0 +1,26 @@
+{
+  "_mock": true,
+  "affected_appointments": [
+    {
+      "id": "AP104",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A04",
+      "activity_name": "Avaluació neuropsicològica",
+      "date": "2027-02-04",
+      "start": "09:00",
+      "end": "10:15",
+      "resource_ids": [
+        "NPS02",
+        "NPSALA01"
+      ],
+      "location": {
+        "building": "A",
+        "room": "Sala neuropsicologia 1"
+      },
+      "status": "confirmed",
+      "provisional": false
+    }
+  ],
+  "requires_validation": true
+}

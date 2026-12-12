@@ -1,0 +1,6640 @@
+{
+  "_mock": true,
+  "id": "PR-011",
+  "created_at": "2027-01-31T09:00",
+  "reason": {
+    "type": "initial_plan",
+    "id": null,
+    "text": "Planificació conjunta de selecció i basal (10 participants)"
+  },
+  "status": "pending",
+  "feasible": true,
+  "alternatives": [
+    {
+      "profile": "min_days",
+      "label": "Menys dies a l'hospital",
+      "recommended": true,
+      "metrics": {
+        "changed": 0,
+        "participants_affected": 10,
+        "resources_affected": 18,
+        "max_days": 7,
+        "avg_days": 6.5,
+        "total_days": 65,
+        "avg_wait_min": 102,
+        "in_window_pct": 100,
+        "max_d0_deviation_days": 0,
+        "per_participant": [
+          {
+            "participant_id": "P001",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-02-15"
+          },
+          {
+            "participant_id": "P002",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-02-17"
+          },
+          {
+            "participant_id": "P003",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-02-22"
+          },
+          {
+            "participant_id": "P004",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-02-24"
+          },
+          {
+            "participant_id": "P005",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-03-01"
+          },
+          {
+            "participant_id": "P006",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-03-03"
+          },
+          {
+            "participant_id": "P007",
+            "days": 7,
+            "wait_min": 75,
+            "d0": "2027-03-08"
+          },
+          {
+            "participant_id": "P008",
+            "days": 6,
+            "wait_min": 135,
+            "d0": "2027-03-10"
+          },
+          {
+            "participant_id": "P009",
+            "days": 7,
+            "wait_min": 75,
+            "d0": "2027-03-15"
+          },
+          {
+            "participant_id": "P010",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-03-17"
+          }
+        ]
+      },
+      "diff": [
+        {
+          "appointment_id": "AP101",
+          "participant_id": "P001",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-01",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP102",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-01",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP103",
+          "participant_id": "P001",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP104",
+          "participant_id": "P001",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP105",
+          "participant_id": "P001",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP106",
+          "participant_id": "P001",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP107",
+          "participant_id": "P001",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP108",
+          "participant_id": "P001",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP109",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP110",
+          "participant_id": "P001",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP111",
+          "participant_id": "P001",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP112",
+          "participant_id": "P001",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP113",
+          "participant_id": "P001",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP150",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP151",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP152",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-10",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP153",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP154",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP155",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP201",
+          "participant_id": "P002",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP202",
+          "participant_id": "P002",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP203",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP204",
+          "participant_id": "P002",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-04",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP205",
+          "participant_id": "P002",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP206",
+          "participant_id": "P002",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP207",
+          "participant_id": "P002",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-07",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP208",
+          "participant_id": "P002",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-07",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP209",
+          "participant_id": "P002",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP210",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP211",
+          "participant_id": "P002",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP212",
+          "participant_id": "P002",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP213",
+          "participant_id": "P002",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP214",
+          "participant_id": "P002",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP250",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP251",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP252",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP253",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP254",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP255",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-04",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP301",
+          "participant_id": "P003",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP302",
+          "participant_id": "P003",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP303",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP304",
+          "participant_id": "P003",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-09",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP305",
+          "participant_id": "P003",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP306",
+          "participant_id": "P003",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-11",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP307",
+          "participant_id": "P003",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP308",
+          "participant_id": "P003",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP309",
+          "participant_id": "P003",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP310",
+          "participant_id": "P003",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP311",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP312",
+          "participant_id": "P003",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP313",
+          "participant_id": "P003",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP314",
+          "participant_id": "P003",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP315",
+          "participant_id": "P003",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP350",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-22",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP351",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP352",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-17",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP353",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP354",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP355",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP401",
+          "participant_id": "P004",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP402",
+          "participant_id": "P004",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP403",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP404",
+          "participant_id": "P004",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-11",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP405",
+          "participant_id": "P004",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP406",
+          "participant_id": "P004",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP407",
+          "participant_id": "P004",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-14",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP408",
+          "participant_id": "P004",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-14",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP409",
+          "participant_id": "P004",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP410",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP411",
+          "participant_id": "P004",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP412",
+          "participant_id": "P004",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP413",
+          "participant_id": "P004",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP414",
+          "participant_id": "P004",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP450",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-24",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP451",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP452",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP453",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-16",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP454",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP455",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-11",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP501",
+          "participant_id": "P005",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP502",
+          "participant_id": "P005",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP503",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP504",
+          "participant_id": "P005",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP505",
+          "participant_id": "P005",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP506",
+          "participant_id": "P005",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP507",
+          "participant_id": "P005",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP508",
+          "participant_id": "P005",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP509",
+          "participant_id": "P005",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP510",
+          "participant_id": "P005",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP511",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP512",
+          "participant_id": "P005",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP513",
+          "participant_id": "P005",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP514",
+          "participant_id": "P005",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP515",
+          "participant_id": "P005",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP550",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-29",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP551",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP552",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-24",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP553",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP554",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP555",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-16",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP601",
+          "participant_id": "P006",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP602",
+          "participant_id": "P006",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP603",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP604",
+          "participant_id": "P006",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP605",
+          "participant_id": "P006",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP606",
+          "participant_id": "P006",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP607",
+          "participant_id": "P006",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-21",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP608",
+          "participant_id": "P006",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-21",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP609",
+          "participant_id": "P006",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP610",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP611",
+          "participant_id": "P006",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP612",
+          "participant_id": "P006",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP613",
+          "participant_id": "P006",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP614",
+          "participant_id": "P006",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP650",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-31",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP651",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP652",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP653",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-23",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP654",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP655",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-18",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP701",
+          "participant_id": "P007",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP702",
+          "participant_id": "P007",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP703",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP704",
+          "participant_id": "P007",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP705",
+          "participant_id": "P007",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP706",
+          "participant_id": "P007",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP707",
+          "participant_id": "P007",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP708",
+          "participant_id": "P007",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP709",
+          "participant_id": "P007",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP710",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP711",
+          "participant_id": "P007",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP712",
+          "participant_id": "P007",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP713",
+          "participant_id": "P007",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-09",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP714",
+          "participant_id": "P007",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-09",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP750",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP751",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-03",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP752",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-31",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP753",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP754",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP755",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-23",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP801",
+          "participant_id": "P008",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP802",
+          "participant_id": "P008",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP803",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP804",
+          "participant_id": "P008",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP805",
+          "participant_id": "P008",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP806",
+          "participant_id": "P008",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP807",
+          "participant_id": "P008",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP808",
+          "participant_id": "P008",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP809",
+          "participant_id": "P008",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP810",
+          "participant_id": "P008",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP811",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP812",
+          "participant_id": "P008",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP813",
+          "participant_id": "P008",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP814",
+          "participant_id": "P008",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-11",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP815",
+          "participant_id": "P008",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-11",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP850",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP851",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP852",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP853",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-30",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP854",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP855",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-25",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP901",
+          "participant_id": "P009",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP902",
+          "participant_id": "P009",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP903",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP904",
+          "participant_id": "P009",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP905",
+          "participant_id": "P009",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP906",
+          "participant_id": "P009",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP907",
+          "participant_id": "P009",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP908",
+          "participant_id": "P009",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP909",
+          "participant_id": "P009",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP910",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP911",
+          "participant_id": "P009",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP912",
+          "participant_id": "P009",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP913",
+          "participant_id": "P009",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-16",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP914",
+          "participant_id": "P009",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-16",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP950",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP951",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-10",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP952",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP953",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP954",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP955",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-30",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1001",
+          "participant_id": "P010",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1002",
+          "participant_id": "P010",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1003",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1004",
+          "participant_id": "P010",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1005",
+          "participant_id": "P010",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1006",
+          "participant_id": "P010",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1007",
+          "participant_id": "P010",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-07",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1008",
+          "participant_id": "P010",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-07",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1009",
+          "participant_id": "P010",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1010",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1011",
+          "participant_id": "P010",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1012",
+          "participant_id": "P010",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1013",
+          "participant_id": "P010",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1014",
+          "participant_id": "P010",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-18",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1050",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1051",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1052",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1053",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1054",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-04",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1055",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-09-01",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "profile": "earliest",
+      "label": "El més aviat possible",
+      "recommended": false,
+      "metrics": {
+        "changed": 0,
+        "participants_affected": 10,
+        "resources_affected": 18,
+        "max_days": 8,
+        "avg_days": 7.4,
+        "total_days": 74,
+        "avg_wait_min": 25,
+        "in_window_pct": 100,
+        "max_d0_deviation_days": 0,
+        "per_participant": [
+          {
+            "participant_id": "P001",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-02-15"
+          },
+          {
+            "participant_id": "P002",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-02-17"
+          },
+          {
+            "participant_id": "P003",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-02-22"
+          },
+          {
+            "participant_id": "P004",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-02-24"
+          },
+          {
+            "participant_id": "P005",
+            "days": 7,
+            "wait_min": 105,
+            "d0": "2027-03-01"
+          },
+          {
+            "participant_id": "P006",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-03-03"
+          },
+          {
+            "participant_id": "P007",
+            "days": 7,
+            "wait_min": 75,
+            "d0": "2027-03-08"
+          },
+          {
+            "participant_id": "P008",
+            "days": 6,
+            "wait_min": 135,
+            "d0": "2027-03-10"
+          },
+          {
+            "participant_id": "P009",
+            "days": 7,
+            "wait_min": 75,
+            "d0": "2027-03-15"
+          },
+          {
+            "participant_id": "P010",
+            "days": 6,
+            "wait_min": 105,
+            "d0": "2027-03-17"
+          }
+        ]
+      },
+      "diff": [
+        {
+          "appointment_id": "AP101",
+          "participant_id": "P001",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-01",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP102",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-01",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP103",
+          "participant_id": "P001",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP104",
+          "participant_id": "P001",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP105",
+          "participant_id": "P001",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP106",
+          "participant_id": "P001",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP107",
+          "participant_id": "P001",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP108",
+          "participant_id": "P001",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP109",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP110",
+          "participant_id": "P001",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP111",
+          "participant_id": "P001",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP112",
+          "participant_id": "P001",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP113",
+          "participant_id": "P001",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP150",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP151",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP152",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-10",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP153",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP154",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP155",
+          "participant_id": "P001",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP201",
+          "participant_id": "P002",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP202",
+          "participant_id": "P002",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP203",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-03",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP204",
+          "participant_id": "P002",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-04",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP205",
+          "participant_id": "P002",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP206",
+          "participant_id": "P002",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-05",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP207",
+          "participant_id": "P002",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-07",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP208",
+          "participant_id": "P002",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-07",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP209",
+          "participant_id": "P002",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP210",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP211",
+          "participant_id": "P002",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP212",
+          "participant_id": "P002",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP213",
+          "participant_id": "P002",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP214",
+          "participant_id": "P002",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP250",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP251",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP252",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP253",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP254",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP255",
+          "participant_id": "P002",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-04",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP301",
+          "participant_id": "P003",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP302",
+          "participant_id": "P003",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP303",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-08",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP304",
+          "participant_id": "P003",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-09",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP305",
+          "participant_id": "P003",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP306",
+          "participant_id": "P003",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-11",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP307",
+          "participant_id": "P003",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP308",
+          "participant_id": "P003",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP309",
+          "participant_id": "P003",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP310",
+          "participant_id": "P003",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP311",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP312",
+          "participant_id": "P003",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP313",
+          "participant_id": "P003",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP314",
+          "participant_id": "P003",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP315",
+          "participant_id": "P003",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP350",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-22",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP351",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP352",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-17",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP353",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP354",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP355",
+          "participant_id": "P003",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP401",
+          "participant_id": "P004",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP402",
+          "participant_id": "P004",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP403",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-10",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP404",
+          "participant_id": "P004",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-11",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP405",
+          "participant_id": "P004",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP406",
+          "participant_id": "P004",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-12",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP407",
+          "participant_id": "P004",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-14",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP408",
+          "participant_id": "P004",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-14",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP409",
+          "participant_id": "P004",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP410",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP411",
+          "participant_id": "P004",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP412",
+          "participant_id": "P004",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP413",
+          "participant_id": "P004",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP414",
+          "participant_id": "P004",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP450",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-24",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP451",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP452",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP453",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-16",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP454",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP455",
+          "participant_id": "P004",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-11",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP501",
+          "participant_id": "P005",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP502",
+          "participant_id": "P005",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP503",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-15",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP504",
+          "participant_id": "P005",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-16",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP505",
+          "participant_id": "P005",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP506",
+          "participant_id": "P005",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP507",
+          "participant_id": "P005",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP508",
+          "participant_id": "P005",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP509",
+          "participant_id": "P005",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP510",
+          "participant_id": "P005",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP511",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP512",
+          "participant_id": "P005",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP513",
+          "participant_id": "P005",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP514",
+          "participant_id": "P005",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP515",
+          "participant_id": "P005",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP550",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-29",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP551",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP552",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-24",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP553",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP554",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-19",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP555",
+          "participant_id": "P005",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-16",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP601",
+          "participant_id": "P006",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP602",
+          "participant_id": "P006",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP603",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-17",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP604",
+          "participant_id": "P006",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-18",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP605",
+          "participant_id": "P006",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP606",
+          "participant_id": "P006",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-19",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP607",
+          "participant_id": "P006",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-21",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP608",
+          "participant_id": "P006",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-21",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP609",
+          "participant_id": "P006",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP610",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP611",
+          "participant_id": "P006",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP612",
+          "participant_id": "P006",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP613",
+          "participant_id": "P006",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP614",
+          "participant_id": "P006",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP650",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-31",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP651",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP652",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP653",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-23",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP654",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-21",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP655",
+          "participant_id": "P006",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-18",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP701",
+          "participant_id": "P007",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP702",
+          "participant_id": "P007",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP703",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-22",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP704",
+          "participant_id": "P007",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-23",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP705",
+          "participant_id": "P007",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP706",
+          "participant_id": "P007",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP707",
+          "participant_id": "P007",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP708",
+          "participant_id": "P007",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP709",
+          "participant_id": "P007",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP710",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP711",
+          "participant_id": "P007",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP712",
+          "participant_id": "P007",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-08",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP713",
+          "participant_id": "P007",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-09",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP714",
+          "participant_id": "P007",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-09",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP750",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP751",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-03",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP752",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-31",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP753",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP754",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-26",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP755",
+          "participant_id": "P007",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-23",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP801",
+          "participant_id": "P008",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP802",
+          "participant_id": "P008",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP803",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-24",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP804",
+          "participant_id": "P008",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-25",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP805",
+          "participant_id": "P008",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP806",
+          "participant_id": "P008",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-26",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP807",
+          "participant_id": "P008",
+          "activity_id": "A07",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP808",
+          "participant_id": "P008",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP809",
+          "participant_id": "P008",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-02-28",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP810",
+          "participant_id": "P008",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP811",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP812",
+          "participant_id": "P008",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP813",
+          "participant_id": "P008",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-10",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP814",
+          "participant_id": "P008",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-11",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP815",
+          "participant_id": "P008",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-11",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP850",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP851",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP852",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP853",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-30",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP854",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-28",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP855",
+          "participant_id": "P008",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-25",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP901",
+          "participant_id": "P009",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP902",
+          "participant_id": "P009",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP903",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-01",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP904",
+          "participant_id": "P009",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-02",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP905",
+          "participant_id": "P009",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP906",
+          "participant_id": "P009",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP907",
+          "participant_id": "P009",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP908",
+          "participant_id": "P009",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP909",
+          "participant_id": "P009",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP910",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP911",
+          "participant_id": "P009",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP912",
+          "participant_id": "P009",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-15",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP913",
+          "participant_id": "P009",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-16",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP914",
+          "participant_id": "P009",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-16",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP950",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP951",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-10",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP952",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP953",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-05",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP954",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-02",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP955",
+          "participant_id": "P009",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-30",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1001",
+          "participant_id": "P010",
+          "activity_id": "A01",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:00",
+            "end": "09:30",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1002",
+          "participant_id": "P010",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "09:40",
+            "end": "10:10",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1003",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-03",
+            "start": "10:20",
+            "end": "11:05",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1004",
+          "participant_id": "P010",
+          "activity_id": "A05",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-04",
+            "start": "09:00",
+            "end": "09:50",
+            "resource_ids": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1005",
+          "participant_id": "P010",
+          "activity_id": "A06",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "08:00",
+            "end": "10:00",
+            "resource_ids": [
+              "PET01",
+              "PET_SALA"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1006",
+          "participant_id": "P010",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-05",
+            "start": "10:30",
+            "end": "11:45",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1007",
+          "participant_id": "P010",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-07",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1008",
+          "participant_id": "P010",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-07",
+            "start": "11:00",
+            "end": "11:20",
+            "resource_ids": [
+              "NEU02",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1009",
+          "participant_id": "P010",
+          "activity_id": "A03",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "08:00",
+            "end": "08:30",
+            "resource_ids": [
+              "INF01",
+              "BOX01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1010",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "08:40",
+            "end": "09:25",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1011",
+          "participant_id": "P010",
+          "activity_id": "A08",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "09:35",
+            "end": "09:55",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1012",
+          "participant_id": "P010",
+          "activity_id": "A09",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-17",
+            "start": "10:05",
+            "end": "12:05",
+            "resource_ids": [
+              "INF02",
+              "CAD01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1013",
+          "participant_id": "P010",
+          "activity_id": "A04",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-18",
+            "start": "09:00",
+            "end": "10:15",
+            "resource_ids": [
+              "NPS02",
+              "NPSALA01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1014",
+          "participant_id": "P010",
+          "activity_id": "A10",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-03-18",
+            "start": "10:30",
+            "end": "10:50",
+            "resource_ids": [
+              "NEU01",
+              "CON02"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1050",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-04-14",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1051",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-05-12",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1052",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-06-09",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1053",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-07-07",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1054",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-08-04",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        },
+        {
+          "appointment_id": "AP1055",
+          "participant_id": "P010",
+          "activity_id": "A02",
+          "action": "create",
+          "before": null,
+          "after": {
+            "date": "2027-09-01",
+            "start": "09:00",
+            "end": "09:45",
+            "resource_ids": [
+              "NEU01",
+              "CON01"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "infeasibility": null,
+  "resolved": null
+}

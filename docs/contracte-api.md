@@ -1,0 +1,293 @@
+# AssaigHub · Contrato entre frontend y backend
+
+Versión 0.2 · acordado; ejemplos en `frontend/public/mock/`. Complementa las secciones «Modelo de datos» y «API» de [especificacio.md](especificacio.md).
+
+La regla de trabajo en paralelo: **el backend devuelve exactamente estas formas y el frontend solo lee estas formas.** Cada llamada tiene su JSON de ejemplo en `frontend/public/mock/` (sección 8).
+
+---
+
+## 1. Convenciones
+
+| Tema | Acuerdo |
+| --- | --- |
+| URL | El backend sirve las rutas en la raíz (`/studies`). El frontend llama a `/api/studies` y Vite lo redirige al puerto 8000. |
+| Rol | Cabecera `X-Role`: `coord`, `section:<section_id>` (p. ej. `section:neuropsicologia`) o `participant:<participant_id>` (p. ej. `participant:P001`). Sin cabecera → `403`. |
+| Fechas y horas | Fecha `"2027-02-01"`, hora `"09:00"`, fecha y hora `"2027-02-01T09:00"`. Siempre hora local de Madrid, sin zona horaria. |
+| «Hoy» | La demo vive en una fecha fija (`planning_start` del catálogo, 2027-01-31). El frontend la lee de `GET /meta`; no usa la fecha del ordenador. |
+| IDs | Los mismos que en los CSV: `P001`, `AP001`, `NEU01`, `A05`, `S`, `W4`, `E01`, `R04`… Los objetos que crea el sistema usan prefijo: `PR-` propuesta, `AL-` alerta, `SOL-` solicitud, `LOG-` historial, `NOT-` notificación. |
+| Códigos | Los valores de estado y tipo son **códigos en inglés y snake_case** (`pending`, `critical`). El texto visible sale de `ca.json`. Ver la sección 4. |
+| Listas | Siempre `{ "items": [...] }`, aunque estén vacías. Sin paginación (hay pocos datos). |
+| Errores | Código HTTP + `{ "error": { "code": "proposal_not_pending", "message": "Text llegible en català" } }`. `400` datos mal formados · `403` el rol no puede · `404` no existe · `409` conflicto de estado (p. ej. validar una propuesta ya validada). |
+| Texto para la usuaria | Los campos `text`, `cause`, `message`, `label` y `suggestions` vienen ya redactados en catalán desde el backend, porque los genera el motor. Todo lo demás lo traduce el frontend. |
+
+---
+
+## 2. Qué se guarda y dónde
+
+**El frontend no guarda nada**, salvo el rol elegido en el selector (en `localStorage`). Todo lo demás vive en el backend.
+
+| Capa | Qué | Dónde (backend) | Quién lo cambia |
+| --- | --- | --- | --- |
+| 1 · Catálogo | Grupos de recursos, recursos, franjas FREE/BUSY/RESERVED, cierres, traslados | SQLite, cargado de `data/generated/catalog.json` | Coordinación y secciones (franjas); incidencias |
+| 2 · Protocolo | Un JSON por estudio y versión (borradores y publicados) | `protocols/*.json` + tabla de versiones | Coordinación (asistente) |
+| 3 · Participantes | Datos, rango de D0, atributos, disponibilidad | SQLite, cargado de `data/generated/participants.json` | Coordinación |
+| 4 · Operación | Citas, propuestas, incidencias, solicitudes, alertas, historial, notificaciones | SQLite | El motor propone; solo cambia al validar |
+
+`make reset-demo` vuelve a dejar la base de datos como al principio.
+
+---
+
+## 3. Objetos que viajan por la API
+
+Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ellos.
+
+### Appointment (cita)
+```json
+{
+  "id": "AP001",
+  "participant_id": "P001",
+  "visit_id": "S",
+  "activity_id": "A01",
+  "activity_name": "Consentiment informat",
+  "date": "2027-02-01", "start": "09:00", "end": "09:30",
+  "resource_ids": ["NEU01"],
+  "location": { "building": "A", "room": "Neurologia 1" },
+  "status": "confirmed",
+  "provisional": false
+}
+```
+
+### Proposal (propuesta) — pantalla C7
+```json
+{
+  "id": "PR-012",
+  "created_at": "2027-02-01T12:05",
+  "reason": { "type": "incident", "id": "E01", "text": "Avaria RM01 el 2027-02-02 de 09:00 a 13:00" },
+  "status": "pending",
+  "feasible": true,
+  "alternatives": [
+    {
+      "profile": "min_changes",
+      "label": "Menys canvis",
+      "recommended": true,
+      "metrics": {
+        "changed": 1,
+        "participants_affected": 1,
+        "resources_affected": 2,
+        "max_days": 5, "avg_days": 3.4, "total_days": 34,
+        "avg_wait_min": 35,
+        "in_window_pct": 100,
+        "max_d0_deviation_days": 0,
+        "per_participant": [
+          { "participant_id": "P001", "days": 3, "wait_min": 40, "d0": "2027-02-15" }
+        ]
+      },
+      "diff": [
+        { "appointment_id": "AP002", "participant_id": "P001", "activity_id": "A05", "action": "move",
+          "before": { "date": "2027-02-02", "start": "09:00", "end": "09:50", "resource_ids": ["RM01", "RM_SALA"] },
+          "after":  { "date": "2027-02-03", "start": "10:20", "end": "11:10", "resource_ids": ["RM01", "RM_SALA"] } }
+      ]
+    }
+  ],
+  "infeasibility": null,
+  "resolved": null
+}
+```
+- `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`.
+- `diff[].action`: `create` (`before: null`) · `move` · `cancel` (`after: null`).
+- `metrics.per_participant` alimenta el gráfico de equidad de C4.
+- Si `feasible` es `false`: `alternatives: []` e `infeasibility`:
+  ```json
+  { "cause": "No hi ha cap franja de PET…", "blocking": { "resources": ["PET01"], "rules": ["R02"] },
+    "affected": ["P001", "P002"], "suggestions": ["Habilitar franges extraordinàries de PET"] }
+  ```
+- `resolved` (cuando ya no está pendiente): `{ "at": "…", "by": "coord", "profile": "min_changes", "reason": null }`.
+
+### Alert (alerta)
+```json
+{ "id": "AL-1", "type": "critical", "priority": 1,
+  "title": "No hi ha agenda vàlida per al PET", "cause": "PET bloquejat de l'1/2 al 31/3",
+  "resource_ids": ["PET01"], "participant_ids": ["P001"],
+  "proposal_id": "PR-013", "created_at": "2027-02-01T12:00", "status": "open" }
+```
+
+### Request (solicitud del participante)
+```json
+{ "id": "SOL-1", "participant_id": "P001", "type": "change", "appointment_id": "AP001",
+  "message": "No puc venir dilluns al matí", "created_at": "2027-01-31T18:20",
+  "status": "pending", "proposal_id": "PR-014" }
+```
+
+### ChangeLogEntry (historial)
+```json
+{ "id": "LOG-7", "at": "2027-02-01T12:10", "actor": "coord", "role": "coord",
+  "entity": { "type": "appointment", "id": "AP002" },
+  "before": { "date": "2027-02-02", "start": "09:00" }, "after": { "date": "2027-02-03", "start": "10:20" },
+  "reason": "E01 · Avaria RM01", "validation": "approved", "proposal_id": "PR-012" }
+```
+
+### Notification (notificación simulada)
+```json
+{ "id": "NOT-2", "to": "P001", "channel": "sms", "text": "AssaigHub: la teva RM s'ha mogut al dimecres 3/2 a les 10:20 (edifici B).", "at": "2027-02-01T12:10" }
+```
+
+---
+
+## 4. Códigos (enums)
+
+| Campo | Valores |
+| --- | --- |
+| Participante `status` | `screening` · `pending_eligibility` · `eligible` · `not_eligible` · `active` · `finished` · `withdrawn` |
+| Visita `status` | `pending` · `partially_scheduled` · `scheduled` · `in_progress` · `completed` · `cancelled` |
+| Cita `status` | `proposed` · `confirmed` · `done` · `cancelled` (+ `provisional: true/false`) |
+| Franja `status` | `FREE` · `BUSY` · `RESERVED` (como en el CSV) |
+| Propuesta `status` | `pending` · `approved` · `rejected` |
+| Perfil | `earliest` («Lo antes posible») · `min_days` («Menos días en el hospital») · `min_changes` («Menos cambios») |
+| Alerta `type` | `info` · `preventive` · `operational` · `conflict` · `critical` · `pending_validation` |
+| Alerta `status` | `open` · `resolved` |
+| Incidencia `type` | `BLOCK_RESOURCE` · `CANCEL_APPOINTMENT` · `RESULT_DELAY` · `LIMIT_AVAILABILITY` · `BLOCK_GROUP` (como en el CSV) |
+| Solicitud `type` | `confirm` · `cancel` · `change` · `question` |
+| Solicitud `status` | `pending` · `resolved` · `rejected` |
+| Canal | `sms` · `email` |
+
+---
+
+## 5. Llamadas
+
+Orden por pantalla. **P1** = imprescindible para la demo.
+
+### General
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /meta` | todos | — | `{ "today": "2027-01-31", "roles": [{ "id": "coord", "label": "…" }, { "id": "section:neuropsicologia", … }, { "id": "participant:P001", … }] }` para el selector de rol | P1 |
+| `POST /demo/reset` | coord | — | `{ "ok": true }` — vuelve al estado inicial (plan B en directo) | P2 |
+
+### C1 · Inicio
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /alerts?status=open` | coord, section | — | `{ items: [Alert] }` ordenadas por `priority` (una sección solo ve las de sus recursos) | P1 |
+| `GET /proposals?status=pending` | coord | — | `{ items: [Proposal resumida] }`: sin `diff` ni `per_participant` | P1 |
+| `GET /appointments?from&to` | coord | — | `{ items: [Appointment] }` — actividad de hoy y de la semana | P1 |
+
+### C2 · Estudios
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /studies` | coord | — | `{ items: [{ id, name, sponsor, protocol_version, status, participants_total, participants_by_status: { screening: 10 }, next_visit, open_alerts }] }` | P1 |
+| `POST /studies` | coord | `{ id, name, sponsor }` | el estudio creado, con un borrador de protocolo vacío (E11) | P1 |
+
+### C3 · Asistente de protocolo
+
+El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El asistente lo descarga entero, lo edita en memoria y lo envía entero.
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /studies/{id}/protocol` | coord | `?version=draft` opcional | Protocolo JSON (el publicado por defecto) | P1 |
+| `GET /resource-groups` | coord | — | `{ items: [{ id, name, section, resources: ["NEU01", …] }] }` para elegir grupos en las fichas de actividad | P1 |
+| `POST /studies/{id}/protocol/drafts` | coord | Protocolo JSON | `{ "version": "draft", "saved_at": "…" }` | P1 |
+| `POST /studies/{id}/protocol/validate` | coord | Protocolo JSON | `{ "ok": false, "checks": [{ "level": "error", "code": "order_cycle", "text": "…", "refs": ["R03a", "R03b"] }], "test_route": { "feasible": true, "appointments": [Appointment] } }` | P1 |
+| `POST /studies/{id}/protocol/publish` | coord | `{ "version": "2.2" }` | `{ "version": "2.2", "published_at": "…" }` · `409` si `validate` da errores | P1 |
+
+### C4 · Participantes del estudio
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /studies/{id}/participants` | coord | — | `{ items: [{ id, status, d0_preferred, d0_range: [min, max], d0, current_visit, next_appointment: Appointment \| null, alerts, days_in_hospital }] }` | P1 |
+| `POST /studies/{id}/participants` | coord | Participante como en `participants.json` | el participante creado | P2 |
+| `POST /studies/{id}/plan` | coord | `{ "participant_ids": [...] }` (vacío = todos) | `Proposal` con `reason.type = "initial_plan"` y `action: "create"`. Síncrona, máx. ~60 s; si hay resultado precalculado lo devuelve al momento | P1 |
+
+### C5 · Ficha del participante · P1 · Mis citas
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /participants/{id}` | coord; participant (solo el suyo) | — | `{ participant, d0, windows: [{ visit_id, name, from, to, status }], appointments: [Appointment], pending_results: [{ activity_id, available_at }], requests: [Request], history: [ChangeLogEntry] }` (forma de `route_P001.json`). Al participante no se le envía `history` ni datos clínicos | P1 |
+| `POST /appointments/{id}/done` | coord | — | la cita con `status: "done"` | P2 |
+
+### C6 · Agenda y recursos · R1 · Mi sección
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /resources` | coord, section | — | `{ items: [Resource] }` como en `catalog.json` | P1 |
+| `GET /resources/calendar?from&to&group` | coord, section | — | `{ from, to, resources: [{ id, name, group_id, building, slots: [{ date, start, end, status, appointment_id, participant_id }], occupancy: [{ date, pct }] }] }` | P1 |
+| `PUT /resources/{id}/slots?dry_run=true` | coord, section | `{ date, slots: [{ start, end, status }] }` | `{ affected_appointments: [Appointment], requires_validation: true }` — **no guarda nada** (E07, impacto antes de guardar) | P2 |
+| `PUT /resources/{id}/slots` | coord, section | ídem | `{ saved: true, proposal_id: "PR-…" \| null }` — si afecta a citas, crea propuesta pendiente | P2 |
+| `POST /incidents` | coord | `{ type, target_id, date_from, date_to, start, end, description }` | `{ incident: {…}, proposal: Proposal }` | P1 |
+
+### C7 · Propuestas
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /proposals/{id}` | coord | — | `Proposal` completa | P1 |
+| `POST /proposals/{id}/approve` | coord | `{ "profile": "min_changes" }` | `{ proposal: Proposal (approved), notifications: [Notification], changelog: [ChangeLogEntry] }` · `409` si ya no está pendiente | P1 |
+| `POST /proposals/{id}/reject` | coord | `{ "reason": "…" }` | `Proposal` (rejected) | P1 |
+
+### Solicitudes (E10)
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `POST /requests` | participant | `{ type, appointment_id, message }` | `Request`. Para `change` y `cancel` el backend crea una propuesta pendiente y la enlaza en `proposal_id`; la cita no cambia | P1 |
+| `GET /requests?status=pending` | coord | — | `{ items: [Request] }` — bandeja de coordinación | P1 |
+
+### C8 · Historial · Notificaciones
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /changelog?study&participant&resource&actor` | coord | — | `{ items: [ChangeLogEntry] }`, la más reciente primero | P2 |
+| `GET /notifications?to=P001` | todos (las suyas) | — | `{ items: [Notification] }` — bandeja simulada de la demo | P1 |
+
+---
+
+## 6. Flujos de la demo (qué llamada va detrás de cuál)
+
+1. **Planificación conjunta:** `POST /studies/NEURO-RUTA-02/plan` → C7 con la propuesta → `POST /proposals/{id}/approve` → C4 se recarga con `GET /studies/{id}/participants`.
+2. **E01 avería RM:** `POST /incidents` → abre C7 con `proposal` → elegir perfil → `approve` → `GET /notifications?to=P001`.
+3. **E06 PET bloqueado:** `POST /incidents` → `proposal.feasible = false` → C7 muestra `infeasibility`; aparece una alerta `critical` en `GET /alerts`.
+4. **E10 desde el móvil:** (rol `participant:P001`) `POST /requests` → (rol `coord`) aparece en `GET /requests` y `GET /proposals?status=pending` → `approve` → (rol `participant:P001`) `GET /participants/P001` muestra la cita nueva.
+5. **E11 estudio nuevo:** `POST /studies` → `GET /resource-groups` → `drafts` → `validate` → `publish`.
+
+---
+
+## 7. Decisiones tomadas
+
+1. Códigos en inglés en la API (sección 4); el texto visible sale de `ca.json`.
+2. `POST /plan` es síncrono, con límite de tiempo y resultados precalculados.
+3. «Confirmar cita» se aplica al momento; cancelar y cambiar pasan por propuesta.
+4. Los textos de causa y sugerencias los redacta el backend en catalán.
+5. Toda incidencia crea una propuesta, aunque sea con `diff: []`.
+
+---
+
+## 8. JSON de ejemplo (`frontend/public/mock/`)
+
+Los genera `make mocks` (`backend/importer/make_mocks.py`): **no se editan a mano.** Usan participantes, recursos, franjas e incidencias reales de los CSV, pero las agendas y las métricas son inventadas. Representan este momento: el plan inicial (PR-011) ya validado y pendientes E01 (PR-012), E06 (PR-013) y E10 (PR-014). `frontend/src/api.js` elige el fichero de cada llamada.
+
+| Llamada | Fichero |
+| --- | --- |
+| `GET /meta` | `meta.json` |
+| `GET /studies` · `POST /studies` | `studies.json` · `study_created.json` |
+| `GET /studies/{id}/protocol` · `GET /resource-groups` | `protocol.json` · `resource_groups.json` |
+| `POST …/protocol/drafts` · `…/validate` · `…/publish` | `protocol_draft_saved.json` · `protocol_validate_ok.json` o `protocol_validate_errors.json` · `protocol_published.json` |
+| `GET /studies/{id}/participants` | `participants.json` |
+| `POST /studies/{id}/plan` | `proposal_plan.json` |
+| `GET /participants/P001` | `participant_P001.json` (coord) · `participant_P001_self.json` (participant) |
+| `GET /appointments?from&to` | `appointments_week.json` |
+| `GET /resources` · `GET /resources/calendar` | `resources.json` · `resources_calendar.json` (semana del 1 al 7 de febrero) |
+| `PUT /resources/{id}/slots` | `slots_dry_run.json` (`?dry_run=true`) · `slots_saved.json` |
+| `POST /incidents` | `incident_E01_created.json` · `incident_E06_created.json` (inviable) |
+| `GET /proposals?status=pending` · `GET /proposals/{id}` | `proposals_pending.json` · `proposal_PR-012.json`, `proposal_PR-013.json`, `proposal_PR-014.json` |
+| `POST /proposals/{id}/approve` · `…/reject` | `proposal_approved.json` · `proposal_rejected.json` |
+| `GET /alerts` | `alerts.json` |
+| `GET /requests` · `POST /requests` | `requests.json` · `request_created.json` |
+| `GET /changelog` · `GET /notifications` | `changelog.json` · `notifications.json` |
+
+Algunas listas llevan campos de contexto además de `items` (p. ej. `from` y `to` en `appointments_week.json`, `study_id` en `participants.json`). El frontend puede ignorarlos.
+
+---
+
+## 9. Siguientes pasos
+
+1. Backend: rutas FastAPI que primero devuelven estos mismos JSON y después datos reales.
+2. Frontend: pantallas sobre los JSON de ejemplo; poner `USE_MOCK = false` en `api.js` cuando la API esté lista.
+3. Si una forma cambia: este documento, `make_mocks.py` y el código, en el mismo commit.

@@ -1,0 +1,55 @@
+{
+  "_mock": true,
+  "incident": {
+    "id": "E06",
+    "type": "BLOCK_GROUP",
+    "target_id": "PET",
+    "date_from": "2027-02-01",
+    "date_to": "2027-03-31",
+    "start": "08:00",
+    "end": "14:00",
+    "description": "Bloquejar totes les franges PET del període inclusiu: detectar saturació obligatòria",
+    "status": "pending_validation"
+  },
+  "proposal": {
+    "id": "PR-013",
+    "created_at": "2027-02-01T08:05",
+    "reason": {
+      "type": "incident",
+      "id": "E06",
+      "text": "Totes les franges PET bloquejades de l'1 de febrer al 31 de març"
+    },
+    "status": "pending",
+    "feasible": false,
+    "alternatives": [],
+    "infeasibility": {
+      "cause": "No hi ha cap franja de PET dins de les finestres de selecció. El PET amiloide (A06) és obligatori a S.",
+      "blocking": {
+        "resources": [
+          "PET01",
+          "PET_SALA"
+        ],
+        "rules": [
+          "R02-window-S"
+        ]
+      },
+      "affected": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P006",
+        "P007",
+        "P008",
+        "P009",
+        "P010"
+      ],
+      "suggestions": [
+        "Habilitar franges extraordinàries de PET",
+        "Valorar un altre equip PET autoritzat"
+      ]
+    },
+    "resolved": null
+  }
+}

@@ -2,10 +2,18 @@
   "_mock": true,
   "items": [
     {
+      "id": "NOT-2",
       "to": "P001",
       "channel": "sms",
-      "text": "AssaigHub: recordatori de la cita de dilluns 1/2 a les 09:00 (Consulta 1, edifici A).",
-      "at": "2027-01-31T10:00"
+      "at": "2027-02-01T12:10",
+      "text": "AssaigHub: la teva RM s'ha mogut al dimecres 3/2 a les 10:20 (edifici B)."
+    },
+    {
+      "id": "NOT-1",
+      "to": "P001",
+      "channel": "sms",
+      "at": "2027-01-31T10:00",
+      "text": "AssaigHub: recordatori de la cita de dilluns 1/2 a les 09:00 (Consulta 1, edifici A)."
     }
   ]
 }

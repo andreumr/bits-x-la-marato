@@ -8,7 +8,8 @@
       "appointment_id": "AP001",
       "message": "No puc venir dilluns al matí, podria ser un altre dia?",
       "created_at": "2027-01-31T18:20",
-      "status": "pending"
+      "status": "pending",
+      "proposal_id": "PR-014"
     }
   ]
 }

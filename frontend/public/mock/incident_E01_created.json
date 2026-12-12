@@ -1,0 +1,341 @@
+{
+  "_mock": true,
+  "incident": {
+    "id": "E01",
+    "type": "BLOCK_RESOURCE",
+    "target_id": "RM01",
+    "date_from": "2027-02-02",
+    "date_to": "2027-02-02",
+    "start": "09:00",
+    "end": "13:00",
+    "description": "Avaria RM: anul·lar AP002, alliberar reserva a RM i sala, bloquejar equip; replanificar",
+    "status": "pending_validation"
+  },
+  "proposal": {
+    "id": "PR-012",
+    "created_at": "2027-02-01T12:05",
+    "reason": {
+      "type": "incident",
+      "id": "E01",
+      "text": "Avaria RM01 el 2027-02-02 de 09:00 a 13:00"
+    },
+    "status": "pending",
+    "feasible": true,
+    "alternatives": [
+      {
+        "profile": "min_days",
+        "label": "Menys dies a l'hospital",
+        "recommended": true,
+        "metrics": {
+          "changed": 1,
+          "participants_affected": 1,
+          "resources_affected": 2,
+          "max_days": 7,
+          "avg_days": 6.4,
+          "total_days": 64,
+          "avg_wait_min": 102,
+          "in_window_pct": 100,
+          "max_d0_deviation_days": 0,
+          "per_participant": [
+            {
+              "participant_id": "P001",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-15"
+            },
+            {
+              "participant_id": "P002",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-17"
+            },
+            {
+              "participant_id": "P003",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-02-22"
+            },
+            {
+              "participant_id": "P004",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-24"
+            },
+            {
+              "participant_id": "P005",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-03-01"
+            },
+            {
+              "participant_id": "P006",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-03"
+            },
+            {
+              "participant_id": "P007",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-08"
+            },
+            {
+              "participant_id": "P008",
+              "days": 6,
+              "wait_min": 135,
+              "d0": "2027-03-10"
+            },
+            {
+              "participant_id": "P009",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-15"
+            },
+            {
+              "participant_id": "P010",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-17"
+            }
+          ]
+        },
+        "diff": [
+          {
+            "appointment_id": "AP002",
+            "participant_id": "P001",
+            "activity_id": "A05",
+            "action": "move",
+            "before": {
+              "date": "2027-02-02",
+              "start": "09:00",
+              "end": "09:50",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            },
+            "after": {
+              "date": "2027-02-03",
+              "start": "10:20",
+              "end": "11:10",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "profile": "earliest",
+        "label": "El més aviat possible",
+        "recommended": false,
+        "metrics": {
+          "changed": 1,
+          "participants_affected": 1,
+          "resources_affected": 2,
+          "max_days": 7,
+          "avg_days": 6.5,
+          "total_days": 65,
+          "avg_wait_min": 102,
+          "in_window_pct": 100,
+          "max_d0_deviation_days": 0,
+          "per_participant": [
+            {
+              "participant_id": "P001",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-02-15"
+            },
+            {
+              "participant_id": "P002",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-17"
+            },
+            {
+              "participant_id": "P003",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-02-22"
+            },
+            {
+              "participant_id": "P004",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-24"
+            },
+            {
+              "participant_id": "P005",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-03-01"
+            },
+            {
+              "participant_id": "P006",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-03"
+            },
+            {
+              "participant_id": "P007",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-08"
+            },
+            {
+              "participant_id": "P008",
+              "days": 6,
+              "wait_min": 135,
+              "d0": "2027-03-10"
+            },
+            {
+              "participant_id": "P009",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-15"
+            },
+            {
+              "participant_id": "P010",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-17"
+            }
+          ]
+        },
+        "diff": [
+          {
+            "appointment_id": "AP002",
+            "participant_id": "P001",
+            "activity_id": "A05",
+            "action": "move",
+            "before": {
+              "date": "2027-02-02",
+              "start": "09:00",
+              "end": "09:50",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            },
+            "after": {
+              "date": "2027-02-02",
+              "start": "13:00",
+              "end": "13:50",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "profile": "min_changes",
+        "label": "Menys canvis",
+        "recommended": false,
+        "metrics": {
+          "changed": 1,
+          "participants_affected": 1,
+          "resources_affected": 2,
+          "max_days": 7,
+          "avg_days": 6.5,
+          "total_days": 65,
+          "avg_wait_min": 102,
+          "in_window_pct": 100,
+          "max_d0_deviation_days": 0,
+          "per_participant": [
+            {
+              "participant_id": "P001",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-02-15"
+            },
+            {
+              "participant_id": "P002",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-17"
+            },
+            {
+              "participant_id": "P003",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-02-22"
+            },
+            {
+              "participant_id": "P004",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-02-24"
+            },
+            {
+              "participant_id": "P005",
+              "days": 7,
+              "wait_min": 105,
+              "d0": "2027-03-01"
+            },
+            {
+              "participant_id": "P006",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-03"
+            },
+            {
+              "participant_id": "P007",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-08"
+            },
+            {
+              "participant_id": "P008",
+              "days": 6,
+              "wait_min": 135,
+              "d0": "2027-03-10"
+            },
+            {
+              "participant_id": "P009",
+              "days": 7,
+              "wait_min": 75,
+              "d0": "2027-03-15"
+            },
+            {
+              "participant_id": "P010",
+              "days": 6,
+              "wait_min": 105,
+              "d0": "2027-03-17"
+            }
+          ]
+        },
+        "diff": [
+          {
+            "appointment_id": "AP002",
+            "participant_id": "P001",
+            "activity_id": "A05",
+            "action": "move",
+            "before": {
+              "date": "2027-02-02",
+              "start": "09:00",
+              "end": "09:50",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            },
+            "after": {
+              "date": "2027-02-04",
+              "start": "10:30",
+              "end": "11:20",
+              "resource_ids": [
+                "RM01",
+                "RM_SALA"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "infeasibility": null,
+    "resolved": null
+  }
+}
