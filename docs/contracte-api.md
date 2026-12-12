@@ -112,6 +112,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
     "planned_studies": ["MEMO-LITE"], "moved_appointments": 1, "moved_participants": { "NEURO-RUTA-02": ["P001"] } }
   ```
   Su `text` es la `cause` de la alerta `pending_validation`. Las citas movidas de los otros van en el mismo `diff` (`action: "move"`). Con `move_others: false` se devuelve la inviabilidad tal cual.
+- `stopped`: `true` si se paró el motor antes de acabar de optimizar (`POST /jobs/{id}/stop`): las alternativas son válidas pero quizá no las mejores.
 - `resolved` (cuando ya no está pendiente): `{ "at": "…", "by": "coord", "profile": "min_changes", "reason": null }`.
 
 ### Alert (alerta)
@@ -222,6 +223,26 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 | `POST /studies/{id}/participants` | coord | Participante como en `participants.json`; `id` es el **código dentro del estudio** (P001…) | el participante creado, con `id` (global, el que usan las demás llamadas) y `code`. Cada estudio tiene sus códigos: si otro estudio ya usa el código, `id` pasa a ser `«ESTUDIO»-«código»` (p. ej. `MEMO-LITE-P001`). `409 participant_exists` si el estudio ya tiene ese código | P2 |
 | `POST /studies/{id}/plan` | coord | `{ "participant_ids": [...], "move_others": true }` (ids vacío = todos los activos del estudio) | `Proposal` con `reason.type = "initial_plan"` y `action: "create"`. Síncrona, máx. ~60 s; si hay resultado precalculado lo devuelve al momento. Tiene en cuenta las citas de **todos** los estudios (recursos compartidos) y, si no cabe, puede mover las de otros (`notice`) | P1 |
 | `POST /plan` | coord | `{ "study_ids": [...], "participant_ids": [...], "move_others": true }` (`study_ids` vacío = todos los estudios con protocolo publicado) | Igual, pero planifica varios estudios a la vez, cada participante con el protocolo de su estudio | P2 |
+
+**Con progreso (polling):** añadiendo `?async=true` a cualquiera de las dos, responde `202` con un `Job` y el motor trabaja en segundo plano. Los errores de las comprobaciones (los de abajo) siguen saliendo al momento. Si el resultado es inmediato (precalculado), el `Job` ya viene en `done` con la `proposal`. En `comu.js`, `planificaAmbProgres(ruta, cuerpo, título)` hace todo esto y pinta el progreso.
+
+| Llamada | Rol | Envía | Devuelve | Prio |
+| --- | --- | --- | --- | --- |
+| `GET /jobs/{id}` | coord | — | `Job` (cada ~0,7 s mientras `status` sea `queued` o `running`) | P1 |
+| `POST /jobs/{id}/stop` | coord | — | `Job` con `stopping: true`: el motor acaba cada búsqueda en cuanto tiene una agenda, sin seguir mejorándola. La propuesta sale válida y con `stopped: true`. `409 job_finished` si ya había acabado; en cola → `cancelled` | P2 |
+| `GET /jobs?status=running` | coord | — | `{ items: [Job sin proposal] }`, para retomar la pantalla si se recarga | P2 |
+
+```json
+{ "id": "JOB-003", "kind": "plan", "label": "Planificació conjunta de selecció i basal (9 participants)",
+  "status": "running", "created_at": "2027-01-31T10:02:11", "elapsed_s": 22.4,
+  "stage": { "id": "days", "label": "Perfil «Menys dies a l'hospital»: triant els dies", "step": 2, "of": 37 },
+  "feasible_found": true, "first_solution_s": 6.8, "solutions": 24,
+  "current": { "max_days": 5, "total_days": 43, "changes": 0 }, "stopping": false }
+```
+- `status`: `queued` (hay otra planificación en marcha; se hacen de una en una) · `running` · `done` (lleva `proposal`) · `failed` (lleva `error: { code, message }`) · `cancelled`.
+- `stage.id`: `prechecks` · `days` (1ª pasada de un perfil) · `wait` (2ª pasada, espera) · `followups` (seguimientos de un participante) · `validate` · `move_others` (E11) · `diagnose` (no hay agenda). `of` es una estimación y puede crecer.
+- `current`: métricas de la mejor agenda **del paso en curso** (se vacía al cambiar de paso): `max_days`, `total_days`, `changes` en los pasos `days`; `span_min` (minutos en el hospital, sumando todos los días) en `wait` y `followups`.
+- Los jobs viven en memoria: si se reinicia la API se pierden (la propuesta, si ya se había creado, está en la BD).
 
 Errores de las dos: `404 not_found` (estudio desconocido) · `409 no_protocol` (estudio sin protocolo publicado) · `400 invalid_participants` con `details: { "ids": [...] }` (ids que no son participantes activos de esos estudios) · `409 no_participants`. Los participantes de un estudio en borrador no se planifican nunca, tampoco en las replanificaciones por incidencia.
 

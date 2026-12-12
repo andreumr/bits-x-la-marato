@@ -49,10 +49,11 @@ let prop = null      // { id, profile, proposta, cancelades: [] }
 
 async function planificar(ids) {
   descartaProposta(false)
-  pensant(ids.length ? `Planificant ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
+  const titol = ids.length ? `Planificant ${ids.join(', ')}…` : 'Planificant tots els participants junts…'
+  pensant(titol)
   try {
     let p
-    if (EN_LINIA) p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
+    if (EN_LINIA) p = await planificaAmbProgres(`/studies/${id}/plan`, { participant_ids: ids }, titol)
     else {   // amb doble clic: la proposta d'exemple, només per als participants triats
       p = JSON.parse(JSON.stringify(D.proposal_plan))
       p.alternatives.forEach((a) => { a.diff = a.diff.filter((x) => ids.includes(x.participant_id)) })

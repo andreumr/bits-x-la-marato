@@ -22,6 +22,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from . import incidents, prechecks
+from .progress import Progress
 from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, protos_for, solve
 from .validator import validate, violation_key
 
@@ -33,7 +34,7 @@ ACTIVE = ("proposed", "confirmed", "done")
 
 def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
-            time_limit_s: int = 45, move_others: bool = True) -> dict:
+            time_limit_s: int = 45, move_others: bool = True, progress: Progress | None = None) -> dict:
     """Planifica (o replanifica) i retorna les alternatives dels 3 perfils, o la causa si no hi ha solució.
 
     reason: {"type": "initial_plan" | "incident" | "request" | "slot_change", "id", "text"}
@@ -42,7 +43,10 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     request: {"appointment_id"} per a sol·licituds de canvi o anul·lació.
     move_others: en una planificació inicial que no cap amb les cites actuals dels altres, tornar-ho a provar
         deixant moure les seves cites en ferm (el mínim possible); la proposta ho explica a "notice".
+    progress: on el motor informa de l'etapa i de cada solució; si s'hi demana parar, acaba amb el millor que té
+        (la proposta porta "stopped": true).
     """
+    progress = progress or Progress()
     base = copy.deepcopy(state)
     work = copy.deepcopy(state)
     if incident:
@@ -55,7 +59,10 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     pids = participant_ids or _active(work)
     initial = reason["type"] == "initial_plan"
 
-    planner = _Planner(work, pids)
+    planner = _Planner(work, pids, progress)
+    # passos previstos: prèvies + 3 perfils × (dies, espera) + seguiments de cada participant × 3 + validar × 3
+    progress.expect(1 + 2 * len(PROFILES) + len(PROFILES) * len(pids) + len(PROFILES))
+    progress.stage("prechecks", "Comprovacions prèvies")
     # 1. comprovacions prèvies: avisos que no aturen res (E08) i bloquejos que fan innecessari el motor (E09)
     warnings = prechecks.warnings(planner)
     blocked = prechecks.check(planner, incident)
@@ -64,13 +71,15 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     notice = None
     if firm is None and initial and move_others and (others := _movable_others(work, pids)):
         # No hi cap amb les cites dels altres fixades: provar-ho deixant-les moure, amb el mínim de canvis.
-        wide = _Planner(work, pids + others)
+        progress.stage("move_others", "No hi cap: es torna a provar movent el mínim de cites d'altres participants")
+        wide = _Planner(work, pids + others, progress)
         if not prechecks.check(wide, incident) and (wfirm := wide.plan_firm(time_limit_s, initial=False)):
             notice = {"kind": "moves_other_participants", "planned": list(pids),
                       "reason": blocked["cause"] if blocked else
                       "Amb les cites que ja tenen els altres participants no hi ha cap agenda vàlida."}
             planner, firm = wide, wfirm
     if firm is None:
+        progress.stage("diagnose", "Buscant la causa")
         return {"feasible": False, "alternatives": [], "infeasibility": blocked or planner.diagnose(incident),
                 "warnings": warnings}
 
@@ -78,7 +87,8 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     base_violations = {violation_key(v) for v in validate(base)}
     for profile, res in firm.items():
         placements = dict(res.placements)
-        placements.update(planner.plan_followups(res))
+        placements.update(planner.plan_followups(res, LABELS[profile]))
+        progress.stage("validate", f"Perfil «{LABELS[profile]}»: validador")
         diff = planner.diff(placements)
         # Agenda resultant sobre l'estat AMB la incidència; només compten les infraccions que no hi eren abans.
         final = planner.apply(work, diff)
@@ -95,6 +105,8 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
         a["recommended"] = a["profile"] == rec
     alternatives.sort(key=lambda a: PROFILES.index(a["profile"]))
     core = {"feasible": True, "alternatives": alternatives, "infeasibility": None, "warnings": warnings}
+    if progress.stopping:
+        core["stopped"] = True  # s'ha parat abans d'acabar d'optimitzar: les alternatives són vàlides però no òptimes
     if notice:
         core["notice"] = _notice(work, notice, next(a for a in alternatives if a["recommended"]))
     return core
@@ -136,9 +148,10 @@ def _notice(state: dict, notice: dict, alt: dict) -> dict:
 
 
 class _Planner:
-    def __init__(self, state: dict, pids: list[str]):
+    def __init__(self, state: dict, pids: list[str], progress: Progress | None = None):
         """pids pot barrejar participants de diversos estudis: cadascun es planifica amb el seu protocol."""
         self.state, self.pids = state, pids
+        self.progress = progress or Progress()
         self.participants = {p["id"]: p for p in state["participants"]}
         self.protos = protos_for(state, pids)  # pid -> Proto
         self.groups = {g["id"]: g["name"] for g in state["catalog"]["resource_groups"]}
@@ -183,8 +196,9 @@ class _Planner:
         per_profile = max(5.0, time_limit_s / len(PROFILES))
         results, hint = {}, None
         for profile in (["min_days", "earliest", "min_changes"] if initial else PROFILES):
+            self.progress.stage("days", f"Perfil «{LABELS[profile]}»: triant els dies")
             res = solve(self.ctx, self.protos, tasks, self.d0_range, profile, occupied=occupied,
-                        time_limit=per_profile, hint=hint)
+                        time_limit=per_profile, hint=hint, progress=self.progress)
             if res.status == "infeasible":
                 return None
             if res.status == "unknown":
@@ -192,7 +206,9 @@ class _Planner:
                 if res is None:
                     return None
             # Segona passada: mateixos dies, hores reajustades per reduir l'espera entre proves
-            res = compact(self.ctx, self.protos, tasks, res, time_limit=COMPACT_S, occupied=occupied)
+            self.progress.stage("wait", f"Perfil «{LABELS[profile]}»: reduint l'espera")
+            res = compact(self.ctx, self.protos, tasks, res, time_limit=COMPACT_S, occupied=occupied,
+                          progress=self.progress)
             results[profile] = res
             hint = {k: (p["u"], p["resource_ids"]) for k, p in res.placements.items()}
         return results
@@ -205,6 +221,7 @@ class _Planner:
         for pid in order:
             tasks = build_tasks(self.ctx, self.protos, [pid], "firm", provisional=False)
             res = solve(self.ctx, self.protos, tasks, {pid: self.d0_range[pid]}, profile, occupied=occupied,
+                        progress=self.progress,
                         time_limit=max(2.0, time_limit / len(order)))
             if res.status not in ("optimal", "feasible"):
                 return None
@@ -218,7 +235,7 @@ class _Planner:
         return Result("feasible", placements, d0, {"plan": "sequential"})
 
     # ------------------------------------------------------------------ seguiments provisionals
-    def plan_followups(self, firm) -> dict:
+    def plan_followups(self, firm, label: str = "") -> dict:
         """Seguiments de tots, un participant cada vegada per ordre de D0: cadascun veu les cites en ferm (les
         d'ara i les dels altres) i els seguiments dels anteriors, així cap recurs queda ocupat dues vegades."""
         buf = self.ctx.buffer
@@ -234,6 +251,7 @@ class _Planner:
             if not d0 or not ends:
                 continue
             last = max(ends, key=lambda p: (p["date"], p["end"]))
+            self.progress.stage("followups", (f"Perfil «{label}»: " if label else "") + f"seguiments de {pid}")
             key = (pid, d0, last["date"], last["end"], hash(frozenset(occupied)))
             if key not in self._fu_cache:
                 self._fu_cache[key] = self._followups_for(pid, d0, last, occupied)
@@ -257,10 +275,10 @@ class _Planner:
         for use_resources in (True, False):
             kw = {"occupied": occupied} if use_resources else {}
             res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", use_resources=use_resources,
-                        after=after, time_limit=FOLLOWUP_S, **kw)
+                        after=after, time_limit=FOLLOWUP_S, progress=self.progress, **kw)
             if res.status in ("optimal", "feasible"):
                 res = compact(ctx, self.protos, tasks, res, time_limit=FOLLOWUP_COMPACT_S,
-                              use_resources=use_resources, after=after, **kw)
+                              use_resources=use_resources, after=after, progress=self.progress, **kw)
                 return {k: {**p, "provisional": True} for k, p in res.placements.items()}, use_resources
         return {}, False  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
 

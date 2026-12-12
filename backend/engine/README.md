@@ -60,6 +60,15 @@ Pipeline: **comprovacions prèvies → motor → validador**.
 - **Pla B:** si la resolució conjunta no troba res a temps, es resol un participant cada vegada per ordre de D0.
 - Cada alternativa es comprova amb `validator.py` (`alternative.validation`).
 
+## Progrés i parar
+
+`propose(..., progress=Progress())` (`progress.py`) informa de l'etapa (prèvies, cada perfil amb la 1a i la 2a
+passada, seguiments de cada participant, validador) i, amb un callback de CP-SAT (`model._Watch`), de cada
+solució nova: dies màxims i totals comptats de les variables de dia de cada tasca (les `y` de l'objectiu poden
+sobrar fins que el solver les ajusta), canvis i, a la 2a passada, minuts a l'hospital. `progress.stop()` fa que
+cada cerca (la d'ara i les que queden) s'acabi en tenir la primera solució; no se'ls retalla el temps, perquè
+sense cap solució el motor cauria al pla B. Amb la API: `?async=true` i `GET /jobs/{id}` (`backend/api/jobs.py`).
+
 ## Si no hi ha solució
 
 Abans del motor, les comprovacions prèvies ja descarten els casos de capacitat clara i de calendaris sense

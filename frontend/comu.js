@@ -79,6 +79,47 @@ function pensant(text) {
     <p class="muted" style="margin-top:10px">Pot trigar fins a un minut. No tanquis la pàgina.</p></section>`)
 }
 
+/* ---------- Planificar amb progrés (polling) ----------
+   const proposta = await planificaAmbProgres(`/studies/${id}/plan`, { participant_ids: ids }, 'Planificant…')
+   Llança la planificació en segon pla (?async=true) i, mentre el motor treballa, pinta a #contingut en quina
+   etapa és, si ja té una agenda viable i com és la millor d'ara. El botó «Prou» el fa acabar amb la millor
+   que tingui. Torna la Proposal (la mateixa que la crida síncrona) o llança un Error si falla. */
+let feinaPla = null
+async function planificaAmbProgres(ruta, cos, titol) {
+  let j = await api('POST', ruta + (ruta.includes('?') ? '&' : '?') + 'async=true', cos)
+  feinaPla = j.id
+  while (!['done', 'failed', 'cancelled'].includes(j.status)) {
+    pintaProgres(j, titol)
+    await new Promise((r) => setTimeout(r, 700))
+    j = await api('GET', '/jobs/' + j.id)
+  }
+  feinaPla = null
+  if (j.status === 'failed') throw new Error(j.error?.message || 'El motor ha fallat.')
+  if (j.status === 'cancelled') throw new Error("S'ha aturat abans de començar.")
+  return j.proposal
+}
+async function aturaPla() {
+  if (!feinaPla) return
+  try { pintaProgres(await api('POST', `/jobs/${feinaPla}/stop`)) } catch (e) { /* ja havia acabat */ }
+}
+function pintaProgres(j, titol) {
+  pintaProgres.titol = titol || pintaProgres.titol || 'Planificant…'
+  const e = j.stage || {}, pct = j.status === 'queued' ? 0 : Math.round(100 * Math.max(0, (e.step || 0) - 1) / Math.max(1, e.of || 1))
+  const m = j.current || {}
+  const metrica = (v, t) => v === undefined ? '' : `<div class="card" style="padding:12px 16px;flex:1 1 140px"><p class="muted" style="font-size:12px">${t}</p><p style="font-size:22px;font-weight:800;margin-top:2px">${v}</p></div>`
+  pinta(`<section class="hero"><p class="eyebrow">Motor de planificació</p><h1 class="titol" style="margin-top:10px">${pintaProgres.titol}</h1>
+    <p style="margin-top:14px;font-size:15px;font-weight:700">${j.status === 'queued' ? "En cua: s'està acabant una altra planificació" : esc(e.label || 'Preparant')}</p>
+    <div style="margin-top:10px;height:10px;border-radius:6px;background:var(--linia);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--indigo);transition:width .4s"></div></div>
+    <p class="muted" style="margin-top:6px;font-size:12px">Pas ${e.step || 0} de ${e.of || '…'} · ${Math.round(j.elapsed_s || 0)} s</p>
+    <p style="margin-top:14px;font-size:14px">${j.feasible_found ? `✓ Primera agenda viable als ${j.first_solution_s} s. ${j.stopping ? 'Acabant amb la millor de cada pas.' : "Ara l'està millorant."}` : 'Buscant una primera agenda viable…'}</p>
+    ${Object.keys(m).length ? `<p class="muted" style="margin-top:12px;font-size:12px">Millor agenda d'aquest pas, fins ara</p>
+      <div class="fila" style="gap:10px;margin-top:6px;flex-wrap:wrap">${metrica(m.max_days, 'Màxim de dies a l\'hospital (un participant)')}${metrica(m.total_days, 'Dies a l\'hospital, tots junts')}${metrica(m.changes, 'Cites ja programades que canvien')}${metrica(m.span_min === undefined ? undefined : fmtHores(m.span_min), 'Temps a l\'hospital, tots els dies')}</div>` : ''}
+    <div class="fila" style="margin-top:18px;gap:12px">
+      <button class="btn fosc" onclick="aturaPla()" ${j.stopping || !j.feasible_found ? 'disabled' : ''}>${j.stopping ? 'Acabant amb la millor agenda…' : 'Prou, fes servir la millor fins ara'}</button>
+      <span class="muted" style="font-size:12px">${j.feasible_found ? "Parar dona una proposta vàlida, però potser no la millor." : 'Es podrà parar quan hi hagi una agenda viable.'}</span></div>
+  </section>`)
+}
+
 /* ---------- Barra lateral (igual a totes les pàgines) ---------- */
 function lateral(actiu) {
   const pendents = D.alerts ? D.alerts.items.filter((a) => alerta(a.type).urgent).length : (D.proposals_pending?.items.length || 0)

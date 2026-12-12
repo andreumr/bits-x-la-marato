@@ -35,7 +35,7 @@ def create_proposal(conn, reason: dict, core: dict, extra: dict | None = None) -
     proposal = repo.insert_proposal(conn, {
         "created_at": at, "reason": reason, "status": "pending",
         "feasible": core["feasible"], "alternatives": core["alternatives"],
-        "infeasibility": core.get("infeasibility"), "notice": core.get("notice"), "resolved": None,
+        "infeasibility": core.get("infeasibility"), "notice": core.get("notice"), "stopped": bool(core.get("stopped")), "resolved": None,
         **(extra or {}),
     })
     inf = proposal["infeasibility"] or {}

@@ -250,13 +250,15 @@ class Result:
 def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: dict[str, tuple[int, int]],
           profile: str = "min_days", use_resources: bool = True, occupied: list[tuple[str, int, int]] = (),
           after: dict[str, int] | None = None, time_limit: float = 20.0, hint: dict | None = None,
-          feasibility_only: bool = False, fix_days: dict | None = None, keep: set | None = None) -> Result:
+          feasibility_only: bool = False, fix_days: dict | None = None, keep: set | None = None,
+          progress=None) -> Result:
     """protos: pid -> Proto (el protocol de l'estudi de cada participant; poden ser de diversos estudis).
     d0_range: pid -> (dia mín, dia màx) del D0 (iguals si ja està fixat).
     occupied: (recurs, u inici, u fi) de cites que no es planifiquen ara (amb marge inclòs).
     after: pid -> u mínima d'inici (fi de la visita anterior que no es planifica ara).
     fix_days: clau -> dia obligat; keep: claus que es queden on són (hora i recursos). Per a la segona passada
-    (profile="compact"), que només reajusta les hores dins de cada dia."""
+    (profile="compact"), que només reajusta les hores dins de cada dia.
+    progress: engine.progress.Progress opcional; rep les mètriques de cada solució nova i pot parar la cerca."""
     m = cp_model.CpModel()
     by_key = {t.key: t for t in tasks}
     by_pid: dict[str, list[Task]] = defaultdict(list)
@@ -427,6 +429,7 @@ def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: d
             moved.append((weight, same.Not()))
 
     # --- objectiu
+    watch: dict = {}  # mètriques per al progrés: nom -> (expressió, multiplicador)
     if profile == "compact":
         # Segona passada: els dies ja estan triats. Per a cada participant i dia, minimitzar el temps entre
         # l'inici de la primera prova i el final de l'última (= espera, perquè la durada de les proves és fixa).
@@ -445,6 +448,7 @@ def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: d
                     m.AddMaxEquality(last, [E[t.key] for t in group])
                     spans.append(last - first)
         m.Minimize(sum(spans) * (DAY * max(len(early), 1) + 1) + sum(early))
+        watch = {"span_min": sum(spans) * UNIT}
     elif not feasibility_only:
         y_count = {}
         for pid, ts in by_pid.items():
@@ -489,6 +493,7 @@ def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: d
             expr = expr + weight * terms[name]
             weight *= U[name] + 1
         m.Minimize(expr)
+        watch = {"days": True}
 
     if hint:
         for k, (u, rs) in hint.items():
@@ -500,7 +505,8 @@ def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: d
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit
     solver.parameters.num_workers = 8
-    code = solver.Solve(m)
+    callback = _Watch(progress, watch, tasks, DAYV, S, ctx) if progress else None
+    code = solver.Solve(m, callback)
     status = {cp_model.OPTIMAL: "optimal", cp_model.FEASIBLE: "feasible", cp_model.INFEASIBLE: "infeasible"}.get(
         code, "unknown")
     if status not in ("optimal", "feasible"):
@@ -520,6 +526,39 @@ def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: d
                   {"value": solver.ObjectiveValue() if not feasibility_only else None,
                    "bound": solver.BestObjectiveBound() if not feasibility_only else None,
                    "wall_s": round(solver.WallTime(), 1)})
+
+
+class _Watch(cp_model.CpSolverSolutionCallback):
+    """Avisa el Progress de cada solució nova (amb mètriques llegibles, no l'objectiu ponderat) i para la cerca
+    quan s'ha demanat i ja n'hi ha una."""
+
+    def __init__(self, progress, watch: dict, tasks, day_vars, start_vars, ctx):
+        super().__init__()
+        self.progress, self.watch = progress, watch
+        self.tasks, self.day_vars, self.start_vars, self.ctx = tasks, day_vars, start_vars, ctx
+
+    def on_solution_callback(self) -> None:
+        metrics = {}
+        if self.watch.get("days"):
+            # Dies reals de la solució (no les variables y de l'objectiu, que fins que s'ajusten poden sobrar)
+            days: dict[str, set] = defaultdict(set)
+            changes = 0
+            for t in self.tasks:
+                d = self.Value(self.day_vars[t.key])
+                if not t.provisional:
+                    days[t.pid].add(d)
+                if t.existing and (self.ctx.iso(d), self.Value(self.start_vars[t.key]) % DAY) != \
+                        (t.existing["date"], _u(t.existing["start"])):
+                    changes += 1
+            if days:
+                metrics.update(max_days=max(map(len, days.values())), total_days=sum(map(len, days.values())))
+            metrics["changes"] = changes
+        if "span_min" in self.watch:
+            expr = self.watch["span_min"]
+            metrics["span_min"] = expr if isinstance(expr, int) else int(self.Value(expr))
+        self.progress.solution(metrics)
+        if self.progress.stopping:
+            self.StopSearch()
 
 
 def compact(ctx: Context, protos: dict[str, Proto], tasks: list[Task], first: Result, time_limit: float = 10.0,

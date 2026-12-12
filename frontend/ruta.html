@@ -45,7 +45,7 @@ function calculaImpacte(fora) {
 async function demanaProposta() {
   const sid = d.participant.study_id
   if (!EN_LINIA) { window.location.href = 'proposta.html?id=PR-014'; return }
-  try { const p = await api('POST', `/studies/${sid}/plan`, { participant_ids: [id] }); window.location.href = 'proposta.html?id=' + p.id }
+  try { const p = await planificaAmbProgres(`/studies/${sid}/plan`, { participant_ids: [id] }, `Demanant una proposta per a ${id}…`); window.location.href = 'proposta.html?id=' + p.id }
   catch (e) { errorAccio = e.message; dibuixa() }
 }
 function vesSetmana(n) { setmana = sumaDies(setmana, n); dibuixa() }

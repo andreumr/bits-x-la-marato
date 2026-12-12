@@ -1,14 +1,15 @@
 """C2 Estudis, C3 Assistent de protocol, C4 Participants i planificació."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.db import repo
 from backend.db.connection import transaction
 from backend.engine.protocol_checks import check_protocol
 
-from .. import planning, services
+from .. import jobs, planning, services
 from ..deps import ApiError, coord_only, get_conn, not_found
 
 router = APIRouter(dependencies=[Depends(coord_only)])
@@ -167,7 +168,7 @@ class MultiPlanIn(PlanIn):
 INACTIVE = ("not_eligible", "finished", "withdrawn")
 
 
-def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: bool) -> dict:
+def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: bool, run_async: bool = False):
     """Planificació conjunta (selecció i basal) dels participants d'un o diversos estudis.
 
     Tots en un sol model, cadascun amb el protocol del seu estudi; els recursos són compartits i les cites dels
@@ -191,20 +192,32 @@ def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: b
     reason = {"type": "initial_plan", "id": "+".join(study_ids),
               "text": f"Planificació conjunta de selecció i basal: {names} ({len(ids)} participants)"
               if len(study_ids) > 1 else f"Planificació conjunta de selecció i basal ({len(ids)} participants)"}
-    core = planning.propose(conn, reason, scenario_key="plan_" + "+".join(sorted(study_ids)), participant_ids=ids,
-                            move_others=move_others)
-    with transaction(conn):
-        return services.create_proposal(conn, reason, core)
+    key = "plan_" + "+".join(sorted(study_ids))
+
+    def work(c, progress=None) -> dict:
+        core = planning.propose(c, reason, scenario_key=key, participant_ids=ids, move_others=move_others,
+                                progress=progress)
+        with transaction(c):
+            return services.create_proposal(c, reason, core)
+
+    if not run_async:
+        return work(conn)
+    # Les comprovacions d'aquí dalt ja han fallat (4xx) si calia; el motor va en segon pla i es consulta el progrés
+    # a GET /jobs/{id}.
+    job = jobs.start("plan", reason["text"], work)
+    return JSONResponse(status_code=202, content=job.snapshot())
 
 
 @router.post("/studies/{study_id}/plan")
-def plan(study_id: str, body: PlanIn = PlanIn(), conn=Depends(get_conn)):
-    """Un estudi, respectant les cites que ja tenen els altres estudis."""
-    return _plan(conn, [study_id], body.participant_ids, body.move_others)
+def plan(study_id: str, body: PlanIn = PlanIn(), run_async: bool = Query(False, alias="async"),
+         conn=Depends(get_conn)):
+    """Un estudi, respectant les cites que ja tenen els altres estudis. Amb ?async=true: 202 i un Job."""
+    return _plan(conn, [study_id], body.participant_ids, body.move_others, run_async)
 
 
 @router.post("/plan")
-def plan_studies(body: MultiPlanIn = MultiPlanIn(), conn=Depends(get_conn)):
+def plan_studies(body: MultiPlanIn = MultiPlanIn(), run_async: bool = Query(False, alias="async"),
+                 conn=Depends(get_conn)):
     """Diversos estudis alhora (multi-estudi), en un sol model."""
     study_ids = body.study_ids or [sid for sid in repo.study_ids(conn) if repo.get_protocol(conn, sid)]
-    return _plan(conn, sorted(set(study_ids)), body.participant_ids, body.move_others)
+    return _plan(conn, sorted(set(study_ids)), body.participant_ids, body.move_others, run_async)
