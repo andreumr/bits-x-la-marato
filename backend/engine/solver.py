@@ -21,10 +21,11 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from . import incidents
-from .model import DAY, LABELS, Context, build_tasks, candidate_days, solve
+from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, solve
 from .validator import validate, violation_key
 
 PROFILES = ["min_changes", "min_days", "earliest"]
+COMPACT_S = 4.0   # segona passada (espera), per perfil
 ACTIVE = ("proposed", "confirmed", "done")
 
 
@@ -125,6 +126,8 @@ class _Planner:
     def plan_firm(self, time_limit_s: float, initial: bool) -> dict | None:
         tasks = build_tasks(self.ctx, self.protocol, self.pids, self.firm_visits, provisional=False)
         occupied = self._occupied(self.ctx, set(self.pids), self.firm_visits)
+        # 1a passada: dies i hores (amb menys de ~15 s per perfil, el màxim de dies empitjora clarament).
+        # 2a passada (compact, COMPACT_S més per perfil): mateixos dies, menys espera.
         per_profile = max(5.0, time_limit_s / len(PROFILES))
         results, hint = {}, None
         for profile in (["min_days", "earliest", "min_changes"] if initial else PROFILES):
@@ -136,6 +139,8 @@ class _Planner:
                 res = self._sequential(profile, per_profile)
                 if res is None:
                     return None
+            # Segona passada: mateixos dies, hores reajustades per reduir l'espera entre proves
+            res = compact(self.ctx, self.protocol, tasks, res, time_limit=COMPACT_S, occupied=occupied)
             results[profile] = res
             hint = {k: (p["u"], p["resource_ids"]) for k, p in res.placements.items()}
         return results
@@ -186,6 +191,8 @@ class _Planner:
         after = {pid: ctx.idx(last["date"]) * DAY + _u(last["end"])}
         res = solve(ctx, self.protocol, tasks, {pid: (d, d)}, "min_changes", use_resources=False, after=after,
                     time_limit=10.0)
+        if res.status in ("optimal", "feasible"):
+            res = compact(ctx, self.protocol, tasks, res, time_limit=5.0, use_resources=False, after=after)
         if res.status not in ("optimal", "feasible"):
             return {}  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
         return {k: {**p, "provisional": True} for k, p in res.placements.items()}

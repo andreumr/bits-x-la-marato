@@ -23,6 +23,13 @@
   - `min_days`: pitjor agenda (màx. dies), total de dies, canvis, desviació de D0;
   - `min_changes`: canvis (moure una cita confirmada pesa 3), màx. dies, total de dies, desviació de D0;
   - `earliest`: màx. dies, canvis, inicis més aviat.
+- **Segona passada: l'espera** (`model.compact`, 4 s per perfil). Amb els dies i el D0 de la primera passada
+  fixats, es tornen a col·locar les hores (i la sala, si cal) per minimitzar, per a cada participant i dia, el
+  temps entre l'inici de la primera prova i el final de l'última. Les cites que la primera passada deixava on
+  eren no es toquen, així que no hi ha més canvis. També s'aplica als seguiments. Va en una passada a part
+  perquè afegir-ho al model principal l'alentiria, i els dies d'hospital pesen més que l'espera.
+  Efecte mesurat (pla inicial, perfil recomanat): espera mitjana per participant de ~190 a ~85 min (suma de
+  tots els dies de S i B); la major part del que queda és obligatori (descansos del protocol i trasllats).
 - **Replanificació** (incidència, sol·licitud, canvi de franges): tots els participants junts, amb la
   incidència aplicada a una còpia; les cites fetes o passades no es mouen.
 - **Pla B:** si la resolució conjunta no troba res a temps, es resol un participant cada vegada per ordre de D0.
@@ -38,7 +45,8 @@ Diagnòstic, de més concret a més general (mai s'aplica cap relaxació):
 
 ## Temps (portàtil, 8 fils)
 
-Planificació inicial de 10 participants ~50 s (3 perfils × 15 s + seguiments); replanificació ~30 s;
+Planificació inicial de 10 participants ~60 s (3 perfils × (15 s + 4 s d'espera) + seguiments); replanificació
+~30 s. Amb menys de ~15 s per perfil a la primera passada, el màxim de dies empitjora clarament (de 5 a 9);
 casos inviables < 1 s. Per a la demo: `make precalc` i `make demo` (`ASSAIGHUB_PRECALC=1`): la API fa servir
 els precalculats si encara quadren amb les cites actuals; si no, calcula en directe.
 
