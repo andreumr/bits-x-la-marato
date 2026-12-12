@@ -30,9 +30,13 @@ Pipeline: **comprovacions prèvies → motor → validador**.
 - **Selecció i basal** (les visites fins a la de l'àncora) en ferm i de tots els participants alhora.
 - **Seguiments** com a cites provisionals: un model petit per participant, per ordre de D0, **amb recursos
   reals**: franges lliures, cites en ferm (les noves i les dels altres) i els seguiments ja col·locats dels
-  anteriors, de manera que cap recurs queda ocupat dues vegades. Si no hi caben (p. ex. cauen després de
-  l'última franja carregada d'un recurs), es col·loquen sense recursos i el validador no comprova aquells
-  recursos fins que hi hagi calendari. Les cites provisionals d'altres participants també ocupen recurs quan
+  anteriors, de manera que cap recurs queda ocupat dues vegades. Primer totes les visites del participant
+  juntes i, si no, visita a visita. Si alguna no hi cap, es repeteix (fins a 3 passades) posant primer els
+  participants que han fallat i es queda la passada amb menys visites pendents. Una visita que tot i així no
+  hi cap **no s'inventa**: queda a `alternative.unscheduled` amb el motiu (`participant`, `availability`,
+  `busy`, `rules`) i suggeriments. Només les visites que cauen després de l'última franja carregada d'un
+  recurs es col·loquen sense recursos, i el validador no comprova aquells recursos fins que hi hagi calendari.
+  Els textos (motius i avisos del validador) es formen amb `textos.py`. Les cites provisionals d'altres participants també ocupen recurs quan
   es planifica en ferm.
 - **Temps:** eix absolut en blocs de 5 min des de «avui». Cada activitat té inici, dia i un recurs de cada grup
   (intervals opcionals amb els 10 min de preparació). Les hores no `FREE` dels recursos i les hores en què el

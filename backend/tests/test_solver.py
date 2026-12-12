@@ -103,3 +103,47 @@ def test_result_delay_scoped_to_first_visit(state):
                                      "description": "Afegir 3 dies naturals"})
     assert state["result_delay_extra"] == [{"participant_id": "P001", "activity_id": "A05", "visit_id": "S", "days": 3}]
     assert any(v["code"] == "needs_result" for v in validate(state))
+
+
+# ------------------------------------------------------------------ seguiments que no hi caben
+def _w8(state, pid="P002", d0="2027-02-17"):
+    p = next(x for x in state["participants"] if x["id"] == pid)
+    p["d0"] = p["d0_min"] = p["d0_max"] = p["d0_preferred"] = d0  # W8 = D0+52..D0+60 = 10..18 d'abril
+    return "2027-04-10", "2027-04-18"
+
+
+def test_followup_without_room_is_left_unscheduled_with_a_clear_cause(state):
+    """Si una visita de seguiment no hi cap, no s'inventen cites: es deixa sense programar i s'explica per què."""
+    lo, hi = _w8(state)
+    for s in state["catalog"]["calendar_slots"]:
+        if s["resource_id"] == "RM01" and lo <= s["date"] <= hi:
+            s["status"] = "BUSY"  # la RM tancada tota la finestra de W8
+    core = propose(state, PLAN, participant_ids=["P002"], time_limit_s=10)
+    assert core["feasible"]
+    for alt in core["alternatives"]:
+        assert alt["validation"]["ok"], alt["validation"]["violations"]
+        visits = {d["visit_id"] for d in alt["diff"] if d["action"] == "create"}
+        assert "W8" not in visits and {"W4", "W12", "W16"} <= visits  # la resta de seguiments sí
+        (u,) = alt["unscheduled"]
+        assert (u["participant_id"], u["visit_id"], u["kind"]) == ("P002", "W8", "availability")
+        assert u["title"] == "No s'ha pogut programar la visita W8 (Setmana 8) de P002"
+        assert "RM cerebral necessita Equip RM, que no té cap hora lliure entre el 10 i el 18 d'abril" in u["cause"]
+        assert u["suggestions"]
+
+
+def test_followup_blocked_by_other_participants_says_so(state):
+    """Si el que falta és lloc perquè altres participants ja ho tenen reservat, el motiu ho diu."""
+    from backend.engine.model import DAY, _u
+    from backend.engine.solver import _Planner
+    lo, hi = _w8(state)
+    pl = _Planner(state, ["P002"])
+    firm = pl.plan_firm(10, initial=True)["min_days"]
+    taken = [(s["resource_id"], pl.ctx.idx(s["date"]) * DAY + _u(s["start"]), pl.ctx.idx(s["date"]) * DAY + _u(s["end"]))
+             for s in state["catalog"]["calendar_slots"]
+             if s["resource_id"] in ("RM01", "RM_SALA") and lo <= s["date"] <= hi and s["status"] == "FREE"]
+    real = pl._occupied
+    pl._occupied = lambda ctx, ex, whole=False: real(ctx, ex, whole) + taken  # la RM, plena d'altres participants
+    fu = pl.plan_followups(firm, "Menys dies")
+    assert not any(k[1] == "W8" for k in fu) and any(k[1] == "W12" for k in fu)
+    (u,) = pl.unscheduled
+    assert u["kind"] == "busy" and "reservats per a altres participants" in u["cause"]
