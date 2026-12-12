@@ -75,8 +75,33 @@ def _tasks(planner):
 def check(planner, incident: dict | None = None) -> dict | None:
     """Primer problema que impedeix planificar (en format `infeasibility`) o None si es pot passar al motor.
     incident: la incidència ja aplicada a l'estat, si n'hi ha (per explicar-la a la causa)."""
+    if blocked := anchor_window(planner):
+        return blocked
     tasks, windows = _tasks(planner)
     return capacity(planner, tasks, windows, incident) if tasks else None
+
+
+def anchor_window(planner) -> dict | None:
+    """Protocol contradictori: l'activitat que defineix el D0 cau al dia 0, però la finestra de la seva visita no
+    l'inclou. No té solució per a cap participant, sigui quina sigui la disponibilitat."""
+    for pid in planner.pids:
+        proto = planner.protos[pid]
+        a = proto.anchor
+        win = proto.windows.get(a["visit"]) if a else None
+        if win and not win[0] <= 0 <= win[1]:
+            who = sorted(p for p in planner.pids if planner.protos[p].study_id == proto.study_id)
+            return {
+                "cause": f"El protocol de {proto.study_id} és contradictori: {a['activity']} de la visita {a['visit']} "
+                         f"defineix el D0 (hi cau just el dia 0), però la finestra de {a['visit']} és "
+                         f"D0{win[0]:+d}..D0{win[1]:+d} i no inclou el dia 0. Cap participant d'aquest estudi pot tenir agenda.",
+                "blocking": {"resources": [], "rules": [r for r in [proto.window_rule.get(a["visit"]), a.get("id")] if r]},
+                "affected": who,
+                "suggestions": [f"Corregir la finestra de {a['visit']} perquè inclogui el dia 0 (p. ex. D0-2..D0+2)",
+                                "O canviar l'activitat que defineix el D0 a una visita la finestra de la qual inclogui el dia 0"],
+                "check": {"kind": "anchor_window", "study": proto.study_id, "visit": a["visit"],
+                          "activity": a["activity"], "window": list(win)},
+            }
+    return None
 
 
 def warnings(planner) -> list[dict]:

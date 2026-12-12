@@ -271,3 +271,19 @@ def test_each_study_has_its_own_participant_codes(client):
     assert next(p for p in neuro if p["id"] == "P001")["code"] == "P001"
     me = client.get("/participants/MEMO-LITE-P001", headers={"X-Role": "participant:MEMO-LITE-P001"})
     assert me.status_code == 200 and me.json()["participant"]["code"] == "P001"
+
+
+def test_publishing_a_protocol_whose_anchor_visit_excludes_day_zero_is_refused(client):
+    bad = json.loads(json.dumps(MEMO))
+    for v in bad["visits"]:
+        if v["id"] == "B":
+            v["window"] = [2, 6]
+    for r in bad["rules"]:
+        if r["type"] == "window" and r["visit"] == "B":
+            r["min"], r["max"] = 2, 6
+    assert client.post("/studies", headers=COORD, json={"id": "MEMO-LITE", "name": "MEMO-LITE"}).status_code == 201
+    client.post("/studies/MEMO-LITE/protocol/drafts", headers=COORD, json=bad).raise_for_status()
+    checks = client.post("/studies/MEMO-LITE/protocol/validate", headers=COORD, json=bad).json()["checks"]
+    assert any(c["code"] == "anchor_window" and c["level"] == "error" for c in checks)
+    r = client.post("/studies/MEMO-LITE/protocol/publish", headers=COORD, json={"version": "1.0"})
+    assert r.status_code == 409, r.json()
