@@ -174,6 +174,22 @@ function pintaProgres(j, titol) {
   </section>`)
 }
 
+/* ---------- Seguiments que el motor no ha pogut programar ----------
+   alt.unscheduled = [{ participant_id, visit_id, from, to, title, cause, suggestions }]: no tenen cita (no s'inventa
+   res); la resta de la proposta és vàlida i es pot validar. Es pinta igual a Planificar i a la proposta. */
+function htmlSenseProgramar(llista) {
+  if (!llista?.length) return ''
+  return `<section class="card" style="border:2px solid var(--taronja)">
+    <p class="eyebrow">${llista.length === 1 ? '1 visita de seguiment sense programar' : llista.length + ' visites de seguiment sense programar'}</p>
+    <p class="muted" style="margin-top:6px;font-size:13px;line-height:1.5">El motor no hi ha trobat lloc i les ha deixat sense cita (no n'inventa cap). La resta de la proposta és vàlida i es pot validar; aquestes visites caldrà programar-les més endavant.</p>
+    ${llista.map((u) => `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linia)">
+      <p style="font-weight:800;font-size:14px">${esc(u.title)}</p>
+      <p style="margin-top:4px;font-size:14px;line-height:1.5">${esc(u.cause)}</p>
+      ${u.suggestions?.length ? `<p class="muted" style="margin-top:6px;font-size:13px">Què es pot fer: ${u.suggestions.map(esc).join(' · ')}</p>` : ''}
+    </div>`).join('')}
+  </section>`
+}
+
 /* ---------- Barra lateral (igual a totes les pàgines) ---------- */
 function lateral(actiu) {
   const pendents = D.alerts ? D.alerts.items.filter((a) => alerta(a.type).urgent).length : (D.proposals_pending?.items.length || 0)

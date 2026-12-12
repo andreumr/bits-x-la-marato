@@ -22,6 +22,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from . import incidents, prechecks
+from . import textos as T
 from .progress import Progress
 from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, protos_for, solve
 from .validator import validate, violation_key
@@ -87,7 +88,9 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     base_violations = {violation_key(v) for v in validate(base)}
     for profile, res in firm.items():
         placements = dict(res.placements)
+        planner.unscheduled = []
         placements.update(planner.plan_followups(res, LABELS[profile]))
+        unscheduled = planner.unscheduled
         progress.stage("validate", f"Perfil «{LABELS[profile]}»: validador")
         diff = planner.diff(placements)
         # Agenda resultant sobre l'estat AMB la incidència; només compten les infraccions que no hi eren abans.
@@ -97,6 +100,7 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
             "profile": profile, "label": LABELS[profile], "recommended": False,
             "metrics": planner.metrics(final, diff, res.d0),
             "diff": diff,
+            "unscheduled": unscheduled,  # seguiments que no hi caben: no tenen cita, i se n'explica el motiu
             "validation": {"ok": not new_violations, "violations": new_violations[:10],
                            "solver": res.status, "plan": res.objective.get("plan", "joint")},
         })
@@ -236,35 +240,65 @@ class _Planner:
 
     # ------------------------------------------------------------------ seguiments provisionals
     def plan_followups(self, firm, label: str = "") -> dict:
-        """Seguiments de tots, un participant cada vegada per ordre de D0: cadascun veu les cites en ferm (les
-        d'ara i les dels altres) i els seguiments dels anteriors, així cap recurs queda ocupat dues vegades."""
+        """Seguiments de tots, un participant cada vegada: cadascun veu les cites en ferm (les d'ara i les dels altres)
+        i els seguiments dels anteriors, així cap recurs queda ocupat dues vegades.
+
+        Primer per ordre de D0. Si a algú no li cap alguna visita, es torna a provar posant primer els que no
+        hi cabien (els que tenen menys marge). Si tot i així una visita no hi cap, no s'inventa cap cita: es deixa
+        sense programar i self.unscheduled n'explica el motiu (el retorna propose a cada alternativa)."""
+        pids = [p for p in self.pids if self.protos[p].followup and firm.d0.get(p)
+                and any(k[0] == p for k in firm.placements)]
+        order0 = sorted(pids, key=lambda q: (firm.d0[q], q))
+        best, tried, order = None, set(), order0
+        for _ in range(3):
+            tried.add(tuple(order))
+            out, missing = self._followups_pass(firm, order, label)
+            if best is None or len(missing) < len(best[1]):
+                best = (out, missing)
+            if not missing:
+                break
+            failed = list(dict.fromkeys(m["participant_id"] for m in missing))
+            order = failed + [p for p in order0 if p not in failed]
+            if tuple(order) in tried:
+                break
+        self.unscheduled = best[1] if best else []
+        return best[0] if best else {}
+
+    def _followups_pass(self, firm, order: list[str], label: str) -> tuple[dict, list[dict]]:
         buf = self.ctx.buffer
         occupied = self._occupied(self.ctx, set(self.pids), whole=True)
         occupied += [(r, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + buf)
                      for p in firm.placements.values() for r in p["resource_ids"]]
-        out = {}
-        for pid in sorted(self.pids, key=lambda q: (firm.d0.get(q) or "", q)):
-            if not self.protos[pid].followup:
-                continue
-            d0 = firm.d0.get(pid)
-            ends = [p for k, p in firm.placements.items() if k[0] == pid]
-            if not d0 or not ends:
-                continue
-            last = max(ends, key=lambda p: (p["date"], p["end"]))
+        out, missing = {}, []
+        for pid in order:
+            d0 = firm.d0[pid]
+            last = max((p for k, p in firm.placements.items() if k[0] == pid), key=lambda p: (p["date"], p["end"]))
             self.progress.stage("followups", (f"Perfil «{label}»: " if label else "") + f"seguiments de {pid}")
             key = (pid, d0, last["date"], last["end"], hash(frozenset(occupied)))
             if key not in self._fu_cache:
                 self._fu_cache[key] = self._followups_for(pid, d0, last, occupied)
-            fu, with_resources = self._fu_cache[key]
+            fu, reserved, why = self._fu_cache[key]
             out.update(fu)
-            if with_resources:
-                occupied += [(r, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + buf)
-                             for p in fu.values() for r in p["resource_ids"]]
-        return out
+            missing += why
+            occupied += [(r, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + buf)
+                         for k, p in fu.items() if k in reserved for r in p["resource_ids"]]
+        return out, missing
 
-    def _followups_for(self, pid: str, d0: str, last: dict, occupied: list) -> tuple[dict, bool]:
-        """(cites provisionals, amb recursos reals?). Primer amb recursos; si no hi caben (p. ex. cauen fora del
-        calendari carregat), sense recursos: el validador les comprova igualment dins del calendari carregat."""
+    def _loaded_until(self) -> dict[str, str]:
+        """Grup de recursos -> última data amb calendari carregat (de qualsevol dels seus recursos)."""
+        if not hasattr(self, "_loaded"):
+            by_res: dict[str, str] = {}
+            for s in self.state["catalog"]["calendar_slots"]:
+                by_res[s["resource_id"]] = max(by_res.get(s["resource_id"], ""), s["date"])
+            self._loaded = {g: max((by_res.get(r, "") for r in rs), default="") for g, rs in self.ctx.by_group.items()}
+        return self._loaded
+
+    def _followups_for(self, pid: str, d0: str, last: dict, occupied: list) -> tuple[dict, set, list[dict]]:
+        """(cites provisionals, claus que reserven recurs, visites que no hi caben amb el motiu).
+
+        Totes les visites juntes amb recursos reals; si no hi caben, visita a visita. Una visita que cau sencera
+        després del calendari carregat d'algun recurs que necessita es col·loca sense recursos (encara no se sap si hi
+        haurà lloc; el validador no la comprova fins que hi hagi calendari)."""
         today = date.fromisoformat(self.state["today"])
         proto = self.protos[pid]
         hi = max(proto.windows.get(v, (0, 0))[1] for v in proto.followup)
@@ -272,15 +306,122 @@ class _Planner:
         tasks = build_tasks(ctx, self.protos, [pid], "followup", provisional=True)
         d = ctx.idx(d0)
         after = {pid: ctx.idx(last["date"]) * DAY + _u(last["end"])}
-        for use_resources in (True, False):
-            kw = {"occupied": occupied} if use_resources else {}
-            res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", use_resources=use_resources,
-                        after=after, time_limit=FOLLOWUP_S, progress=self.progress, **kw)
-            if res.status in ("optimal", "feasible"):
-                res = compact(ctx, self.protos, tasks, res, time_limit=FOLLOWUP_COMPACT_S,
-                              use_resources=use_resources, after=after, progress=self.progress, **kw)
-                return {k: {**p, "provisional": True} for k, p in res.placements.items()}, use_resources
-        return {}, False  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
+        prov = lambda placements: {k: {**p, "provisional": True} for k, p in placements.items()}  # noqa: E731
+
+        res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", after=after, occupied=occupied,
+                    time_limit=FOLLOWUP_S, progress=self.progress)
+        if res.status in ("optimal", "feasible"):
+            res = compact(ctx, self.protos, tasks, res, time_limit=FOLLOWUP_COMPACT_S, after=after,
+                          occupied=occupied, progress=self.progress)
+            return prov(res.placements), set(res.placements), []
+
+        loaded = self._loaded_until()
+        out, reserved, missing = {}, set(), []
+        occ = list(occupied)
+        for v in proto.followup:
+            vt = [t for t in tasks if t.visit == v]
+            if not vt:
+                continue
+            lo, _hi = proto.windows.get(v, (0, 0))
+            beyond = any(ctx.iso(d + lo) > loaded.get(g, "") for t in vt for g in t.groups)
+            kw = {"use_resources": not beyond, "after": after, "progress": self.progress}
+            if not beyond:
+                kw["occupied"] = occ
+            r = solve(ctx, self.protos, vt, {pid: (d, d)}, "min_changes", time_limit=FOLLOWUP_S, **kw)
+            if r.status not in ("optimal", "feasible"):
+                missing.append(self._why_unscheduled(pid, v, ctx, vt, d, after, occ))
+                continue
+            r = compact(ctx, self.protos, vt, r, time_limit=FOLLOWUP_COMPACT_S, **kw)
+            out.update(prov(r.placements))
+            if not beyond:
+                reserved |= set(r.placements)
+                occ += [(rid, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + ctx.buffer)
+                        for p in r.placements.values() for rid in p["resource_ids"]]
+            after = {pid: max(ctx.idx(p["date"]) * DAY + _u(p["end"]) for p in r.placements.values())}
+        return out, reserved, missing
+
+    def _why_unscheduled(self, pid: str, v: str, ctx: Context, vt: list, d: int, after: dict, occ: list) -> dict:
+        """Per què una visita de seguiment no hi cap, en paraules de la coordinació, i què es pot fer."""
+        proto, p = self.protos[pid], self.participants[pid]
+        lo, hi = proto.windows[v]
+        lo_d, hi_d = max(d + lo, ctx.first_day), d + hi
+        frm, to = ctx.iso(lo_d), ctx.iso(hi_d)
+        when = T.periode(frm, to)
+        vname = next((x.get("name") for x in proto.raw.get("visits", []) if x["id"] == v), None)
+        visit = f"la visita {v}" + (f" ({vname})" if vname and vname != v else "")
+        can = T.dies_setmana({a["weekday"] for a in p.get("availability", [])}) or "cap dia"
+        act = lambda t: proto.acts[t.act]["name"]  # noqa: E731
+        gname = lambda g: self.groups.get(g, g)  # noqa: E731
+        base = {"participant_id": pid, "study_id": proto.study_id, "visit_id": v, "from": frm, "to": to,
+                "title": f"No s'ha pogut programar {visit} de {pid}"}
+
+        # 1. alguna prova no té cap dia possible: disponibilitat del participant o del recurs
+        for t in vt:
+            if candidate_days(ctx, t, lo_d, hi_d, use_resources=True):
+                continue
+            if not candidate_days(ctx, t, lo_d, hi_d, use_resources=False):
+                return {**base, "kind": "participant",
+                        "cause": f"{pid} no pot venir cap dia {when}, que és quan toca {visit} (pot venir {can}).",
+                        "suggestions": [f"Ampliar la disponibilitat de {pid}"]}
+            for g in t.groups:
+                probe = copy.copy(t)
+                probe.groups = [g]
+                if candidate_days(ctx, probe, lo_d, hi_d, use_resources=True):
+                    continue
+                open_days = sorted({ctx.iso(x) for x in range(lo_d, hi_d + 1)
+                                    for r in ctx.by_group.get(g, []) if ctx.free.get((r, x))})
+                if not open_days:
+                    cause = f"{act(t)} necessita {gname(g)}, que no té cap hora lliure {when}."
+                    sugg = [f"Obrir franges de {gname(g)} {when}"]
+                else:
+                    cause = (f"{act(t)} necessita {gname(g)}, que {when} només té hores lliures "
+                             f"{T.dies_concrets(open_days)}, i {pid} no pot venir aquests dies o a aquestes hores "
+                             f"(pot venir {can}).")
+                    sugg = [f"Ampliar la disponibilitat de {pid} per incloure algun d'aquests dies",
+                            f"Obrir franges de {gname(g)} els dies que {pid} pot venir"]
+                return {**base, "kind": "availability", "cause": cause, "suggestions": sugg}
+
+        # 2. sense les reserves dels altres hi cabria: els dies possibles ja estan agafats
+        alone = solve(ctx, self.protos, vt, {pid: (d, d)}, "min_changes", after=after, time_limit=3.0,
+                      feasibility_only=True)
+        if alone.status in ("optimal", "feasible"):
+            scarce = min(vt, key=lambda t: len(candidate_days(ctx, t, lo_d, hi_d, use_resources=True)))
+            days = [ctx.iso(x) for x in candidate_days(ctx, scarce, lo_d, hi_d, use_resources=True)]
+            blame = None
+            for g in dict.fromkeys(g for t in vt for g in t.groups):
+                rs = set(ctx.by_group.get(g, []))
+                r = solve(ctx, self.protos, vt, {pid: (d, d)}, "min_changes", after=after, time_limit=2.0,
+                          occupied=[x for x in occ if x[0] not in rs], feasibility_only=True)
+                if r.status in ("optimal", "feasible"):
+                    blame = g
+                    break
+            who = f"{gname(blame)} ja està reservat" if blame else "els recursos que calen ja estan reservats"
+            quan = (f"el {T.dies_concrets(days)}" if len(days) == 1 else f"els dies {T.dies_concrets(days)}")
+            return {**base, "kind": "busy",
+                    "cause": f"{when.capitalize()}, {pid} només pot fer {act(scarce)} {quan}. Amb això, la resta de "
+                             f"{visit} no hi cap: {who} per a altres participants (d'aquest o d'altres estudis) "
+                             f"les hores que quedarien.",
+                    "suggestions": [f"Obrir franges extraordinàries de {gname(blame)} {when}" if blame else
+                                    f"Obrir franges extraordinàries {when}",
+                                    f"Ampliar la disponibilitat de {pid}",
+                                    "Moure a mà algun seguiment d'un altre participant aquells dies"]}
+
+        # 3. ni tan sols sense els altres: les regles de la visita amb la seva disponibilitat no hi caben
+        rules = []
+        for r in proto.rules:
+            if r["type"] == "needs_result" and (r.get("visits", "*") == "*" or v in r.get("visits", [])):
+                for req in r["requires"]:
+                    delay = (proto.acts.get(req) or {}).get("result_delay")
+                    if delay and any(t.act == req for t in vt):
+                        rules.append(f"{proto.acts[r['activity']]['name']} ha d'esperar el resultat de "
+                                     f"{proto.acts[req]['name']} ({delay['days']} dia{'s' if delay['days'] != 1 else ''})")
+        if p.get("max_active_min_day"):
+            rules.append(f"màxim {p['max_active_min_day']} min de proves al dia")
+        extra = f" ({T.llista(rules)})" if rules else ""
+        return {**base, "kind": "rules",
+                "cause": f"Amb la disponibilitat de {pid} (pot venir {can}) i les regles de {visit}{extra}, "
+                         f"no hi ha cap combinació de dies que funcioni {when}.",
+                "suggestions": [f"Ampliar la disponibilitat de {pid}", "Revisar la finestra de la visita al protocol"]}
 
     # ------------------------------------------------------------------ diff
     def diff(self, placements: dict) -> list[dict]:

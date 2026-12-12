@@ -95,6 +95,15 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
 ```
 - `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`. En `initial_plan`, `reason.id` son los estudios planificados unidos con `+` (`"MEMO-LITE+NEURO-RUTA-02"`).
 - `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`: los seguimientos provisionales también reservan recurso (no se solapan con nada) mientras caigan dentro del calendario cargado.
+- `unscheduled` (en cada alternativa, puede ser `[]`): visitas de seguimiento que no caben con recursos reales ni reordenando los participantes (hasta 3 pasadas). **No se inventan citas**: esas visitas quedan sin programar y se explica por qué:
+  ```json
+  { "participant_id": "P007", "study_id": "NEURO-RUTA-02", "visit_id": "W8", "from": "2027-05-01", "to": "2027-05-09",
+    "kind": "busy", "title": "No s'ha pogut programar la visita W8 (Setmana 8) de P007",
+    "cause": "Entre l'1 i el 9 de maig, P007 només pot fer RM cerebral el dj 6 de maig. …",
+    "suggestions": ["Obrir franges extraordinàries de Neurologia …"] }
+  ```
+  `kind`: `participant` (el participante no puede venir ningún día de la ventana) · `availability` (un grupo de recursos no tiene horas libres, o solo en días que el participante no puede) · `busy` (cabría sin las reservas de otros participantes) · `rules` (lo impiden las reglas: esperas de resultados, minutos máximos por día).
+- Los textos de `validation.violations[].message` y de los `warnings` son catalán legible: nombres de actividad y recurso, fechas como «dl 3 de maig a les 08:35».
 - `metrics.per_participant` alimenta el gráfico de equidad de C4.
 - `validation` (lo añade el motor): `{ ok, violations, solver, plan }`. `ok: false` indicaría que el validador independiente encuentra infracciones nuevas; `plan: "sequential"` si se usó el plan B.
 - Si `feasible` es `false`: `alternatives: []` e `infeasibility`:
