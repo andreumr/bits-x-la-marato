@@ -1,0 +1,49 @@
+{
+  "_mock": true,
+  "items": [
+    {
+      "id": "AL-1",
+      "type": "critica",
+      "priority": 1,
+      "title": "No hi ha agenda vàlida per al PET (E06)",
+      "cause": "PET bloquejat de l'1/2 al 31/3",
+      "affected": [
+        "P001",
+        "P002",
+        "P003"
+      ],
+      "proposal_id": "PR-013",
+      "status": "open"
+    },
+    {
+      "id": "AL-2",
+      "type": "pendent_validacio",
+      "priority": 2,
+      "title": "Proposta per l'avaria de la RM (E01)",
+      "cause": "RM01 fora de servei el 2/2",
+      "affected": [
+        "P001"
+      ],
+      "proposal_id": "PR-012",
+      "status": "open"
+    },
+    {
+      "id": "AL-3",
+      "type": "preventiva",
+      "priority": 3,
+      "title": "Capacitat de PET justa al febrer",
+      "cause": "Demanda de selecció propera a les franges lliures",
+      "affected": [],
+      "status": "open"
+    },
+    {
+      "id": "AL-4",
+      "type": "preventiva",
+      "priority": 4,
+      "title": "Disponibilitat de març sense actualitzar (Neuropsicologia)",
+      "cause": "E08",
+      "affected": [],
+      "status": "open"
+    }
+  ]
+}

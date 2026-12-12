@@ -1,0 +1,96 @@
+{
+  "_mock": true,
+  "id": "PR-012",
+  "reason": {
+    "type": "incident",
+    "id": "E01",
+    "text": "Avaria RM01 el 2027-02-02 de 09:00 a 13:00"
+  },
+  "status": "pending",
+  "feasible": true,
+  "alternatives": [
+    {
+      "profile": "min_changes",
+      "label": "Menys canvis",
+      "metrics": {
+        "changed": 1,
+        "participants_affected": 1,
+        "max_days": 5,
+        "avg_wait_min": 35,
+        "in_window_pct": 100
+      },
+      "diff": [
+        {
+          "appointment": "AP002",
+          "action": "move",
+          "before": {
+            "date": "2027-02-02",
+            "start": "09:00",
+            "end": "09:50",
+            "resources": [
+              "RM01",
+              "RM_SALA"
+            ]
+          },
+          "after": {
+            "date": "2027-02-04",
+            "start": "10:30",
+            "end": "11:20",
+            "resources": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "profile": "earliest",
+      "label": "El més aviat possible",
+      "metrics": {
+        "changed": 2,
+        "participants_affected": 1,
+        "max_days": 5,
+        "avg_wait_min": 20,
+        "in_window_pct": 100
+      },
+      "diff": [
+        {
+          "appointment": "AP002",
+          "action": "move",
+          "before": {
+            "date": "2027-02-02",
+            "start": "09:00",
+            "end": "09:50",
+            "resources": [
+              "RM01",
+              "RM_SALA"
+            ]
+          },
+          "after": {
+            "date": "2027-02-02",
+            "start": "13:00",
+            "end": "13:50",
+            "resources": [
+              "RM01",
+              "RM_SALA"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "profile": "min_days",
+      "label": "Menys dies a l'hospital",
+      "metrics": {
+        "changed": 3,
+        "participants_affected": 2,
+        "max_days": 4,
+        "avg_wait_min": 45,
+        "in_window_pct": 100
+      },
+      "diff": []
+    }
+  ],
+  "infeasibility": null
+}

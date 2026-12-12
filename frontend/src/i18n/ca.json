@@ -1,0 +1,52 @@
+{
+  "app": {
+    "name": "AssaigHub",
+    "tagline": "Menys gestions, més temps per als pacients"
+  },
+  "roles": {
+    "coord": "Coordinació",
+    "section": "Responsable de secció",
+    "participant": "Participant"
+  },
+  "nav": {
+    "home": "Inici",
+    "studies": "Estudis",
+    "participants": "Participants",
+    "agenda": "Agenda i recursos",
+    "proposals": "Propostes",
+    "history": "Historial",
+    "protocol": "Protocol"
+  },
+  "actions": {
+    "approve": "Validar i notificar",
+    "reject": "Rebutjar",
+    "plan": "Planificar",
+    "confirm": "Confirmar",
+    "cancel": "Cancel·lar",
+    "request_change": "Demanar canvi",
+    "contact": "Contactar amb l'equip",
+    "save_draft": "Desar esborrany",
+    "publish": "Publicar versió"
+  },
+  "profiles": {
+    "earliest": "El més aviat possible",
+    "min_days": "Menys dies a l'hospital",
+    "min_changes": "Menys canvis"
+  },
+  "status": {
+    "proposed": "Proposada",
+    "confirmed": "Confirmada",
+    "done": "Realitzada",
+    "cancelled": "Cancel·lada",
+    "provisional": "Provisional",
+    "pending": "Pendent de validació"
+  },
+  "alerts": {
+    "informativa": "Informativa",
+    "preventiva": "Preventiva",
+    "operativa": "Operativa",
+    "conflicte": "Conflicte",
+    "critica": "Crítica",
+    "pendent_validacio": "Pendent de validació"
+  }
+}

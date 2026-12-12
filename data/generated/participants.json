@@ -1,0 +1,384 @@
+{
+  "participants": [
+    {
+      "id": "P001",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-02-15",
+      "d0_min": "2027-02-13",
+      "d0_max": "2027-02-18",
+      "attributes": {
+        "accepta_tau": true,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P002",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-02-17",
+      "d0_min": "2027-02-15",
+      "d0_max": "2027-02-20",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": true,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P003",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-02-22",
+      "d0_min": "2027-02-20",
+      "d0_max": "2027-02-25",
+      "attributes": {
+        "accepta_tau": true,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "14:00"
+        }
+      ]
+    },
+    {
+      "id": "P004",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-02-24",
+      "d0_min": "2027-02-22",
+      "d0_max": "2027-02-27",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P005",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-01",
+      "d0_min": "2027-02-27",
+      "d0_max": "2027-03-04",
+      "attributes": {
+        "accepta_tau": true,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P006",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-03",
+      "d0_min": "2027-03-01",
+      "d0_max": "2027-03-06",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 180,
+      "needs_companion_nps": true,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "14:00"
+        }
+      ]
+    },
+    {
+      "id": "P007",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-08",
+      "d0_min": "2027-03-06",
+      "d0_max": "2027-03-11",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P008",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-10",
+      "d0_min": "2027-03-08",
+      "d0_max": "2027-03-13",
+      "attributes": {
+        "accepta_tau": true,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "P009",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-15",
+      "d0_min": "2027-03-13",
+      "d0_max": "2027-03-18",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "14:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "14:00"
+        }
+      ]
+    },
+    {
+      "id": "P010",
+      "study_id": "NEURO-RUTA-02",
+      "d0_preferred": "2027-03-17",
+      "d0_min": "2027-03-15",
+      "d0_max": "2027-03-20",
+      "attributes": {
+        "accepta_tau": false,
+        "elegible_tau": true
+      },
+      "max_active_min_day": 240,
+      "needs_companion_nps": false,
+      "status": "en_seleccio",
+      "preference": "Preferir concentrar visites",
+      "availability": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 2,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 4,
+          "start": "08:00",
+          "end": "15:00"
+        },
+        {
+          "weekday": 5,
+          "start": "08:00",
+          "end": "15:00"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "appointments": [
+    {
+      "id": "AP001",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A01",
+      "date": "2027-02-01",
+      "start": "09:00",
+      "end": "09:30",
+      "resource_ids": [
+        "NEU01",
+        "CON01"
+      ],
+      "status": "confirmed",
+      "provisional": false
+    },
+    {
+      "id": "AP002",
+      "participant_id": "P001",
+      "visit_id": "S",
+      "activity_id": "A05",
+      "date": "2027-02-02",
+      "start": "09:00",
+      "end": "09:50",
+      "resource_ids": [
+        "RM01",
+        "RM_SALA"
+      ],
+      "status": "confirmed",
+      "provisional": false
+    }
+  ],
+  "incidents": [
+    {
+      "id": "E01",
+      "trigger_at": "2027-02-01T12:00",
+      "type": "BLOCK_RESOURCE",
+      "target_id": "RM01",
+      "period": "2027-02-02",
+      "start": "09:00",
+      "end": "13:00",
+      "reference": "AP002",
+      "description": "Avaria RM: anul·lar AP002, alliberar reserva a RM i sala, bloquejar equip; replanificar",
+      "status": "open"
+    },
+    {
+      "id": "E02",
+      "trigger_at": "2027-01-31T12:00",
+      "type": "CANCEL_APPOINTMENT",
+      "target_id": "P001",
+      "period": "2027-02-01",
+      "start": "09:00",
+      "end": "09:30",
+      "reference": "AP001",
+      "description": "Participant cancel·la consentiment: alliberar AP001, replanificar A01 abans de qualsevol altra prova",
+      "status": "open"
+    },
+    {
+      "id": "E03",
+      "trigger_at": "2027-02-01T08:00",
+      "type": "BLOCK_RESOURCE",
+      "target_id": "PET01",
+      "period": "2027-02-03",
+      "start": "08:00",
+      "end": "14:00",
+      "reference": null,
+      "description": "PET fora de servei durant tota la jornada",
+      "status": "open"
+    },
+    {
+      "id": "E04",
+      "trigger_at": "2027-02-01T08:00",
+      "type": "RESULT_DELAY",
+      "target_id": "P001",
+      "period": null,
+      "start": null,
+      "end": null,
+      "reference": "A05",
+      "description": "Afegir 3 dies naturals a disponibilitat informe RM de selecció",
+      "status": "open"
+    },
+    {
+      "id": "E05",
+      "trigger_at": "2027-02-01T08:00",
+      "type": "LIMIT_AVAILABILITY",
+      "target_id": "P003",
+      "period": null,
+      "start": null,
+      "end": null,
+      "reference": null,
+      "description": "Substituir disponibilitat per dimarts i divendres 08:00-12:00; comprovar inviabilitat o replanificar",
+      "status": "open"
+    },
+    {
+      "id": "E06",
+      "trigger_at": "2027-02-01T08:00",
+      "type": "BLOCK_GROUP",
+      "target_id": "PET",
+      "period": "2027-02-01/2027-03-31",
+      "start": "08:00",
+      "end": "14:00",
+      "reference": null,
+      "description": "Bloquejar totes les franges PET del període inclusiu: detectar saturació obligatòria",
+      "status": "open"
+    }
+  ],
+  "clinical_demo": [
+    {
+      "participant_id": "P001",
+      "visit_id": "S",
+      "tipus": "AE",
+      "record_id": "AE01",
+      "valor_sintetic": "Cefalea simulada",
+      "estat": "ACTIU"
+    },
+    {
+      "participant_id": "P001",
+      "visit_id": "S",
+      "tipus": "AE",
+      "record_id": "AE02",
+      "valor_sintetic": "Molèstia simulada",
+      "estat": "TANCAT"
+    },
+    {
+      "participant_id": "P001",
+      "visit_id": "S",
+      "tipus": "CONMED",
+      "record_id": "CM01",
+      "valor_sintetic": "Medicament fictici A",
+      "estat": "VIGENT"
+    },
+    {
+      "participant_id": "P001",
+      "visit_id": "S",
+      "tipus": "NPS",
+      "record_id": "NPS01",
+      "valor_sintetic": "Puntuació sintètica 23",
+      "estat": "REGISTRAT"
+    }
+  ],
+  "changelog": []
+}

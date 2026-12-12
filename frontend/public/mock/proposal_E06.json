@@ -1,0 +1,41 @@
+{
+  "_mock": true,
+  "id": "PR-013",
+  "reason": {
+    "type": "incident",
+    "id": "E06",
+    "text": "Totes les franges PET bloquejades de l'1 de febrer al 31 de març"
+  },
+  "status": "pending",
+  "feasible": false,
+  "alternatives": [],
+  "infeasibility": {
+    "cause": "No hi ha cap franja de PET dins de les finestres de selecció. El PET amiloide (A06) és obligatori a S.",
+    "blocking": {
+      "resources": [
+        "PET01",
+        "PET_SALA"
+      ],
+      "rules": [
+        "R02-window-S",
+        "R04-results"
+      ]
+    },
+    "affected": [
+      "P001",
+      "P002",
+      "P003",
+      "P004",
+      "P005",
+      "P006",
+      "P007",
+      "P008",
+      "P009",
+      "P010"
+    ],
+    "suggestions": [
+      "Habilitar franges extraordinàries de PET",
+      "Valorar un altre equip PET autoritzat"
+    ]
+  }
+}

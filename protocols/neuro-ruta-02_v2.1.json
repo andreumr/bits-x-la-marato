@@ -1,0 +1,715 @@
+{
+  "study_id": "NEURO-RUTA-02",
+  "name": "NEURO-RUTA 02",
+  "sponsor": "Promotor fictici",
+  "version": "2.1",
+  "status": "published",
+  "anchor": {
+    "name": "D0",
+    "defined_by": {
+      "visit": "B",
+      "activity": "A09"
+    }
+  },
+  "participant_attributes": [
+    {
+      "key": "accepta_tau",
+      "type": "boolean",
+      "label": "Accepta PET tau"
+    },
+    {
+      "key": "elegible_tau",
+      "type": "boolean",
+      "label": "Elegible per a PET tau"
+    }
+  ],
+  "visits": [
+    {
+      "id": "S",
+      "name": "Selecció",
+      "order": 1,
+      "window": [
+        -28,
+        -1
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "B",
+      "name": "Basal",
+      "order": 2,
+      "window": [
+        -2,
+        2
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W4",
+      "name": "Setmana 4",
+      "order": 3,
+      "window": [
+        24,
+        32
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W8",
+      "name": "Setmana 8",
+      "order": 4,
+      "window": [
+        52,
+        60
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W12",
+      "name": "Setmana 12",
+      "order": 5,
+      "window": [
+        77,
+        91
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W16",
+      "name": "Setmana 16",
+      "order": 6,
+      "window": [
+        105,
+        119
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W20",
+      "name": "Setmana 20",
+      "order": 7,
+      "window": [
+        133,
+        147
+      ],
+      "anchor": "D0"
+    },
+    {
+      "id": "W24",
+      "name": "Setmana 24",
+      "order": 8,
+      "window": [
+        158,
+        178
+      ],
+      "anchor": "D0"
+    }
+  ],
+  "activities": [
+    {
+      "id": "A01",
+      "name": "Consentiment informat",
+      "duration_min": 30,
+      "resource_groups": [
+        "NEU",
+        "CONS"
+      ],
+      "service": "Neurologia",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "Presencial; abans de qualsevol activitat"
+    },
+    {
+      "id": "A02",
+      "name": "Visita neurològica i revisió clínica",
+      "duration_min": 45,
+      "resource_groups": [
+        "NEU",
+        "CONS"
+      ],
+      "service": "Neurologia",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "AE i medicació concomitant a partir de B"
+    },
+    {
+      "id": "A03",
+      "name": "Constants i extracció",
+      "duration_min": 30,
+      "resource_groups": [
+        "ENF",
+        "BOX"
+      ],
+      "service": "Infermeria",
+      "rest_after_min": 0,
+      "result_delay": {
+        "days": 2,
+        "at": "08:00"
+      },
+      "note": "Resultat analític simulat a les 08:00 del segon dia natural posterior"
+    },
+    {
+      "id": "A04",
+      "name": "Avaluació neuropsicològica",
+      "duration_min": 75,
+      "resource_groups": [
+        "NPS",
+        "SALA_NPS"
+      ],
+      "service": "Neuropsicologia",
+      "rest_after_min": 15,
+      "result_delay": null,
+      "note": "Descans posterior de 15 min"
+    },
+    {
+      "id": "A05",
+      "name": "RM cerebral",
+      "duration_min": 50,
+      "resource_groups": [
+        "RM",
+        "SALA_RM"
+      ],
+      "service": "Imatge",
+      "rest_after_min": 0,
+      "result_delay": {
+        "days": 1,
+        "at": "08:00"
+      },
+      "note": "Informe simulat a les 08:00 del dia natural posterior"
+    },
+    {
+      "id": "A06",
+      "name": "PET amiloide",
+      "duration_min": 120,
+      "resource_groups": [
+        "PET",
+        "SALA_PET"
+      ],
+      "service": "Imatge",
+      "rest_after_min": 0,
+      "result_delay": {
+        "days": 1,
+        "at": "08:00"
+      },
+      "note": "Informe simulat a les 08:00 del dia natural posterior"
+    },
+    {
+      "id": "A07",
+      "name": "PET tau",
+      "duration_min": 120,
+      "resource_groups": [
+        "PET",
+        "SALA_PET"
+      ],
+      "service": "Imatge",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "Opcional; només si acceptat i elegible"
+    },
+    {
+      "id": "A08",
+      "name": "Validació elegibilitat / autorització simulada",
+      "duration_min": 20,
+      "resource_groups": [
+        "NEU",
+        "CONS"
+      ],
+      "service": "Neurologia",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "Revisió de resultats; presencial en aquest exercici"
+    },
+    {
+      "id": "A09",
+      "name": "Administració i observació simulades",
+      "duration_min": 120,
+      "resource_groups": [
+        "ENF",
+        "CADIRA"
+      ],
+      "service": "Infermeria",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "Reserva contínua de 120 min; sense dosi ni pauta clínica real"
+    },
+    {
+      "id": "A10",
+      "name": "Tancament de visita i revisió",
+      "duration_min": 20,
+      "resource_groups": [
+        "NEU",
+        "CONS"
+      ],
+      "service": "Neurologia",
+      "rest_after_min": 0,
+      "result_delay": null,
+      "note": "Última activitat obligatòria de la visita"
+    }
+  ],
+  "soa": [
+    {
+      "visit": "S",
+      "activity": "A01",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W4",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W20",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "W24",
+      "activity": "A02",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W4",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W20",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "W24",
+      "activity": "A03",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A04",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A04",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A04",
+      "mode": "X"
+    },
+    {
+      "visit": "W24",
+      "activity": "A04",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A05",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A05",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A05",
+      "mode": "X"
+    },
+    {
+      "visit": "W24",
+      "activity": "A05",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A06",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A07",
+      "mode": "O",
+      "condition": "accepta_tau && elegible_tau"
+    },
+    {
+      "visit": "W24",
+      "activity": "A07",
+      "mode": "O",
+      "condition": "accepta_tau && elegible_tau"
+    },
+    {
+      "visit": "S",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "W4",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "W20",
+      "activity": "A08",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "W4",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "W20",
+      "activity": "A09",
+      "mode": "X"
+    },
+    {
+      "visit": "S",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "B",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W4",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W8",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W12",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W16",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W20",
+      "activity": "A10",
+      "mode": "X"
+    },
+    {
+      "visit": "W24",
+      "activity": "A10",
+      "mode": "X"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R02-anchor",
+      "source": "R02",
+      "type": "anchor",
+      "visit": "B",
+      "activity": "A09",
+      "text": "A09 de la visita B defineix el dia 0 (D0), dins del rang del participant"
+    },
+    {
+      "id": "R02-window-S",
+      "source": "R02",
+      "type": "window",
+      "visit": "S",
+      "min": -28,
+      "max": -1,
+      "anchor": "D0",
+      "text": "S entre D0-28 i D0-1"
+    },
+    {
+      "id": "R02-window-B",
+      "source": "R02",
+      "type": "window",
+      "visit": "B",
+      "min": -2,
+      "max": 2,
+      "anchor": "D0",
+      "text": "B entre D0-2 i D0+2"
+    },
+    {
+      "id": "R02-window-W4",
+      "source": "R02",
+      "type": "window",
+      "visit": "W4",
+      "min": 24,
+      "max": 32,
+      "anchor": "D0",
+      "text": "W4 entre D0+24 i D0+32"
+    },
+    {
+      "id": "R02-window-W8",
+      "source": "R02",
+      "type": "window",
+      "visit": "W8",
+      "min": 52,
+      "max": 60,
+      "anchor": "D0",
+      "text": "W8 entre D0+52 i D0+60"
+    },
+    {
+      "id": "R02-window-W12",
+      "source": "R02",
+      "type": "window",
+      "visit": "W12",
+      "min": 77,
+      "max": 91,
+      "anchor": "D0",
+      "text": "W12 entre D0+77 i D0+91"
+    },
+    {
+      "id": "R02-window-W16",
+      "source": "R02",
+      "type": "window",
+      "visit": "W16",
+      "min": 105,
+      "max": 119,
+      "anchor": "D0",
+      "text": "W16 entre D0+105 i D0+119"
+    },
+    {
+      "id": "R02-window-W20",
+      "source": "R02",
+      "type": "window",
+      "visit": "W20",
+      "min": 133,
+      "max": 147,
+      "anchor": "D0",
+      "text": "W20 entre D0+133 i D0+147"
+    },
+    {
+      "id": "R02-window-W24",
+      "source": "R02",
+      "type": "window",
+      "visit": "W24",
+      "min": 158,
+      "max": 178,
+      "anchor": "D0",
+      "text": "W24 entre D0+158 i D0+178"
+    },
+    {
+      "id": "R01",
+      "source": "R01",
+      "type": "order",
+      "before": "A01",
+      "after": "*",
+      "scope": "same_visit",
+      "visits": [
+        "S"
+      ],
+      "text": "A01 (consentiment) abans de qualsevol altra activitat"
+    },
+    {
+      "id": "R03-a03-a02",
+      "source": "R03",
+      "type": "order",
+      "before": "A03",
+      "after": "A02",
+      "scope": "same_visit",
+      "visits": "*",
+      "text": "A03 abans d'A02 a cada visita"
+    },
+    {
+      "id": "R03-a02-a08",
+      "source": "R03",
+      "type": "order",
+      "before": "A02",
+      "after": "A08",
+      "scope": "same_visit",
+      "visits": "*",
+      "text": "A08 després d'A02"
+    },
+    {
+      "id": "R05-a03-a08",
+      "source": "R05",
+      "type": "order",
+      "before": "A03",
+      "after": "A08",
+      "scope": "same_visit",
+      "visits": [
+        "B",
+        "W4",
+        "W8",
+        "W12",
+        "W16",
+        "W20"
+      ],
+      "text": "A08 després d'A03"
+    },
+    {
+      "id": "R05-a08-a09",
+      "source": "R05",
+      "type": "order",
+      "before": "A08",
+      "after": "A09",
+      "scope": "same_visit",
+      "visits": [
+        "B",
+        "W4",
+        "W8",
+        "W12",
+        "W16",
+        "W20"
+      ],
+      "text": "A09 després d'A08"
+    },
+    {
+      "id": "R03-a10-last",
+      "source": "R03",
+      "type": "order",
+      "before": "*",
+      "after": "A10",
+      "scope": "same_visit",
+      "visits": "*",
+      "text": "A10 és l'última activitat de la visita"
+    },
+    {
+      "id": "R04-results",
+      "source": "R04",
+      "type": "needs_result",
+      "activity": "A08",
+      "requires": [
+        "A03",
+        "A05",
+        "A06"
+      ],
+      "visits": [
+        "S"
+      ],
+      "text": "A S, A08 només amb els informes d'A03, A05 i A06"
+    },
+    {
+      "id": "R05-rm-results",
+      "source": "R05",
+      "type": "needs_result",
+      "activity": "A08",
+      "requires": [
+        "A05"
+      ],
+      "visits": [
+        "W8",
+        "W16"
+      ],
+      "text": "A W8 i W16, A08 només amb l'informe de la RM"
+    },
+    {
+      "id": "R06-days",
+      "source": "R06",
+      "type": "day_relation",
+      "a": "A06",
+      "b": "A07",
+      "relation": "different_day",
+      "text": "PET amiloide i PET tau en dies diferents"
+    },
+    {
+      "id": "R06-condition",
+      "source": "R06",
+      "type": "condition",
+      "activity": "A07",
+      "expression": "accepta_tau && elegible_tau",
+      "text": "A07 només si el participant accepta i és elegible"
+    }
+  ],
+  "preferences": [
+    "earliest",
+    "min_days",
+    "min_changes"
+  ]
+}
