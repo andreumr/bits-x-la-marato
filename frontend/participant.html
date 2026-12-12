@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Les meves cites</title>
+<link rel="stylesheet" href="estils.css">
+<style>
+  body { font-size: 18px; }
+  .m { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .m .barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .m .gran { min-height: 56px; font-size: 17px; width: 100%; }
+  .m .cita-gran { border-radius: 28px; padding: 26px 24px; background: var(--degradat); }
+  .m .cita-gran .dia { font-size: 15px; font-weight: 600; color: var(--text-suau); }
+  .m .cita-gran .hora { font-size: 44px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; line-height: 1.05; }
+  .m .cita-gran .nom { font-size: 22px; font-weight: 700; margin-top: 14px; }
+  .m .cita-gran .lloc { font-size: 16px; margin-top: 6px; color: var(--text-suau); }
+  .m textarea { width: 100%; min-height: 96px; padding: 14px; border-radius: 16px; border: 1px solid var(--brisa); font: inherit; font-size: 16px; resize: vertical; }
+  .m .fila-cita { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--linia); cursor: pointer; }
+  .m .fila-cita:last-child { border-bottom: 0; }
+  .m .data { min-width: 58px; text-align: center; font-size: 12px; font-weight: 700; color: var(--indigo); text-transform: uppercase; }
+  .m .data b { display: block; font-size: 24px; color: var(--text); }
+</style>
+</head>
+<body data-rol="participant">
+<main class="m" id="contingut"></main>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+// Participant (mòbil primer): lletra gran, poques opcions. Pot confirmar, canviar o anul·lar QUALSEVOL de les seves cites,
+// i xatejar amb l'equip. Les seves sol·licituds no canvien res fins que coordinació valida.
+fixaRol('participant', 'participant:P001')
+const pid = rolActual().split(':')[1]
+let ruta = null, xat = [], mode = '', modeCita = '', oberta = '', text = '', avis = '', treballant = false
+
+const durada = (a) => { const m = (Number(a.end.slice(0, 2)) * 60 + Number(a.end.slice(3, 5))) - (Number(a.start.slice(0, 2)) * 60 + Number(a.start.slice(3, 5))); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min` }
+
+async function carregaTot() {
+  const [r, x] = await Promise.all([apiRol('GET', `/participants/${pid}`), apiRol('GET', `/participants/${pid}/messages`)])
+  ruta = r; xat = x.items
+}
+XAT.recarrega = carregaTot
+
+const pendent = (a) => ruta.requests.find((q) => q.appointment_id === a?.id && q.status === 'pending' && q.type !== 'question')
+const estatChip = (a) => a.status === 'confirmed' ? '<span class="chip verd">✓ Confirmada</span>' : a.provisional ? '<span class="chip gris">Provisional</span>' : '<span class="chip taronja">Pendent de confirmar</span>'
+
+function dibuixa() {
+  const avui = D.meta.today
+  const cites = ruta.appointments.filter((a) => a.status !== 'cancelled' && a.status !== 'done' && a.date >= avui).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+  const prop = cites[0], altres = cites.slice(1)
+  pinta(`
+    <div class="barra"><a href="participant.html" class="logo"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="22" height="22" rx="7" fill="#1F2750"/><rect x="15" y="15" width="17" height="17" rx="6" fill="#8E9BE8"/></svg><span>Assaig<b>Hub</b></span></a>
+      <button class="chip blanc" style="min-height:40px;padding:0 14px" onclick="menuRols()">Participant ${esc(pid)} ⇄</button></div>
+    <div><p style="font-size:30px;font-weight:300;letter-spacing:-.02em">Hola, <b style="font-weight:800">${esc(pid)}</b></p><p class="muted" style="font-size:15px;margin-top:4px">Aquí tens les teves cites a l'hospital.</p></div>
+    ${avis ? `<div class="avis blau"><p style="flex:1;font-size:16px">${avis}</p><button class="btn blanc" onclick="avis='';dibuixa()">D'acord</button></div>` : ''}
+    ${prop ? `<section class="cita-gran"><p class="dia">La teva propera cita · ${diaLlarg(prop.date)}</p>
+        <p class="hora">${prop.start}<span style="font-size:20px;font-weight:600;color:var(--text-suau)"> · ${durada(prop)}</span></p>
+        <p class="nom">${esc(prop.activity_name)}</p>
+        <p class="lloc">${esc(prop.location?.room || '')} · Edifici ${esc(prop.location?.building || '')}</p>
+        <div style="margin-top:14px">${estatChip(prop)}</div></section>
+      ${accions(prop)}`
+    : '<section class="card"><p style="font-size:20px;font-weight:700">Encara no tens cites planificades</p><p class="muted" style="margin-top:8px;font-size:16px">Quan l\'equip ho planifiqui, les veuràs aquí.</p></section>'}
+    ${altres.length ? `<section class="card"><p class="eyebrow">Les següents cites</p><p class="muted" style="font-size:14px;margin-top:4px">Toca una cita per confirmar-la, canviar-la o anul·lar-la.</p>${altres.slice(0, 12).map((a) => `<div>
+        <div class="fila-cita" onclick="oberta='${oberta === a.id ? '' : a.id}';mode='';dibuixa()"><div class="data">${MESOS[_d(a.date).getUTCMonth()]}<b>${numDia(a.date)}</b></div>
+          <div style="flex:1"><p style="font-size:17px;font-weight:700">${esc(a.activity_name)}</p><p class="muted" style="font-size:14px;margin-top:2px">${a.start} · ${durada(a)}${a.provisional ? ' · provisional' : ''}${pendent(a) ? ' · <b style="color:var(--taronja-text)">canvi demanat</b>' : ''}</p></div><span class="muted" aria-hidden="true">${oberta === a.id ? '▴' : '▾'}</span></div>
+        ${oberta === a.id ? `<div style="padding:4px 0 14px">${accions(a, true)}</div>` : ''}</div>`).join('')}</section>` : ''}
+    <section class="card"><p class="eyebrow">Missatges amb l'equip</p>
+      <p class="muted" style="font-size:14px;margin:4px 0 12px">Aquí veus tot el que heu parlat, també les teves sol·licituds de canvi de cita.</p>
+      ${xatHtml(xat, 'participant', true)}</section>`)
+  xatAlFinal()
+}
+
+function accions(a, petit) {
+  if (pendent(a)) return '<div class="avis taronja"><span class="punt taronja"></span><p style="flex:1;font-size:16px">Has demanat un canvi. La teva cita es manté fins que l\'equip ho validi.</p></div>'
+  if (modeCita === a.id && (mode === 'canvi' || mode === 'cancel')) {
+    const canvi = mode === 'canvi'
+    return `<section class="card" style="border:1.5px solid var(--brisa)"><p style="font-size:20px;font-weight:700">${canvi ? 'Necessites un altre dia?' : 'No podràs venir?'}</p>
+      <p class="muted" style="font-size:15px;margin:6px 0 12px">Explica'ns breument el motiu. L'equip ho revisarà; la teva cita es manté fins que ho validi.</p>
+      <textarea id="msg" placeholder="Per exemple: aquell dia no puc venir…" oninput="text=this.value">${esc(text)}</textarea>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn fosc gran" ${treballant ? 'disabled' : ''} onclick="envia('${canvi ? 'change' : 'cancel'}', '${a.id}')">${treballant ? 'Enviant… (uns segons)' : 'Enviar sol·licitud'}</button><button class="btn blanc gran" onclick="mode='';dibuixa()">Enrere</button></div></section>`
+  }
+  if (petit) {
+    const b = 'flex:1;min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap'
+    return `<div style="display:flex;gap:8px">${a.status === 'confirmed' ? '' : `<button class="btn fosc" style="${b}" ${treballant ? 'disabled' : ''} onclick="envia('confirm', '${a.id}')">Confirmo</button>`}
+      <button class="btn blanc" style="${b}" onclick="mode='canvi';modeCita='${a.id}';text='';dibuixa()">Altre dia</button>
+      <button class="btn blanc" style="${b};color:var(--vermell)" onclick="mode='cancel';modeCita='${a.id}';text='';dibuixa()">No vindré</button></div>`
+  }
+  return `<div style="display:flex;flex-direction:column;gap:10px">
+    ${a.status === 'confirmed' ? '' : `<button class="btn fosc gran" ${treballant ? 'disabled' : ''} onclick="envia('confirm', '${a.id}')">Confirmo que vindré</button>`}
+    <button class="btn blanc gran" onclick="mode='canvi';modeCita='${a.id}';text='';dibuixa()">Necessito un altre dia</button>
+    <button class="btn blanc gran" style="color:var(--vermell)" onclick="mode='cancel';modeCita='${a.id}';text='';dibuixa()">No podré venir</button></div>`
+}
+
+async function envia(tipus, cita) {
+  treballant = true; dibuixa()
+  try {
+    await apiRol('POST', '/requests', { type: tipus, appointment_id: cita, message: text })
+    avis = { confirm: 'Cita confirmada. Gràcies!', change: 'Sol·licitud enviada. T\'avisarem quan l\'equip proposi un altre dia.', cancel: 'Sol·licitud enviada. T\'avisarem quan l\'equip ho hagi revisat.' }[tipus]
+    mode = ''; modeCita = ''; text = ''; oberta = ''
+    await carregaTot()
+  } catch (e) { avis = `No s'ha pogut enviar: ${esc(e.message)}` }
+  treballant = false; dibuixa()
+}
+
+inicia(async () => {
+  if (!EN_LINIA) { pinta('<p class="muted">Aquesta vista necessita el servidor: executa <b>make demo</b> i obre http://localhost:8000/participant.html</p>'); return }
+  await carrega({ meta: '/meta' })
+  await carregaTot()
+  dibuixa()
+})
+</script>
+</body>
+</html>

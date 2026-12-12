@@ -37,11 +37,14 @@ class SlotIn(BaseModel):
     start: str
     end: str
     status: Literal["FREE", "BUSY"]
+    reference: str | None = None   # motiu d'una franja bloquejada (es veu a Recursos)
 
 
 class SlotsIn(BaseModel):
     date: str
     slots: list[SlotIn]
+    reason: str = ""   # motiu del canvi (el responsable de secció l'ha d'escriure)
+    silent: bool = False   # no avisar coordinació (publicació d'un mes sencer: avisa una sola vegada)
 
 
 def _affected(conn, resource_id: str, day: str, slots: list[dict]) -> list[dict]:
@@ -80,13 +83,22 @@ def edit_slots(resource_id: str, body: SlotsIn, dry_run: bool = False,
             repo.insert_changelog(conn, {
                 "at": at, "actor": role.header, "role": role.kind, "entity": {"type": "resource", "id": resource_id},
                 "before": {"date": body.date, "slots": before}, "after": change,
-                "reason": "Canvi de franges", "validation": "not_required"})
+                "reason": body.reason.strip() or "Canvi de franges", "validation": "not_required"})
             services.close_stale_calendar_alerts(conn)  # la secció ha carregat disponibilitat (E08)
+            if role.kind == "section" and not body.silent:
+                # Encara que no afecti cap cita, coordinació ho veu a Avisos (només informatiu)
+                motiu = body.reason.strip() or "sense motiu"
+                title = f"{res['section'].capitalize()} ha modificat les franges de {res['name']} el {services.human_date(body.date)}"
+                repo.insert_alert(conn, {"type": "info", "priority": 4, "kind": "slot_change", "section": role.id, "title": title,
+                                         "cause": f"Motiu: {motiu}. No afecta cap cita planificada.", "resource_ids": [resource_id],
+                                         "participant_ids": [], "proposal_id": None, "created_at": at, "status": "open",
+                                         "afectada": body.date, "href": "agenda.html", "accio": "Veure a Recursos"})
+                repo.insert_notification(conn, {"to": "coord", "channel": "app", "at": at, "text": f"{title}. Motiu: {motiu}"})
         return {"saved": True, "proposal_id": None}
 
     # Afecta cites: el canvi queda pendent fins que coordinació validi la proposta.
     reason = {"type": "slot_change", "id": resource_id,
-              "text": f"Canvi de franges de {res['name']} el {services.human_date(body.date)}"}
+              "text": f"Canvi de franges de {res['name']} el {services.human_date(body.date)}" + (f" · Motiu: {body.reason.strip()}" if body.reason.strip() else "")}
     core = planning.propose(conn, reason, scenario_key=f"slots_{resource_id}_{body.date}", slot_change=change)
     with transaction(conn):
         proposal = services.create_proposal(conn, reason, core, extra={"slot_change": change})

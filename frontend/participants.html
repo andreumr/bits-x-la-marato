@@ -168,6 +168,7 @@ inicia(async () => {
   await carregaComuna()
   await carrega({ alerts: '/alerts?status=open' })
   id = param('id') || D.studies.items[0].id
+  if (param('afegir')) afegint = true   // ve del pop-up de protocol guardat
   items = participantsDe(id)
   triat = items[0]?.id
   lateral('estudis')

@@ -29,7 +29,10 @@ function dibuixa() {
       estudis: estudisDe(a.participant_ids), tipus: alerta(a.type), titol: a.title, text: a.cause, prioritat: a.priority,
       href: a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure agenda',
     })),
-    ...D.requests.items.map((r) => ({
+    ...D.requests.items.map((r) => r.type === 'question' ? ({
+      estudis: estudisDe([r.participant_id]), tipus: { label: 'Missatge', chip: '', punt: '' }, prioritat: 50,
+      titol: `${r.participant_id} t'ha escrit`, text: `«${r.message}»`, href: `ruta.html?id=${r.participant_id}#xat`, accio: 'Respondre',
+    }) : ({
       estudis: estudisDe([r.participant_id]), tipus: { label: 'Sol·licitud', chip: '', punt: '' }, prioritat: 50,
       titol: `${r.participant_id} demana ${r.type === 'cancel' ? 'cancel·lar' : 'canviar'} una cita`, text: `«${r.message}»`,
       href: r.proposal_id ? `proposta.html?id=${r.proposal_id}` : `ruta.html?id=${r.participant_id}`, accio: 'Obrir',

@@ -150,7 +150,7 @@ def calendar(conn, date_from: str, date_to: str, group: str | None = None,
                 if s["status"] == "BUSY":
                     used += s1 - s0
                     slots.append({"date": day, "start": s["start"], "end": s["end"], "status": "BUSY",
-                                  "appointment_id": None, "participant_id": None})
+                                  "appointment_id": None, "participant_id": None, "reference": s.get("reference")})
                     continue
                 cursor = s0  # FREE menys les reserves
                 for b0, b1, _ in reserved:

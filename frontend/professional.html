@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Professional</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body data-rol="professional">
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+// Professional: la seva agenda del dia i què toca a cada visita. Marca les cites com a fetes.
+fixaRol('professional', 'professional')
+const ICONA = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+let cites = [], recursos = [], seccio = '', dataTriada = '', avis = ''
+const NOM_SECCIO = { neurologia: 'Neurologia', neuropsicologia: 'Neuropsicologia', infermeria: 'Infermeria', imatge: 'Imatge' }
+
+const deLaSeccio = (a) => a.resource_ids.some((id) => recursos.find((r) => r.id === id)?.section === seccio)
+const delDia = () => cites.filter((a) => a.date === dataTriada && a.status !== 'cancelled' && deLaSeccio(a)).sort((a, b) => a.start.localeCompare(b.start))
+
+async function carregaTot() {
+  const r = await Promise.all([apiRol('GET', '/appointments'), apiRol('GET', '/resources')])
+  cites = r[0].items; recursos = r[1].items
+  if (!seccio) seccio = recursos.find((x) => x.section)?.section || 'neurologia'
+  if (!dataTriada) {
+    const avui = D.meta.today
+    dataTriada = cites.filter((a) => a.date >= avui && deLaSeccio(a)).map((a) => a.date).sort()[0] || avui
+  }
+}
+
+function dibuixa() {
+  const llista = delDia(), seccions = [...new Set(recursos.map((r) => r.section).filter(Boolean))]
+  pinta(`
+    <section class="hero"><p class="eyebrow">Professional</p>
+      <h1 class="titol" style="margin-top:10px">La meva agenda · <b style="font-weight:800">${diaLlarg(dataTriada)}</b></h1>
+      <div class="fila" style="gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center">
+        <button class="btn blanc rodo" onclick="mou(-1)" aria-label="Dia anterior">‹</button>
+        <button class="btn blanc rodo" onclick="mou(1)" aria-label="Dia següent">›</button>
+        <button class="chip blanc" onclick="dataTriada=D.meta.today;dibuixa()">Avui</button>
+        <span class="muted" style="font-size:13px;margin-left:8px">Sóc de:</span>
+        ${seccions.map((s) => `<button class="chip ${s === seccio ? 'fosc' : 'blanc'}" onclick="seccio='${s}';dibuixa()">${NOM_SECCIO[s] || s}</button>`).join('')}</div></section>
+    ${avis ? `<div class="avis blau"><p style="flex:1">${avis}</p><button class="btn blanc" onclick="avis='';dibuixa()">Entesos</button></div>` : ''}
+    <section class="card"><p class="eyebrow">${llista.length} ${llista.length === 1 ? 'cita' : 'cites'}</p>
+      ${llista.map((a) => `<div class="llista-fila">
+          <div style="min-width:104px"><b style="font-size:18px">${a.start}</b><span class="muted" style="display:block;font-size:12px">fins ${a.end}</span></div>
+          <div style="flex:1"><p style="font-size:15px;font-weight:700">${esc(a.activity_name)}</p>
+            <p class="muted" style="font-size:13px;margin-top:2px">${esc(a.participant_id)} · visita ${esc(a.visit_id)} · ${esc(a.location?.room || '')}${a.provisional ? ' · provisional' : ''}</p></div>
+          ${a.status === 'done' ? '<span class="chip verd">✓ Feta</span>' : `<button class="btn fosc" onclick="feta('${a.id}')">Marcar com a feta</button>`}</div>`).join('') || '<p class="buit">Cap cita per a aquesta secció aquest dia.</p>'}</section>`)
+}
+
+function mou(n) {
+  const dies = [...new Set(cites.filter(deLaSeccio).map((a) => a.date))].sort()
+  const seg = n > 0 ? dies.find((d) => d > dataTriada) : [...dies].reverse().find((d) => d < dataTriada)
+  dataTriada = seg || sumaDies(dataTriada, n); dibuixa()
+}
+async function feta(id) {
+  try { await apiRol('POST', `/appointments/${id}/done`); avis = 'Cita marcada com a feta.'; await carregaTot() }
+  catch (e) { avis = `No s'ha pogut marcar: ${esc(e.message)}` }
+  dibuixa()
+}
+
+inicia(async () => {
+  if (!EN_LINIA) { pinta('<p class="muted">Aquesta vista necessita el servidor: executa <b>make demo</b> i obre http://localhost:8000/professional.html</p>'); return }
+  await carrega({ meta: '/meta' })
+  await carregaTot()
+  lateralRol('La meva agenda', ICONA)
+  dibuixa()
+})
+</script>
+</body>
+</html>

@@ -65,6 +65,8 @@ async def http_error(request: Request, exc: HTTPException):
 
 for r in (general, studies, participants, resources, proposals, gestio):
     app.include_router(r.router)
+app.include_router(gestio.router_seccions)
+app.include_router(gestio.router_xat)
 
 
 # Les pàgines HTML, l'última: només respon a les rutes que no són de l'API.

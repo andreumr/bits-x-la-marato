@@ -551,9 +551,8 @@ function suggeriments() {
 /* Pas 6 · Revisió */
 function pas6() {
   // Amb l'API manen les comprovacions del backend; amb doble clic, les locals
-  const checks = EN_LINIA && servidor ? servidor.checks : comprova()
+  const checks = (EN_LINIA && servidor ? servidor.checks : comprova()).filter((c) => c.code !== 'test_route_pending')
   const errors = checks.filter((c) => c.level === 'error')
-  const ruta = EN_LINIA ? servidor?.test_route : D.protocol_validate_ok?.test_route
   return `
     <div class="graella-2" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
       <section class="card">
@@ -573,17 +572,23 @@ function pas6() {
           <button class="btn" onclick="descarrega()">Descarregar el protocol (JSON)</button>
         </div>
         <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.5"><b>Guardar</b> publica la versió ${esc(prot.version)}: l'estudi passa a actiu i surt a l'Inici. <b>Esborrany</b> el pots acabar més tard i només surt a Estudis.</p>
-        ${publicat ? `<div class="avis blau" style="margin-top:12px"><p>Versió ${esc(publicat.version)} guardada. A partir d'ara el motor ja pot planificar aquest estudi.</p><a class="btn fosc" href="estudis.html">Veure-ho a Estudis</a></div>` : ''}
+        ${publicat ? popupGuardat() : ''}
         ${!EN_LINIA ? '<p class="muted" style="margin-top:12px;font-size:12px">Obert amb doble clic: guardar és una simulació. Des de l\'API (make demo) es crea l\'estudi de veritat.</p>' : ''}
       </section>
-    </div>
-    ${!errors.length && ruta ? `<section class="card">
-      <div class="fila" style="justify-content:space-between"><p class="eyebrow">Ruta de prova amb un participant fictici</p><span class="chip exemple">Exemple del motor</span></div>
-      <p class="muted" style="margin-top:6px;font-size:13px">Abans de publicar, el motor intenta planificar un participant inventat per veure que el protocol es pot complir.</p>
-      <div class="fila" style="gap:8px;margin-top:14px">
-        ${ruta.appointments.slice(0, 12).map((c) => `<div class="cita" style="min-width:150px"><p class="hora">${dia(c.date)} · ${c.start}</p><p class="nom">${esc(c.activity_name)}</p><p class="lloc">${c.visit_id} · ${esc(c.location.room)}</p></div>`).join('')}
+    </div>`
+}
+// Pop-up en guardar (publicar) el protocol: missatge d'èxit i accés directe a afegir participants
+function popupGuardat() {
+  return `<div style="position:fixed;inset:0;background:rgba(20,20,40,.45);display:flex;align-items:center;justify-content:center;z-index:50" onclick="if(event.target===this){publicat=null;dibuixa()}">
+    <div class="card" role="dialog" aria-modal="true" style="max-width:440px;width:calc(100% - 32px);text-align:center;padding:32px">
+      <div style="width:56px;height:56px;border-radius:50%;background:var(--indigo,#3b3a9e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px">✓</div>
+      <p style="font-size:22px;font-weight:700">Protocol guardat</p>
+      <p class="muted" style="margin-top:8px;font-size:14px;line-height:1.5">La versió ${esc(publicat.version)} de ${esc(prot.name || prot.study_id)} s'ha guardat correctament. Ara ja hi pots afegir participants perquè el motor els planifiqui.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:20px">
+        <a class="btn fosc" href="participants.html?id=${encodeURIComponent(prot.study_id)}&afegir=1">Afegir participants</a>
+        <a class="btn" href="estudis.html">Veure-ho a Estudis</a>
       </div>
-    </section>` : ''}`
+    </div></div>`
 }
 /* ---------- API (només quan la pàgina s'obre des del backend) ---------- */
 // Crea l'estudi si encara no existeix (409 = ja existeix, no passa res)

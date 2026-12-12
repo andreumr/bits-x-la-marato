@@ -43,7 +43,10 @@ pinta(!s ? `<p class="error">No trobo l'estudi ${esc(id)}.</p>` : `
           <a class="btn ${t.urgent ? 'vermell' : ''}" style="min-height:40px" href="${a.proposal_id ? enllacProposta(a.proposal_id, id) : 'agenda.html'}">${a.proposal_id ? 'Resoldre' : 'Veure'}</a></div>` }).join('') || '<p class="buit">Cap alerta oberta.</p>'}
     </div></section>
     <div style="display:flex;flex-direction:column;gap:16px">
-      ${sol.map((r) => `<section class="card"><p class="eyebrow">Sol·licitud de participant</p>
+      ${sol.map((r) => r.type === 'question' ? `<section class="card"><p class="eyebrow">Missatge de participant</p>
+        <p style="margin-top:12px;font-weight:700;font-size:15px">${r.participant_id} t'ha escrit</p>
+        <p class="muted" style="margin-top:4px;font-size:14px;line-height:1.5">«${esc(r.message)}»</p>
+        <a class="btn fosc" style="margin-top:16px" href="ruta.html?id=${r.participant_id}#xat">Respondre</a></section>` : `<section class="card"><p class="eyebrow">Sol·licitud de participant</p>
         <p style="margin-top:12px;font-weight:700;font-size:15px">${r.participant_id} · ${r.type === 'cancel' ? 'Cancel·lació' : 'Canvi de cita'}</p>
         <p class="muted" style="margin-top:4px;font-size:14px;line-height:1.5">«${esc(r.message)}»</p>
         <p class="muted" style="margin-top:8px;font-size:12px">La cita es manté fins que validis.</p>

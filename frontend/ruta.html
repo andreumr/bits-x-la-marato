@@ -113,7 +113,8 @@ function dibuixa() {
           ${d.pending_results.map((r) => `<div class="fila" style="margin-top:12px;gap:12px;flex-wrap:nowrap"><span class="punt" style="background:var(--anil)"></span>
             <div><p style="font-weight:700;font-size:14px">Informe ${r.activity_id} · ${esc(nomActivitat(r.activity_id))}</p><p class="muted" style="margin-top:2px;font-size:12px">Disponible el ${diaHora(r.available_at)}</p></div></div>`).join('') || '<p class="buit">Cap resultat pendent.</p>'}
         </section>
-        ${(d.requests || []).map((r) => `<section class="card"><p class="eyebrow">Sol·licitud oberta</p>
+        ${EN_LINIA && D['xat_' + id] ? `<section class="card"><p class="eyebrow">Missatges amb el participant</p><div style="margin-top:12px">${xatHtml(D['xat_' + id].items, 'coord')}</div></section>` : ''}
+        ${(d.requests || []).filter((r) => r.type !== 'question').map((r) => `<section class="card"><p class="eyebrow">Sol·licitud oberta</p>
           <p style="margin-top:12px;font-weight:700;font-size:14px">${r.type === 'cancel' ? 'Cancel·lar' : 'Canviar'} una cita</p>
           <p class="muted" style="margin-top:4px;font-size:13px;line-height:1.5">«${esc(r.message)}»</p>
           ${r.proposal_id ? `<a class="btn" style="margin-top:14px" href="proposta.html?id=${r.proposal_id}">Veure alternatives</a>` : ''}</section>`).join('')}
@@ -270,13 +271,15 @@ function finestres(w, d0) {
 
 inicia(async () => {
   await carregaComuna()
-  if (EN_LINIA) await carrega({ ['participant_' + id]: '/participants/' + id })
+  if (EN_LINIA) await carrega({ ['participant_' + id]: '/participants/' + id, ['xat_' + id]: `/participants/${id}/messages` })
+  XAT.pid = id; XAT.recarrega = async () => { await carrega({ ['xat_' + id]: `/participants/${id}/messages`, requests: '/requests?status=pending' }) }
   await carregaPropostes()
   d = D['participant_' + id]
   if (!EN_LINIA) { try { const o = JSON.parse(localStorage.getItem(clauEdicio()) || 'null'); if (o && d) Object.assign(d.participant, o) } catch (e) {} }
   afect = citesAfectades()
   lateral('estudis')
   dibuixa()
+  if (location.hash === '#xat') xatAlFinal()
 })
 </script>
 </body>

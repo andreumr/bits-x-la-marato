@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Responsable de secció</title>
+<link rel="stylesheet" href="estils.css">
+<style>
+  .blocnd { position: absolute; left: 3px; right: 3px; border-radius: 10px; box-sizing: border-box; padding: 3px 8px; font-size: 11px; font-weight: 700; line-height: 1.25;
+    background: #EEF0F8; border: 1px dashed var(--anil); color: var(--text-suau); cursor: grab; touch-action: none; user-select: none; overflow: hidden; z-index: 2; }
+  .blocnd.nou { background: var(--taronja-fons); border: 1.5px solid var(--taronja); color: var(--taronja-text); }
+  .blocnd.lliure { background: var(--verd-fons); border: 1.5px dashed #2E8B57; color: var(--verd-text); }
+  .blocnd .gr { position: absolute; left: 0; right: 0; height: 8px; cursor: ns-resize; }
+  .blocnd .gr.a { top: 0; } .blocnd .gr.b { bottom: 0; }
+  .blocnd .x { position: absolute; right: 4px; top: 3px; border: 0; background: rgba(255,255,255,.7); border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; cursor: pointer; font-size: 11px; color: var(--text); }
+  .citasec { position: absolute; left: 3px; right: 3px; border-radius: 10px; padding: 3px 8px; box-sizing: border-box; overflow: hidden; color: #fff; font-size: 11px; line-height: 1.3; z-index: 3; pointer-events: none; }
+  .citasec.prov { background: #fff !important; color: var(--text); border: 1px dashed var(--anil); }
+  .citasec.afectada { outline: 2.5px solid var(--vermell); outline-offset: -1px; }
+  .colsec { cursor: crosshair; touch-action: none; }
+</style>
+</head>
+<body data-rol="section">
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+/* Responsable de secció: manté la disponibilitat dels seus recursos (E07, E08) amb el mateix calendari que veu coordinació a Recursos.
+   Arrossega sobre un espai buit per afegir un bloc no disponible; arrossega el bloc per moure'l o les vores per canviar-ne la durada.
+   Cada canvi demana el motiu i mostra, abans de desar, quines cites planificades afecta. */
+fixaRol('section', 'section:neuropsicologia')
+const sec = rolActual().split(':')[1]
+const ICONA_CAL = '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'
+const ICONA_AVIS = '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/>'
+const COLORS = ['#4A5BC4', '#2E8B7A', '#C0613F', '#8A5FBF', '#A8801A', '#2C7FB8', '#B44F7C', '#5E7A2E']
+const PX = 1.2, PAS = 15
+let recursos = [], cites = [], cal = {}, estat = { pending_months: [] }, avisos = [], notifs = []
+let sel = null, dl = null, VISTA = 'recursos', h0 = 8, h1 = 15
+let esborrany = {}            // { recurs: { data: [{s, e}] } } només dates modificades
+let motiu = '', impactes = {}, calculant = false, resultat = '', desant = false, publicant = ''
+let drag = null, tempo = null, vers = 0
+
+const colorEstudi = (eid) => COLORS[Math.max(0, (D.studies?.items || []).findIndex((x) => x.id === eid)) % COLORS.length]
+const diaSetmana = (iso) => ((_d(iso).getUTCDay() + 6) % 7) + 1
+const clauVist = () => 'assaighub_vist_' + sec
+const vists = () => { try { return Number(localStorage.getItem(clauVist())) || 0 } catch (e) { return 0 } }
+const noLlegits = () => Math.max(0, notifs.length - vists())
+
+/* ---------- Dades ---------- */
+async function carregaCal(m) {
+  if (cal[m]) return
+  const fins = sumaDies(m, 4)
+  const [c, a] = await Promise.all([apiRol('GET', `/resources/calendar?from=${m}&to=${fins}`), apiRol('GET', `/sections/appointments?from=${m}&to=${fins}`)])
+  cal[m] = { ...c, cites: a.items }
+}
+const citesSetmana = () => (cal[dl]?.cites || [])
+function aplanaCites() { cites = Object.values(cal).flatMap((w) => w.cites || []) }
+async function carregaGeneral() {
+  const r = await Promise.all([apiRol('GET', '/resources'), apiRol('GET', '/sections/status'), apiRol('GET', '/alerts?status=open'), apiRol('GET', '/notifications')])
+  recursos = r[0].items; estat = r[1].items[0] || { pending_months: [] }; avisos = r[2].items; notifs = r[3].items
+  if (!sel) sel = recursos[0]?.id
+}
+
+/* ---------- Franges: base, blocs no disponibles i borrall ---------- */
+// Blocs editables d'un recurs un dia: «no disponible» (B, amb el seu motiu) i «disponible extra» (F, fora de l'horari habitual o en dia tancat)
+const etiq = (ref) => !ref || ref === 'ACTIVITAT_EXTERNA' ? 'Ús extern' : ref
+function blocsOriginals(rid, data) {
+  const r = recursos.find((x) => x.id === rid), us = minutsDe(r.usual_start), ue = minutsDe(r.usual_end), obre = r.usual_weekdays.includes(diaSetmana(data))
+  const llista = (cal[dilluns(data)]?.resources.find((q) => q.id === rid)?.slots || []).filter((s) => s.date === data).sort((a, b) => a.start.localeCompare(b.start))
+  const out = [], afegeix = (b) => { const u = out.filter((x) => x.t === b.t).pop(); if (u && u.e === b.s && (u.ref || null) === (b.ref || null)) u.e = b.e; else out.push(b) }
+  llista.forEach((sl) => {
+    const a = minutsDe(sl.start), z = minutsDe(sl.end)
+    if (sl.status === 'BUSY') afegeix({ s: a, e: z, t: 'B', ref: sl.reference || null })
+    else if (sl.status === 'FREE') {
+      if (!obre) afegeix({ s: a, e: z, t: 'F' })
+      else { if (a < us) afegeix({ s: a, e: Math.min(z, us), t: 'F' }); if (z > ue) afegeix({ s: Math.max(a, ue), e: z, t: 'F' }) }
+    }
+  })
+  return out.sort((p, q) => p.s - q.s)
+}
+const blocsDe = (rid, data) => esborrany[rid]?.[data] || blocsOriginals(rid, data)
+const iguals = (a, b) => a.length === b.length && a.every((x, i) => x.s === b[i].s && x.e === b[i].e && x.t === b[i].t && (x.ref || null) === (b[i].ref || null))
+function fusiona(l) {
+  const v = l.filter((b) => b.e - b.s >= PAS).sort((a, b) => a.s - b.s), out = []
+  v.forEach((b) => { const u = out[out.length - 1]; if (u && u.t === b.t && (u.ref || null) === (b.ref || null) && b.s <= u.e) u.e = Math.max(u.e, b.e); else out.push({ ...b }) })
+  return out
+}
+function desaEsborrany(rid, data, llista) {
+  const n = fusiona(llista)
+  if (iguals(n, blocsOriginals(rid, data))) { if (esborrany[rid]) { delete esborrany[rid][data]; if (!Object.keys(esborrany[rid]).length) delete esborrany[rid] } }
+  else (esborrany[rid] ||= {})[data] = n
+}
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+// Superposa un estat sobre [a,b) de les franges {s,e,st,r}; omple també els forats
+function superposa(segs, a, b, st, r) {
+  const out = []
+  segs.forEach((g) => {
+    if (g.e <= a || g.s >= b) { out.push(g); return }
+    if (g.s < a) out.push({ ...g, e: a })
+    out.push({ s: Math.max(g.s, a), e: Math.min(g.e, b), st, r })
+    if (g.e > b) out.push({ ...g, s: b })
+  })
+  let cur = a
+  ;[...out].sort((p, q) => p.s - q.s).forEach((g) => { if (g.s > cur && g.s <= b) out.push({ s: cur, e: Math.min(g.s, b), st, r }); cur = Math.max(cur, g.e) })
+  if (cur < b) out.push({ s: cur, e: b, st, r })
+  return out.sort((p, q) => p.s - q.s)
+}
+function treu(segs, a, b) {
+  const out = []
+  segs.forEach((g) => { if (g.e <= a || g.s >= b) { out.push(g); return } if (g.s < a) out.push({ ...g, e: a }); if (g.e > b) out.push({ ...g, s: b }) })
+  return out
+}
+// Llista final de franges d'un dia amb els canvis aplicats; els blocs nous o modificats porten el motiu com a referència
+function franjesFinals(rid, data, text) {
+  const orig = blocsOriginals(rid, data)
+  let segs = (cal[dilluns(data)]?.resources.find((q) => q.id === rid)?.slots || []).filter((s) => s.date === data)
+    .map((s) => ({ s: minutsDe(s.start), e: minutsDe(s.end), st: s.status === 'RESERVED' ? 'FREE' : s.status, r: s.reference || null }))   // RESERVED surt de les cites; guardada, la franja és FREE
+  orig.forEach((b) => { segs = b.t === 'B' ? superposa(segs, b.s, b.e, 'FREE', null) : treu(segs, b.s, b.e) })
+  blocsDe(rid, data).forEach((b) => {
+    const igual = orig.some((o) => o.s === b.s && o.e === b.e && o.t === b.t && (o.ref || null) === (b.ref || null))
+    segs = superposa(segs, b.s, b.e, b.t === 'B' ? 'BUSY' : 'FREE', b.t === 'B' ? (igual ? b.ref : (text || '').trim() || null) : null)
+  })
+  const out = []
+  segs.forEach((g) => { const u = out[out.length - 1]; if (u && u.st === g.st && u.e === g.s && (u.r || null) === (g.r || null)) u.e = g.e; else out.push({ ...g }) })
+  return out.map((g) => ({ start: hhmm(g.s), end: hhmm(g.e), status: g.st, ...(g.st === 'BUSY' && g.r ? { reference: g.r } : {}) }))
+}
+const canvis = () => Object.entries(esborrany).flatMap(([rid, d]) => Object.keys(d).sort().map((data) => ({ rid, data })))
+
+/* ---------- Impacte (es calcula sense desar res) ---------- */
+function programaImpacte() {
+  clearTimeout(tempo); const v = ++vers; calculant = true
+  tempo = setTimeout(async () => {
+    const nous = {}
+    try {
+      for (const { rid, data } of canvis()) nous[rid + '|' + data] = await apiRol('PUT', `/resources/${rid}/slots?dry_run=true`, { date: data, slots: franjesFinals(rid, data, motiu) })
+    } catch (e) { resultat = `No s'ha pogut calcular l'impacte: ${esc(e.message)}` }
+    if (v !== vers) return
+    impactes = nous; calculant = false; dibuixa()
+  }, 350)
+}
+const afectades = () => Object.values(impactes).flatMap((i) => i.affected_appointments || [])
+
+/* ---------- Pantalles ---------- */
+function vista(v) {
+  VISTA = v
+  if (v === 'avisos') { try { localStorage.setItem(clauVist(), String(notifs.length)) } catch (e) { /* res */ } }
+  dibuixa()
+}
+function barra() {
+  lateralRol('', '', [['recursos', 'Els meus recursos', ICONA_CAL, 0], ['avisos', 'Avisos', ICONA_AVIS, avisos.filter((a) => a.kind !== 'slot_change').length + (VISTA === 'avisos' ? 0 : noLlegits())]], VISTA)
+}
+function dibuixa() { barra(); pinta(VISTA === 'avisos' ? pantallaAvisos() : pantallaRecursos()) }
+
+function pantallaRecursos() {
+  const r = recursos.find((x) => x.id === sel)
+  const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(dl, i))
+  const nomMes = (m) => MESOS_LLARGS[+m.slice(5, 7) - 1]
+  const pend = estat.pending_months || []
+  return `
+    ${capcalera('Responsable de secció', `Secció <b>${esc(majuscula(sec))}</b>`, 'Disponibilitat dels teus recursos. Abans de desar un canvi, veuràs quines cites planificades afecta.')}
+    ${pend.length ? `<div class="avis taronja"><span class="punt taronja"></span><p style="flex:1"><b>Falta publicar la disponibilitat de ${pend.map(nomMes).join(' i ')}.</b></p><button class="btn" onclick="vista('avisos')">Veure l'avís</button></div>` : ''}
+    ${resultat ? `<div class="avis blau"><p style="flex:1">${resultat}</p><button class="btn blanc" onclick="resultat='';dibuixa()">Entesos</button></div>` : ''}
+    <section class="card" style="padding:20px 22px">
+      <div class="fila" style="justify-content:space-between">${controlSetmana(dl, 'vesSetmana(-7)', 'vesSetmana(7)', 'vesSetmana(0, dillunsAvui())')}
+        <div class="fila" style="gap:14px;font-size:12px;font-weight:600">
+          <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:${COLORS[0]}"></i>Cita planificada</span>
+          <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:#EEF0F8;border:1px dashed var(--anil)"></i>No disponible</span>
+          <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:var(--verd-fons);border:1px dashed #2E8B57"></i>Disponible extra</span>
+          <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:var(--taronja-fons);border:1px solid var(--taronja)"></i>Canvi sense desar</span>
+        </div></div>
+      <p class="muted" style="margin-top:10px;font-size:13px">Arrossega sobre un espai buit per afegir un bloc <b>no disponible</b> (o <b>disponible</b>, si és fora d'horari). Es poden editar tots els blocs, també els bloquejats per defecte. Arrossega un bloc per moure'l, o les vores per canviar-ne la durada; ✕ l'elimina.</p>
+      <div style="display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;margin-top:14px;align-items:start">
+        ${llista()}<div id="cal">${r ? calendari(r, dies) : '<p class="buit">Tria un recurs.</p>'}</div>
+      </div>
+    </section>
+    ${panellCanvis()}`
+}
+
+function llista() {
+  return `<div style="display:flex;flex-direction:column;gap:4px;max-height:640px;overflow:auto">${recursos.map((x) => {
+    const { lliure, total } = lliureSetmana(x, dl, citesSetmana(), cal[dl])
+    const on = x.id === sel, mod = !!esborrany[x.id]
+    return `<button onclick="sel='${x.id}';dibuixa()" aria-pressed="${on}" style="text-align:left;border:0;border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--text);background:${on ? 'var(--bruma)' : 'transparent'}">
+      <b style="font-size:13px">${esc(x.name)}</b>${mod ? ' <span class="chip taronja" style="padding:1px 8px;font-size:10px">modificat</span>' : ''}<br>
+      <span style="font-size:12px;color:${total && lliure < 60 ? 'var(--vermell)' : 'var(--text-suau)'}">${total ? `${fmtHores(lliure)} lliures` : 'sense horari'}</span>
+      <span class="muted" style="font-size:11px"> · ${x.id}</span></button>`
+  }).join('')}</div>`
+}
+
+function calendari(r, dies) {
+  const dc = citesSetmana().filter((c) => dies.includes(c.date) && c.resource_ids.includes(r.id))
+  const tots = dies.flatMap((d) => blocsDe(r.id, d))
+  h0 = Math.min(8, Math.floor(minutsDe(r.usual_start) / 60), ...dc.map((c) => Math.floor(minutsDe(c.start) / 60)), ...tots.map((b) => Math.floor(b.s / 60)))
+  h1 = Math.max(15, Math.ceil(minutsDe(r.usual_end) / 60), ...dc.map((c) => Math.ceil(minutsDe(c.end) / 60)), ...tots.map((b) => Math.ceil(b.e / 60)))
+  const alt = (h1 - h0) * 60 * PX, top = (m) => (m - h0 * 60) * PX
+  const hores = Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i)
+  const aff = new Set(afectades().map((a) => a.id))
+  const cap = dies.map((x) => {
+    const lliure = lliureMin(r, x, [...ocupacionsRecurs(r.id, x, citesSetmana().filter((c) => c.date === x), { resources: [] }), ...blocsDe(r.id, x).filter((b) => b.t === 'B').map((b) => [b.s, b.e])])
+    const obre = r.usual_weekdays.includes(diaSetmana(x))
+    return `<div style="text-align:center"><p style="font-size:12px;font-weight:700;color:var(--text-suau)">${dia(x)}</p>
+      <p style="font-size:12px;font-weight:700;color:${!obre ? 'var(--text-suau)' : lliure < 60 ? 'var(--vermell)' : 'var(--verd-text)'}">${obre ? fmtHores(lliure) + ' lliures' : 'tancat'}</p></div>`
+  }).join('')
+  const banda = (a, b) => b > a ? `<div title="Fora d'horari" style="position:absolute;left:0;right:0;top:${top(a)}px;height:${(b - a) * PX}px;background:repeating-linear-gradient(45deg,#E9ECF7,#E9ECF7 6px,#F4F6FC 6px,#F4F6FC 12px);pointer-events:none"></div>` : ''
+  const columna = (x) => {
+    const obre = r.usual_weekdays.includes(diaSetmana(x)), orig = blocsOriginals(r.id, x), canviat = !!esborrany[r.id]?.[x]
+    return `<div class="${obre ? 'colsec' : ''}" ${obre ? `onpointerdown="colIni(event,'${r.id}','${x}')"` : ''} data-col="${x}" style="position:relative;height:${alt}px;border-radius:14px;background:#FAFBFE;overflow:hidden">
+      ${hores.map((h) => `<div style="position:absolute;left:0;right:0;top:${top(h * 60)}px;border-top:1px solid var(--linia);pointer-events:none"></div>`).join('')}
+      ${!obre ? banda(h0 * 60, h1 * 60) : banda(h0 * 60, minutsDe(r.usual_start)) + banda(minutsDe(r.usual_end), h1 * 60)}
+      ${blocsDe(r.id, x).map((b, i) => `<div class="blocnd ${b.t === 'F' ? 'lliure' : ''} ${canviat && !orig.some((o) => o.s === b.s && o.e === b.e && o.t === b.t) ? 'nou' : ''}" data-bloc="1" style="top:${top(b.s)}px;height:${Math.max((b.e - b.s) * PX, 18) - 2}px"
+          onpointerdown="dragIni(event,'${r.id}','${x}',${i},'mou')"><span class="gr a" onpointerdown="dragIni(event,'${r.id}','${x}',${i},'ini')"></span><span class="gr b" onpointerdown="dragIni(event,'${r.id}','${x}',${i},'fi')"></span>
+          ${b.t === 'F' ? 'Disponible (extra)' : esc(b.ref ? etiq(b.ref) : 'No disponible')}<br><span style="font-weight:600">${hhmm(b.s)}–${hhmm(b.e)}</span><button class="x" onpointerdown="event.stopPropagation()" onclick="elimina('${r.id}','${x}',${i})" aria-label="Elimina el bloc">✕</button></div>`).join('')}
+      ${dc.filter((c) => c.date === x).map((c) => { const alt2 = Math.max((minutsDe(c.end) - minutsDe(c.start)) * PX, 18) - 2
+        return `<div class="citasec ${c.provisional ? 'prov' : ''} ${aff.has(c.id) ? 'afectada' : ''}" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}" style="top:${top(minutsDe(c.start))}px;height:${alt2}px;background:${colorEstudi(c.study_id)}"><b>${c.start}</b> ${esc(c.participant_id)}${alt2 > 36 ? `<br>${esc(c.activity_name)}` : ''}</div>` }).join('')}
+    </div>`
+  }
+  return `<div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:10px"><p style="font-size:20px;font-weight:800">${esc(r.name)}</p>
+      <span class="muted" style="font-size:13px">Horari habitual ${r.usual_start}–${r.usual_end} · edifici ${r.building}</span></div>
+    <div style="display:grid;grid-template-columns:40px repeat(5,minmax(0,1fr));gap:6px">
+      <div></div>${cap}
+      <div style="position:relative;height:${alt}px">${hores.map((h) => `<span class="muted" style="position:absolute;right:0;top:${top(h * 60) - 7}px;font-size:11px;font-weight:600">${String(h).padStart(2, '0')}:00</span>`).join('')}</div>
+      ${dies.map(columna).join('')}
+    </div></div>`
+}
+const repinta = () => { const r = recursos.find((x) => x.id === sel); if (r) document.getElementById('cal').innerHTML = calendari(r, [0, 1, 2, 3, 4].map((i) => sumaDies(dl, i))) }
+
+/* ---------- Arrossegar ---------- */
+function minutDe(e, col) { const rc = col.getBoundingClientRect(); return h0 * 60 + Math.round(((e.clientY - rc.top) / PX) / PAS) * PAS }
+function colIni(e, rid, data) {
+  if (e.target.closest('[data-bloc]')) return
+  e.preventDefault()
+  const m = Math.max(h0 * 60, Math.min(h1 * 60 - PAS, minutDe(e, e.currentTarget)))
+  const llista = blocsDe(rid, data).map((b) => ({ ...b })); const rr = recursos.find((q) => q.id === rid), dins = rr.usual_weekdays.includes(diaSetmana(data)) && m >= minutsDe(rr.usual_start) && m < minutsDe(rr.usual_end)
+  llista.push({ s: m, e: m + PAS, t: dins ? 'B' : 'F' })
+  ;(esborrany[rid] ||= {})[data] = llista
+  drag = { rid, data, idx: llista.length - 1, mode: 'fi', y0: e.clientY, s0: m, e0: m + PAS, nou: true }
+}
+function dragIni(e, rid, data, idx, mode) {
+  e.preventDefault(); e.stopPropagation()
+  if (!esborrany[rid]?.[data]) (esborrany[rid] ||= {})[data] = blocsOriginals(rid, data).map((b) => ({ ...b }))
+  const b = esborrany[rid][data][idx]
+  drag = { rid, data, idx, mode, y0: e.clientY, s0: b.s, e0: b.e }
+}
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const dm = Math.round(((e.clientY - drag.y0) / PX) / PAS) * PAS, b = esborrany[drag.rid][drag.data][drag.idx], lo = h0 * 60, hi = h1 * 60
+  if (drag.mode === 'mou') { const len = drag.e0 - drag.s0, s = Math.max(lo, Math.min(hi - len, drag.s0 + dm)); b.s = s; b.e = s + len }
+  else if (drag.mode === 'ini') b.s = Math.max(lo, Math.min(drag.e0 - PAS, drag.s0 + dm))
+  else b.e = Math.min(hi, Math.max(drag.s0 + PAS, drag.e0 + dm))
+  repinta()
+})
+document.addEventListener('pointerup', () => {
+  if (!drag) return
+  const { rid, data } = drag; drag = null
+  desaEsborrany(rid, data, esborrany[rid]?.[data] || [])
+  programaImpacte(); dibuixa()
+})
+function elimina(rid, data, i) {
+  const l = blocsDe(rid, data).map((b) => ({ ...b })); l.splice(i, 1)
+  desaEsborrany(rid, data, l); programaImpacte(); dibuixa()
+}
+
+/* ---------- Panell de canvis: només el que s'està modificant ---------- */
+function panellCanvis() {
+  const ll = canvis()
+  if (!ll.length) return ''
+  const nom = (rid) => recursos.find((r) => r.id === rid)?.name || rid
+  const af = afectades(), valid = motiu.trim().length >= 3
+  return `<section class="card" style="border:1.5px solid var(--taronja)"><p class="eyebrow">Canvis sense desar</p>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">${ll.map(({ rid, data }) => `<div class="fila" style="gap:10px;font-size:14px"><span class="punt taronja"></span><b>${esc(nom(rid))}</b> · ${dia(data)}
+      <span class="muted">${blocsDe(rid, data).map((b) => `${b.t === 'F' ? 'disponible' : 'no disponible'} ${hhmm(b.s)}–${hhmm(b.e)}`).join(', ') || 'sense blocs'}</span></div>`).join('')}</div>
+    <div style="margin-top:16px">${calculant ? '<p class="muted" style="font-size:14px">Calculant l\'impacte…</p>'
+      : af.length ? `<div class="avis vermell" style="padding:12px 16px"><span class="punt vermell"></span><span style="font-size:14px"><b>Afecta ${af.length} ${af.length === 1 ? 'cita planificada' : 'cites planificades'}.</b> Coordinació haurà de validar el canvi abans que s'apliqui.</span></div>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">${af.map((a) => `<div class="cita afectada" style="min-width:170px"><p class="hora">${dia(a.date)} · ${a.start}–${a.end}</p><p class="nom">${esc(a.participant_id)} · ${esc(a.activity_name)}</p></div>`).join('')}</div>`
+      : '<div class="avis blau" style="padding:12px 16px"><span style="font-size:14px">No afecta cap cita planificada: es desarà directament i coordinació rebrà un avís informatiu.</span></div>'}</div>
+    <label style="display:block;margin-top:16px;font-size:13px;font-weight:700">Motiu del canvi <span style="color:var(--vermell)">*</span>
+      <textarea id="motiu" placeholder="Per exemple: manteniment de l'equip, reunió de servei…" oninput="motiu=this.value;actualitzaBoto()" style="width:100%;min-height:72px;margin-top:6px;padding:12px;border-radius:14px;border:1px solid ${valid ? 'var(--brisa)' : 'var(--taronja)'};font:inherit;font-size:14px">${esc(motiu)}</textarea></label>
+    <div class="fila" style="gap:10px;margin-top:14px"><button id="desa" class="btn fosc" ${valid && !calculant && !desant ? '' : 'disabled'} onclick="desa()">${desant ? 'Desant…' : af.length ? 'Enviar a validació' : 'Desar els canvis'}</button>${desant ? '<span class="muted" style="font-size:13px">El motor prepara la proposta per a coordinació: pot trigar fins a un minut. No tanquis la pàgina.</span>' : ''}
+      <button class="btn" onclick="descarta()">Descartar</button>${valid ? '' : '<span class="muted" style="font-size:12px">Escriu el motiu per poder desar.</span>'}</div></section>`
+}
+function actualitzaBoto() { const b = document.getElementById('desa'); if (b) b.disabled = !(motiu.trim().length >= 3 && !calculant && !desant) }
+function descarta() { esborrany = {}; impactes = {}; motiu = ''; calculant = false; vers++; dibuixa() }
+async function desa() {
+  desant = true; dibuixa()
+  const nous = []
+  try {
+    for (const { rid, data } of canvis()) nous.push(await apiRol('PUT', `/resources/${rid}/slots`, { date: data, slots: franjesFinals(rid, data, motiu), reason: motiu.trim() }))
+    const prop = nous.filter((r) => !r.saved)
+    resultat = prop.length ? `Canvi enviat a coordinació (${prop.map((p) => esc(p.proposal_id)).join(', ')}) perquè afecta cites planificades. No s'aplica fins que el validi.` : 'Canvis desats.'
+    esborrany = {}; impactes = {}; motiu = ''; cal = {}
+    await carregaCal(dl); aplanaCites(); await carregaGeneral()
+  } catch (e) { resultat = `No s'ha pogut desar: ${esc(e.message)}` }
+  desant = false; dibuixa()
+}
+async function vesSetmana(n, m) { dl = m || sumaDies(dl, n); await carregaCal(dl); dibuixa() }
+
+/* ---------- Avisos: el que reps d'altres usuaris i del sistema ---------- */
+function pantallaAvisos() {
+  const nomMes = (m) => MESOS_LLARGS[+m.slice(5, 7) - 1]
+  const pend = estat.pending_months || []
+  const accio = (a) => a.kind === 'calendar_outdated' && pend.length
+    ? `<button class="btn fosc" ${publicant ? 'disabled' : ''} onclick="publica('${pend[0]}')">${publicant ? 'Publicant…' : `Publicar disponibilitat de ${nomMes(pend[0])}`}</button>` : ''
+  const f = (punt, titol, text, extra = '') => `<div class="llista-fila"><span class="punt ${punt}"></span><div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(titol)}</p>${text ? `<p class="muted" style="margin-top:2px;font-size:13px">${esc(text)}</p>` : ''}</div>${extra}</div>`
+  return `${capcalera('Responsable de secció', 'Els meus <b>avisos</b>', 'El que et demana coordinació i l\'estat dels teus canvis.')}
+    ${resultat ? `<div class="avis blau"><p style="flex:1">${resultat}</p><button class="btn blanc" onclick="resultat='';dibuixa()">Entesos</button></div>` : ''}
+    <section class="card"><p class="eyebrow">Pendents</p>
+      ${avisos.filter((a) => a.kind !== 'slot_change').map((a) => f(a.type === 'info' ? 'taronja' : alerta(a.type).punt, a.title, a.cause, accio(a) || (a.proposal_id ? '<span class="chip taronja">Pendent de validació</span>' : ''))).join('') || '<p class="buit">Res pendent.</p>'}</section>
+    <section class="card"><p class="eyebrow">Missatges</p>
+      ${notifs.map((n) => f('', n.text, diaHora(n.at))).join('') || '<p class="buit">Encara no has rebut cap missatge.</p>'}</section>`
+}
+// E08: publica les franges habituals de tots els recursos de la secció per a un mes sencer
+async function publica(mes) {
+  publicant = mes; dibuixa()
+  try {
+    const [y, m] = mes.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    for (const r of recursos) for (let d = 1; d <= n; d++) {
+      const iso = `${mes}-${String(d).padStart(2, '0')}`
+      if (r.usual_weekdays.includes(diaSetmana(iso))) await apiRol('PUT', `/resources/${r.id}/slots`, { date: iso, slots: [{ start: r.usual_start, end: r.usual_end, status: 'FREE' }], reason: 'Publicació de la disponibilitat del mes', silent: true })
+    }
+    await apiRol('POST', `/sections/${sec}/published`, { month: mes })
+    resultat = `Disponibilitat de ${MESOS_LLARGS[m - 1]} publicada. Coordinació ja pot planificar-hi.`
+    await carregaGeneral()
+  } catch (e) { resultat = `No s'ha pogut publicar: ${esc(e.message)}` }
+  publicant = ''; dibuixa()
+}
+
+inicia(async () => {
+  if (!EN_LINIA) { pinta('<p class="muted">Aquesta vista necessita el servidor: executa <b>make demo</b> i obre http://localhost:8000/seccio.html</p>'); return }
+  await carrega({ meta: '/meta', studies: '/studies' })
+  await carregaGeneral()
+  dl = dillunsAvui()
+  await carregaCal(dl); aplanaCites()
+  if (location.hash === '#avisos') VISTA = 'avisos'
+  dibuixa()
+})
+</script>
+</body>
+</html>

@@ -20,6 +20,64 @@ async function api(metode, ruta, cos, rol) {
   return json
 }
 
+/* ---------- Rols (sense login: el rol es tria a la targeta de la barra lateral) ----------
+   coord, section:<id>, participant:<id> existeixen al backend (capçalera X-Role). «professional» només és una vista:
+   llegeix i marca cites com a fetes amb permisos de coordinació. */
+const CLAU_ROL = 'assaighub_rol'
+const CASA_ROL = { coord: 'index.html', section: 'seccio.html', participant: 'participant.html', professional: 'professional.html' }
+function rolActual() { try { return localStorage.getItem(CLAU_ROL) || 'coord' } catch (e) { return 'coord' } }
+function rolTipus() { return rolActual().split(':')[0] }
+function rolHeader() { return rolTipus() === 'professional' ? 'coord' : rolActual() }
+function desaRol(id) { try { localStorage.setItem(CLAU_ROL, id) } catch (e) { /* res */ } }
+function canviaRol(id) { desaRol(id); location.href = CASA_ROL[id.split(':')[0]] }
+// Crida a l'API amb el rol triat (les pàgines de coordinació fan servir api() directament, sempre com a coord)
+function apiRol(metode, ruta, cos) { return api(metode, ruta, cos, rolHeader()) }
+// Les pàgines d'un rol fixen el rol si l'usuari hi arriba des d'un altre
+function fixaRol(tipus, defecte) { if (rolTipus() !== tipus) desaRol(defecte) }
+// Les pàgines de coordinació no són per als altres rols
+if (document.getElementById('lateral') && !document.body.dataset.rol && rolTipus() !== 'coord') location.replace(CASA_ROL[rolTipus()])
+
+function targetaRol() {
+  const [t, id] = rolActual().split(':')
+  const noms = { coord: ['Coordinació', 'Accés a tots els estudis'], section: ['Responsable de secció', 'Secció · ' + majuscula(id || '')],
+    participant: ['Participant', id], professional: ['Professional', 'Agenda del dia'] }[t] || ['Coordinació', '']
+  return `<button type="button" class="rol" onclick="menuRols()" style="border:0;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-label="Canviar de rol">
+      <p class="eyebrow" style="font-size:10px">Rol · canviar ⇄</p>
+      <p style="margin-top:6px;font-weight:700;font-size:14px">${esc(noms[0])}</p>
+      <p class="muted" style="margin-top:2px;font-size:12px">${esc(noms[1])}</p></button>`
+}
+function menuRols() {
+  const rols = D.meta?.roles || [{ id: 'coord', label: 'Coordinació' }]
+  const seccions = rols.filter((r) => r.id.startsWith('section:'))
+  const parts = rols.filter((r) => r.id.startsWith('participant:'))
+  const actiu = rolActual()
+  const b = (id, label, sub) => `<button type="button" class="btn ${id === actiu ? 'fosc' : 'blanc'}" style="justify-content:flex-start;min-height:48px;width:100%;text-align:left" onclick="canviaRol('${id}')"><span>${esc(label)}${sub ? `<span class="muted" style="display:block;font-size:11px;font-weight:500;${id === actiu ? 'color:#BCC5F4' : ''}">${esc(sub)}</span>` : ''}</span></button>`
+  const grup = (t, html) => html ? `<p class="eyebrow" style="margin:18px 0 8px">${t}</p><div style="display:flex;flex-direction:column;gap:6px">${html}</div>` : ''
+  const el = document.createElement('div')
+  el.id = 'menu-rols'
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(20,20,40,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px'
+  el.onclick = (e) => { if (e.target === el) el.remove() }
+  el.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="width:100%;max-width:420px;max-height:88vh;overflow:auto">
+      <div class="fila" style="justify-content:space-between;align-items:center"><p style="font-size:20px;font-weight:700">Tria el rol</p><button type="button" class="btn blanc rodo" onclick="document.getElementById('menu-rols').remove()" aria-label="Tanca">✕</button></div>
+      <p class="muted" style="margin-top:4px;font-size:13px">Demo sense login: cada rol veu la seva part de la mateixa plataforma.</p>
+      ${grup('Coordinació · ordinador', b('coord', 'Coordinació', 'Accés a tots els estudis'))}
+      ${grup('Responsable de secció · ordinador', seccions.map((r) => b(r.id, r.label.replace('Secció · ', ''), 'Disponibilitat dels seus recursos')).join(''))}
+      ${grup('Professional · ordinador o tauleta', b('professional', 'Professional', 'Agenda del dia'))}
+      ${grup('Participant · mòbil', parts.map((r) => b(r.id, r.label.replace('Participant · ', ''), 'La seva ruta i les seves cites')).join(''))}
+    </div>`
+  document.body.appendChild(el)
+}
+// Barra lateral reduïda per a les pàgines dels altres rols
+function lateralRol(etiqueta, icona, items, actiu) {
+  const nav = items
+    ? items.map(([id, label, ic, n]) => `<a href="#${id}" class="${id === actiu ? 'actiu' : ''}" onclick="vista('${id}');return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ic}</svg>${label}${n ? `<span class="comptador">${n}</span>` : ''}</a>`).join('')
+    : `<a href="${CASA_ROL[rolTipus()]}" class="actiu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${icona}</svg>${etiqueta}</a>`
+  document.getElementById('lateral').innerHTML = `
+    <a href="${CASA_ROL[rolTipus()]}" class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="22" height="22" rx="7" fill="#1F2750"/><rect x="15" y="15" width="17" height="17" rx="6" fill="#8E9BE8"/></svg><span>Assaig<b>Hub</b></span></a>
+    <nav class="nav">${nav}</nav>
+    ${targetaRol()}`
+}
+
 // Omple D: { nom: ruta }. Amb doble clic les dades ja hi són (dades.js) i no fa res.
 async function carrega(claus) {
   if (!EN_LINIA) { fusionaDemo(); return }
@@ -105,11 +163,7 @@ function lateral(actiu) {
       <p class="eyebrow" style="font-size:10px">Demo</p>
       <p style="margin-top:4px;font-weight:700;font-size:13px">Simular incidències</p>
       <p class="muted" style="margin-top:2px;font-size:11px">Només per a la presentació</p></a>
-    <div class="rol">
-      <p class="eyebrow" style="font-size:10px">Rol</p>
-      <p style="margin-top:6px;font-weight:700;font-size:14px">Coordinació</p>
-      <p class="muted" style="margin-top:2px;font-size:12px">Accés a tots els estudis</p>
-    </div>`
+    ${targetaRol()}`
 }
 
 // Escriu l'HTML dins del <main>
@@ -283,17 +337,65 @@ function llistaAvisos(estudi) {
   const dEstudi = (pids) => !estudi || pids.some((p) => ids.has(p))
   const href = (pid) => `proposta.html?id=${pid}${estudi ? '&estudi=' + encodeURIComponent(estudi) : ''}`
   const alertes = D.alerts.items.filter((a) => dEstudi(a.participant_ids)).map((a) => { const t = alerta(a.type); return {
-    k: 'alerta', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
+    k: 'alerta', id: a.id, info: a.kind === 'slot_change', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
     creat: a.created_at, afectada: dataAfectada(a.proposal_id) || a.afectada || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !!a.mes_sencer || (!dataAfectada(a.proposal_id) && !a.afectada && !!mesDeText(a.title + ' ' + a.cause)), autoritzada: !!a.authorized, diesExtra: a.opened_days || [], preventiva: a.type === 'preventive', id: a.id, recursos: a.resource_ids || [], estudiId: estudi || D.participants?.study_id,
     href: a.href || (a.proposal_id ? href(a.proposal_id) : /actualitzar/i.test(a.title) ? 'agenda.html#seccions' : 'agenda.html'), accio: a.accio || (a.proposal_id ? 'Resoldre' : 'Veure'),
   } })
-  const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => ({
+  const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => r.type === 'question' ? ({
+    k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
+    titol: 'Missatge del participant', text: `«${r.message}»`, creat: r.created_at, afectada: null,
+    href: 'ruta.html?id=' + r.participant_id + '#xat', accio: 'Respondre',
+  }) : ({
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
     titol: r.type === 'cancel' ? 'Cancel·lació de cita' : 'Canvi de cita', text: `«${r.message}» · la cita es manté fins que validis.`,
     creat: r.created_at, afectada: dataAfectada(r.proposal_id, r.appointment_id),
     href: r.proposal_id ? href(r.proposal_id) : 'ruta.html?id=' + r.participant_id, accio: r.proposal_id ? 'Veure alternatives' : 'Obrir',
   }))
   return [...alertes, ...sol]
+}
+
+/* ---------- Xat coordinació ↔ participant: missatges, sol·licituds de cita i avisos automàtics en una sola conversa ---------- */
+const XAT = { text: '', enviant: false, error: '' }
+const ESTAT_SOL = { pending: ['Pendent', 'taronja'], resolved: ['Resolta', 'verd'], approved: ['Aplicada', 'verd'], rejected: ['Rebutjada', 'gris'] }
+function xatHtml(items, jo, gran) {
+  const fs = gran ? 16 : 14
+  const cita = (a) => a ? `${esc(a.activity_name)} (${dia(a.date)} ${a.start})` : 'una cita'
+  const text = (m) => m.kind === 'request'
+    ? `<b>${{ change: 'Demana canviar', cancel: 'Demana anul·lar', confirm: 'Ha confirmat' }[m.type] || 'Sol·licitud:'} ${cita(m.appointment)}</b>${m.text ? `<br>«${esc(m.text)}»` : ''}`
+    : esc(m.text)
+  const bombolla = (m) => {
+    if (m.from === 'system') return `<div style="align-self:center;max-width:92%;text-align:center"><p class="muted" style="font-size:${fs - 2}px;line-height:1.4">Avís automàtic · ${diaHora(m.at)}<br>${esc(m.text)}</p></div>`
+    const meu = m.from === jo
+    const est = m.kind === 'request' && m.type !== 'confirm' ? ESTAT_SOL[m.status] || [m.status, 'gris'] : null
+    return `<div style="align-self:${meu ? 'flex-end' : 'flex-start'};max-width:86%"><div style="padding:10px 14px;border-radius:18px;font-size:${fs}px;line-height:1.4;${meu ? 'background:var(--marino);color:#fff;border-bottom-right-radius:6px' : 'background:var(--fons-suau);border-bottom-left-radius:6px'}">${text(m)}</div>
+      <p class="muted" style="font-size:11px;margin:3px 6px 0;text-align:${meu ? 'right' : 'left'}">${m.from === 'coord' ? 'Equip' : 'Participant'} · ${diaHora(m.at)}${est ? ` · <span class="chip ${est[1]}" style="padding:1px 8px;font-size:10px">${est[0]}</span>` : ''}${jo === 'coord' && m.proposal_id && m.status === 'pending' ? ` · <a href="proposta.html?id=${m.proposal_id}">Veure alternatives</a>` : ''}</p></div>`
+  }
+  return `<div id="xat" style="display:flex;flex-direction:column;gap:10px;max-height:${gran ? 420 : 340}px;overflow:auto;padding:4px 2px">${items.map(bombolla).join('') || '<p class="buit">Encara no hi ha cap missatge.</p>'}</div>
+    ${XAT.error ? `<p class="error" style="margin-top:8px">${esc(XAT.error)}</p>` : ''}
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:flex-end">
+      <textarea id="xat-text" rows="2" placeholder="${jo === 'coord' ? 'Respon al participant…' : 'Escriu un missatge a l\'equip…'}" oninput="XAT.text=this.value" style="flex:1;padding:12px;border-radius:16px;border:1px solid var(--brisa);font:inherit;font-size:${fs}px;resize:none">${esc(XAT.text)}</textarea>
+      <button class="btn fosc" style="min-height:${gran ? 56 : 44}px" ${XAT.enviant ? 'disabled' : ''} onclick="xatEnvia('${jo}')">${XAT.enviant ? '…' : 'Envia'}</button></div>`
+}
+// Envia el missatge: el participant crea un missatge (POST /requests), coordinació respon al seu xat
+async function xatEnvia(jo) {
+  const t = XAT.text.trim(); if (!t) return
+  XAT.enviant = true; XAT.error = ''; dibuixa()
+  try {
+    if (jo === 'coord') await api('POST', `/participants/${XAT.pid}/messages`, { text: t })
+    else await apiRol('POST', '/requests', { type: 'question', message: t })
+    XAT.text = ''
+    await XAT.recarrega()
+  } catch (e) { XAT.error = e.message }
+  XAT.enviant = false; dibuixa()
+  const c = document.getElementById('xat'); if (c) c.scrollTop = c.scrollHeight
+}
+function xatAlFinal() { const c = document.getElementById('xat'); if (c) c.scrollTop = c.scrollHeight; if (location.hash === '#xat') c?.scrollIntoView({ block: 'center' }) }
+
+
+// Avís informatiu (p. ex. una secció ha canviat franges sense afectar cites): coordinació el dona per llegit
+async function entesAvis(id) {
+  try { await api('POST', `/alerts/${id}/resolve`); await carrega({ alerts: '/alerts?status=open' }) } catch (e) { FILTRE_AVISOS.error = e.message }
+  dibuixa()
 }
 
 // Selector «Ordenar per» + dues seccions (Alertes · Sol·licituds). Es refà amb dibuixa() de la pàgina.
@@ -307,7 +409,7 @@ function htmlAvisos(items, mostraEstudi) {
         <p class="muted" style="margin-top:3px;font-size:13px">${esc(x.text)}</p>
         ${x.preventiva ? detallPreventiu(x) : ''}
         <p class="muted" style="margin-top:4px;font-size:12px">Avís: ${diaHora(x.creat)} · Afecta: ${x.afectada ? (x.mesSencer ? MESOS_LLARGS[+x.afectada.slice(5, 7) - 1] : curt(x.afectada)) : '—'}</p></div>
-      ${x.preventiva ? '' : `<a class="btn ${x.urgent ? 'vermell' : x.k === 'sol' ? 'fosc' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a>`}</div>`
+      ${x.preventiva ? '' : `<a class="btn ${x.urgent ? 'vermell' : x.k === 'sol' ? 'fosc' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a>`}${x.info && EN_LINIA ? `<button class="btn" style="min-height:40px" onclick="entesAvis('${x.id}')">Entès</button>` : ''}</div>`
   const seccio = (t, k, buit) => { const l = vis.filter((x) => x.k === k && !x.preventiva); return `<section class="card"><p class="eyebrow">${t} · ${l.length}</p><div style="margin-top:6px">${l.map(fila).join('') || `<p class="buit">${buit}</p>`}</div></section>` }
   const barra = `<div class="fila" style="justify-content:flex-end;gap:10px"><label class="fila" style="gap:8px;font-size:13px;font-weight:700;color:var(--text-suau)">Ordenar per
       <select onchange="FILTRE_AVISOS.ordre=this.value;dibuixa()" style="${camp}">${[['urgencia', 'Gravetat (el que més afecta primer)'], ['avis', "Data de l'avís (més recents)"], ['afectada', 'Data afectada (més properes)']].map(([v, l]) => `<option value="${v}" ${F.ordre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`

@@ -10,17 +10,19 @@ import calendar
 import copy
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from backend.db import repo
 from backend.db.connection import dumps, transaction
 
 from .. import services
-from ..deps import ApiError, Role, coord_only, get_conn, not_found
+from ..deps import ApiError, Role, coord_only, get_conn, not_found, require
 from . import resources as resources_router
 
 router = APIRouter(dependencies=[Depends(coord_only)])
+router_seccions = APIRouter()   # estat de les seccions: també el consulta el responsable de secció
+router_xat = APIRouter()        # xat entre coordinació i participant: el veuen tots dos
 
 ACTIVE = ("proposed", "confirmed", "done")
 SECTION_LABELS = {"neurologia": "Neurologia", "neuropsicologia": "Neuropsicologia",
@@ -313,9 +315,92 @@ def _section_status(conn) -> list[dict]:
     return out
 
 
-@router.get("/sections/status")
-def sections_status(conn=Depends(get_conn)):
-    return {"items": _section_status(conn)}
+@router_seccions.get("/sections/appointments")
+def sections_appointments(date_from: str = Query(alias="from"), to: str = Query(),
+                          role: Role = Depends(require("coord", "section")), conn=Depends(get_conn)):
+    """Cites planificades als recursos de la secció (el responsable les veu sobre el calendari; no les pot moure)."""
+    rids = {r["id"] for r in repo.resources(conn, role.id if role.kind == "section" else None)}
+    items = []
+    for a in repo.list_appointments(conn, date_from, to):
+        if a["status"] != "cancelled" and rids & set(a["resource_ids"]):
+            rec = repo.get_participant_record(conn, a["participant_id"])
+            items.append({**a, "study_id": rec["study_id"] if rec else None})
+    return {"items": items}
+
+
+@router_seccions.get("/sections/status")
+def sections_status(role: Role = Depends(require("coord", "section")), conn=Depends(get_conn)):
+    items = _section_status(conn)
+    if role.kind == "section":
+        items = [s for s in items if s["section"] == role.id]
+    return {"items": items}
+
+
+# ------------------------------------------------------------------ xat coordinació ↔ participant
+def _xat(conn, pid: str) -> list[dict]:
+    """Tot el que s'han dit: missatges, sol·licituds de cita i avisos automàtics, en ordre."""
+    items = []
+    for r in repo.list_requests(conn, participant_id=pid):
+        a = repo.get_appointment(conn, r["appointment_id"]) if r.get("appointment_id") else None
+        items.append({"id": r["id"], "at": r["created_at"], "from": "participant", "kind": "message" if r["type"] == "question" else "request",
+                      "type": r["type"], "text": r.get("message") or "", "status": r["status"], "proposal_id": r.get("proposal_id"),
+                      "appointment": {"id": a["id"], "activity_name": a["activity_name"], "date": a["date"], "start": a["start"]} if a else None, "o": 0})
+    for n in repo.list_notifications(conn, pid):
+        chat = n.get("channel") == "chat"
+        items.append({"id": n["id"], "at": n["at"], "from": "coord" if chat else "system", "kind": "message" if chat else "notification",
+                      "text": n["text"], "o": 1})
+    return sorted(items, key=lambda x: (x["at"], x["o"], x["id"]))
+
+
+@router_xat.get("/participants/{participant_id}/messages")
+def get_messages(participant_id: str, role: Role = Depends(require("coord", "participant")), conn=Depends(get_conn)):
+    if role.kind == "participant" and role.id != participant_id:
+        raise ApiError(403, "forbidden", "Només pots veure els teus missatges.")
+    if not repo.get_participant_record(conn, participant_id):
+        raise not_found("el participant", participant_id)
+    return {"items": _xat(conn, participant_id)}
+
+
+class MissatgeIn(BaseModel):
+    text: str
+
+
+@router_xat.post("/participants/{participant_id}/messages", status_code=201)
+def reply_message(participant_id: str, body: MissatgeIn, role: Role = Depends(require("coord")), conn=Depends(get_conn)):
+    """Coordinació respon al participant; els seus missatges pendents queden contestats."""
+    text = body.text.strip()
+    if not text:
+        raise ApiError(400, "empty_message", "Escriu un missatge.")
+    if not repo.get_participant_record(conn, participant_id):
+        raise not_found("el participant", participant_id)
+    at = services.now(conn)
+    with transaction(conn):
+        n = repo.insert_notification(conn, {"to": participant_id, "channel": "chat", "at": at, "text": text, "from": "coord"})
+        for r in repo.list_requests(conn, status="pending", participant_id=participant_id):
+            if r["type"] == "question":
+                repo.update_request(conn, {**r, "status": "resolved"})
+    return n
+
+
+class PublishedIn(BaseModel):
+    month: str   # YYYY-MM
+
+
+@router_seccions.post("/sections/{section}/published")
+def section_published(section: str, body: PublishedIn, role: Role = Depends(require("section")), conn=Depends(get_conn)):
+    """El responsable ha publicat les franges d'un mes: coordinació ho veu a Avisos (un sol avís, informatiu)."""
+    if role.id != section:
+        raise ApiError(403, "forbidden", "Només pots avisar de la teva secció.")
+    at = services.now(conn)
+    mes = MONTHS[int(body.month[5:7]) - 1]
+    title = f"{SECTION_LABELS.get(section, section.capitalize())} ha publicat la disponibilitat de {mes}"
+    with transaction(conn):
+        alert = repo.insert_alert(conn, {"type": "info", "priority": 4, "kind": "slot_change", "section": section, "title": title,
+                                         "cause": "Ja es pot planificar en aquest mes.", "resource_ids": [], "participant_ids": [],
+                                         "proposal_id": None, "created_at": at, "status": "open", "afectada": f"{body.month}-01",
+                                         "mes_sencer": True, "href": "agenda.html", "accio": "Veure a Recursos"})
+        repo.insert_notification(conn, {"to": "coord", "channel": "app", "at": at, "text": title})
+    return alert
 
 
 class NotifyIn(BaseModel):
