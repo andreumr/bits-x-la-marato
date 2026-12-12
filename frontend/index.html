@@ -19,7 +19,7 @@ let filtre = 'tots'
 
 function dibuixa() {
   const avui = D.meta.today
-  const estudis = D.studies.items
+  const estudis = D.studies.items.filter((s) => s.status === 'active')   // els esborranys només surten a Estudis
   const passa = (ids) => filtre === 'tots' || ids.includes(filtre)
   const estudisDe = (pids) => [...new Set(pids.map(estudiDe).filter(Boolean))]
 
@@ -55,7 +55,7 @@ function dibuixa() {
     <div class="graella-4">
       ${kpi('Estudis actius', filtre === 'tots' ? estudis.length : 1, filtre === 'tots' ? 'a la unitat' : esc(nomEstudi(filtre)))}
       ${kpi('Per resoldre ara', urgents, 'crítiques i per validar', urgents > 0)}
-      ${kpi('Propostes per validar', D.proposals_pending.items.length, 'esperant la teva decisió')}
+      ${kpi('Avisos urgents', D.alerts.items.filter((a) => alerta(a.type).urgent).length, 'esperant la teva decisió')}
       ${kpi('Sol·licituds de participants', solicituds, 'esperant resposta')}
     </div>
 

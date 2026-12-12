@@ -14,34 +14,69 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-// Llista d'estudis de la unitat
+// Llista d'estudis de la unitat (aquí també hi surten els esborranys)
+const COLOR_ESTAT = { screening: '#BCC5F4', pending_eligibility: '#DDE3FA', eligible: '#8E9BE8', active: '#4A5BC4', finished: '#8CC9B0', not_eligible: '#E6A59B', withdrawn: '#C9CDDD' }
+
 function dibuixa() {
+  const llista = D.studies.items
+  const actius = llista.filter((s) => s.status === 'active')
+  const total = actius.reduce((n, s) => n + s.participants_total, 0)
+  const alertes = actius.reduce((n, s) => n + s.open_alerts, 0)
+  const esborranys = llista.length - actius.length
 pinta(`
   ${capcalera('Unitat de Memòria', 'Els <b>estudis</b>', "Cada estudi té el seu protocol versionat. Els recursos de l'hospital són compartits.",
     '<a class="btn fosc" href="protocol.html?mode=nou">+ Nou estudi</a>')}
+  <div class="graella-4">
+    ${kpi('Estudis actius', actius.length, 'a la unitat')}
+    ${kpi('Participants', total, 'en tots els estudis actius')}
+    ${kpi('Alertes obertes', alertes, alertes ? 'pendents de resoldre' : 'tot al dia', alertes > 0)}
+    ${kpi('Esborranys', esborranys, 'protocols sense publicar')}
+  </div>
   <div class="graella-2" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-    ${D.studies.items.map((s) => `
-      <section class="hero" style="padding:28px 30px">
-        <div class="fila" style="justify-content:space-between">
-          <span class="chip ${s.status === 'active' ? 'fosc' : ''}">${s.status === 'active' ? 'Actiu' : 'Esborrany'}</span>
-          <span class="chip blanc">Protocol v${s.protocol_version}</span>
-        </div>
-        <p style="margin-top:16px;font-size:30px;font-weight:800;letter-spacing:-.02em">${esc(s.name)}</p>
-        <p class="muted" style="margin-top:4px;font-size:14px">${esc(s.sponsor)}</p>
-        <div class="graella-3" style="margin-top:20px;gap:10px">
-          ${xifra('Participants', s.participants_total)}${xifra('Alertes obertes', s.open_alerts)}${xifra('Propera visita', s.next_visit ? curt(s.next_visit) : '—')}
-        </div>
-        <div class="fila" style="margin-top:18px">
-          <a class="btn fosc" href="estudi.html?id=${s.id}">Obrir estudi</a>
-          <a class="btn blanc" href="participants.html?id=${s.id}">Participants</a>
-          <a class="btn blanc" href="protocol.html?mode=editar&id=${s.id}">Veure protocol</a>
-        </div>
-      </section>`).join('')}
+    ${llista.map(targeta).join('')}
   </div>`)
 }
 
-function xifra(label, valor) {
-  return `<div style="background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px"><p class="muted" style="font-size:12px">${label}</p><p style="margin-top:4px;font-size:24px;font-weight:800">${valor}</p></div>`
+function kpi(label, valor, sub, vermell) {
+  return `<div class="card kpi" style="padding:20px 22px"><p class="muted" style="font-size:13px">${label}</p>
+    <p class="valor ${vermell ? 'vermell' : ''}">${valor}</p><p class="muted" style="margin-top:2px;font-size:12px">${sub}</p></div>`
+}
+
+// Barra amb l'estat dels participants (com «Estat per assaig» d'un tauler de REDCap, però d'un cop d'ull)
+function barraEstats(s) {
+  const e = Object.entries(s.participants_by_status || {}).filter(([, n]) => n > 0)
+  if (!e.length) return '<p class="muted" style="font-size:13px">Encara no hi ha participants.</p>'
+  return `<div style="display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px" role="img" aria-label="Participants per estat">
+      ${e.map(([k, n]) => `<span title="${ESTAT_PARTICIPANT[k] || k}: ${n}" style="flex:${n};background:${COLOR_ESTAT[k] || '#C9CDDD'}"></span>`).join('')}</div>
+    <div class="fila" style="gap:14px;margin-top:8px">
+      ${e.map(([k, n]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><i style="width:9px;height:9px;border-radius:50%;background:${COLOR_ESTAT[k] || '#C9CDDD'}"></i>${ESTAT_PARTICIPANT[k] || k} · <b>${n}</b></span>`).join('')}</div>`
+}
+
+function targeta(s) {
+  const esborrany = s.status !== 'active'
+  return `
+      <section class="hero" style="padding:28px 30px">
+        <div class="fila" style="justify-content:space-between">
+          <span class="chip ${esborrany ? 'taronja' : 'fosc'}">${esborrany ? 'Esborrany' : 'Actiu'}</span>
+          <span class="chip blanc">${s.protocol_version ? 'Protocol v' + s.protocol_version : 'Sense publicar'}</span>
+        </div>
+        <p style="margin-top:16px;font-size:30px;font-weight:800;letter-spacing:-.02em">${esc(s.name)}</p>
+        <p class="muted" style="margin-top:4px;font-size:14px">${esc(s.sponsor || 'Sense promotor')}</p>
+        <div class="graella-3" style="margin-top:20px;gap:10px">
+          ${xifra('Participants', s.participants_total)}${xifra('Alertes obertes', s.open_alerts, s.open_alerts > 0)}${xifra('Propera visita', s.next_visit ? curt(s.next_visit) : '—')}
+        </div>
+        <div style="margin-top:16px">${barraEstats(s)}</div>
+        <div class="fila" style="margin-top:20px">
+          ${esborrany
+            ? `<a class="btn fosc" href="protocol.html?mode=editar&id=${s.id}">Continuar l'esborrany</a>`
+            : `<a class="btn fosc" href="estudi.html?id=${s.id}">Obrir estudi</a>`}
+          <a class="btn blanc" href="protocol.html?mode=veure&id=${s.id}">Veure protocol</a>
+        </div>
+      </section>`
+}
+
+function xifra(label, valor, vermell) {
+  return `<div style="background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px"><p class="muted" style="font-size:12px">${label}</p><p style="margin-top:4px;font-size:24px;font-weight:800;${vermell ? 'color:var(--vermell)' : ''}">${valor}</p></div>`
 }
 
 inicia(async () => {

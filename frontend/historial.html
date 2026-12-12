@@ -18,9 +18,11 @@
 const VALIDACIO = { approved: ['Validat', 'verd'], pending: ['Pendent', 'vermell-suau'], rejected: ['Rebutjat', 'gris'] }
 const ROL = { coord: 'Coordinació', participant: 'Participant', section: 'Secció', engine: 'Motor' }
 const resum = (v) => !v ? '—' : v.date ? `${curt(v.date)}${v.start ? ' · ' + v.start : ''}` : v.status ? (v.status === 'approved' ? 'Validada' : v.status) : Object.values(v).join(' · ')
+const estudi = param('id')   // amb ?id=... només es veu el que és d'aquest estudi
 function dibuixa() {
 pinta(`
-  ${capcalera('Traçabilitat', "L'<b>historial</b> de canvis", "Qui ha canviat què, quan, per què i si s'ha validat.")}
+  ${estudi ? pestanyesEstudi(estudi, 'historial') : ''}
+  ${capcalera(estudi ? esc(nomEstudi(estudi)) : 'Traçabilitat', estudi ? "L'<b>historial</b> de l'estudi" : "L'<b>historial</b> de canvis", "Qui ha canviat què, quan, per què i si s'ha validat.")}
   <section class="card desplaca" style="padding:12px 14px 8px">
     <table class="taula">
       <thead><tr><th>Quan</th><th>Qui</th><th>Què</th><th>Abans</th><th>Després</th><th>Motiu</th><th>Estat</th></tr></thead>
@@ -38,8 +40,8 @@ pinta(`
 
 inicia(async () => {
   await carregaComuna()
-  await carrega({ changelog: '/changelog' })
-  lateral('historial')
+  await carrega({ changelog: '/changelog' + (estudi ? '?study=' + encodeURIComponent(estudi) : '') })
+  lateral(estudi ? 'estudis' : 'historial')
   dibuixa()
 })
 </script>

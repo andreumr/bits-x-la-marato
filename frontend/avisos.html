@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Avisos</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+// Avisos: alertes i sol·licituds. Amb ?id=ESTUDI només els d'aquell estudi (pestanya de l'estudi); sense id, els de tots.
+// Les propostes del motor no tenen llista pròpia: s'hi arriba amb «Resoldre» des de l'alerta.
+let id = null
+
+function dibuixa() {
+  const items = llistaAvisos(id)
+  const urgents = items.filter((x) => x.urgent).length
+  const sub = `${urgents ? `${urgents} ${urgents === 1 ? 'cosa urgent' : 'coses urgents'}.` : "Res d'urgent."} Cap agenda canvia fins que validis una proposta.`
+  pinta(`
+    ${id ? pestanyesEstudi(id, 'avisos') : ''}
+    ${id ? capcalera(esc(nomEstudi(id)), `Els <b>avisos</b> de l'estudi`, sub) : capcalera('Coordinació · tots els estudis', 'Els <b>avisos</b>', sub)}
+    ${htmlAvisos(items, !id)}`)
+}
+
+inicia(async () => {
+  await carregaComuna()
+  id = param('id')
+  await carregaPropostes()
+  lateral(id ? 'estudis' : 'avisos')
+  dibuixa()
+})
+</script>
+</body>
+</html>

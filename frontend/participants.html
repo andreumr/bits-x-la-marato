@@ -14,26 +14,19 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-// Pestanyes d'un estudi (Resum · Participants · Propostes · Historial)
-function pestanyes(id, actiu) {
-  const t = [['resum', 'Resum', `estudi.html?id=${id}`], ['participants', 'Participants', `participants.html?id=${id}`], ['propostes', 'Propostes', 'propostes.html'], ['historial', 'Historial', 'historial.html']]
-  return `<div class="fila" style="justify-content:space-between">${tornar('estudis.html', 'Estudis')}
-    <nav class="fila" style="gap:4px;background:#fff;border-radius:999px;padding:4px;box-shadow:var(--ombra)">
-      ${t.map(([k, l, h]) => `<a href="${h}" class="chip ${actiu === k ? 'fosc' : ''}" style="min-height:36px;padding:0 16px;${actiu === k ? '' : 'background:transparent'}">${l}</a>`).join('')}
-    </nav></div>`
-}
-
 // Participants d'un estudi: dies a l'hospital de cadascun i taula amb alertes desplegables
 let id, items, triat
-let obert = null
+let oberts = new Set()     // participants amb les alertes desplegades (en pots tenir diversos oberts alhora)
+let afegint = false        // formulari d'alta obert
+let avisAlta = ''
 
 // El motor fa una proposta nova i l'obrim. Amb doble clic s'obre la proposta d'exemple.
 async function planificar(ids) {
-  if (!EN_LINIA) { window.location.href = 'proposta.html?id=PR-012'; return }
+  if (!EN_LINIA) { window.location.href = enllacProposta('PR-012', id); return }
   pensant(ids.length ? `Tornant a planificar ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
   try {
     const p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
-    window.location.href = 'proposta.html?id=' + p.id
+    window.location.href = enllacProposta(p.id, id)
   } catch (e) {
     dibuixa()
     pinta(`<p class="error">El motor no ha pogut planificar: ${esc(e.message)}</p>` + document.getElementById('contingut').innerHTML)
@@ -44,10 +37,13 @@ function dibuixa() {
   const max = Math.max(1, ...items.map((p) => p.days_in_hospital))
   const min = Math.min(...items.map((p) => p.days_in_hospital))
   const sel = items.find((p) => p.id === triat)
+  const conAlertes = items.filter((p) => alertesDe(p.id).length)
+  const totesOberts = conAlertes.length > 0 && conAlertes.every((p) => oberts.has(p.id))
   pinta(`
-    ${pestanyes(id, 'participants')}
+    ${pestanyesEstudi(id, 'participants')}
     ${capcalera(esc(id), 'Els <b>participants</b>', 'Tots els participants es planifiquen junts perquè ningú carregui amb la pitjor agenda.',
-      '<button class="btn fosc" onclick="planificar([])">Tornar a planificar</button>')}
+      `<button class="btn" onclick="afegint=!afegint;avisAlta='';dibuixa()">+ Afegir participant</button><a class="btn fosc" href="planificar.html?id=${id}">Anar a Planificar</a>`)}
+    ${afegint ? formAlta() : ''}
     <section class="card fila" style="align-items:stretch;gap:28px">
       <div style="flex:999 1 520px;min-width:0">
         <p class="eyebrow">Dies a l'hospital per participant</p>
@@ -75,33 +71,94 @@ function dibuixa() {
     </section>
 
     <section class="card desplaca" style="padding:12px 14px 8px">
+      <div class="fila" style="justify-content:space-between;padding:4px 6px 8px">
+        <p class="muted" style="font-size:13px">${items.length} participants · clica un participant per veure la seva fitxa i la seva ruta</p>
+        ${conAlertes.length ? `<button class="btn" style="min-height:38px" onclick="alternaTotes()">${totesOberts ? 'Plegar totes les alertes' : 'Desplegar totes les alertes'} (${conAlertes.length})</button>` : ''}
+      </div>
       <table class="taula">
-        <thead><tr><th>Participant</th><th>Estat</th><th>D0</th><th>Rang D0</th><th>Visita</th><th>Propera cita</th><th>Alertes</th></tr></thead>
-        <tbody>${items.map(fila).join('')}</tbody>
+        <thead><tr><th>Participant</th><th>Estat</th><th>D0</th><th>Visita</th><th>Propera cita</th><th>Alertes</th></tr></thead>
+        <tbody>${items.map(fila).join('') || '<tr><td colspan="6"><p class="buit">Encara no hi ha participants. Afegeix-ne un amb el botó de dalt.</p></td></tr>'}</tbody>
       </table>
     </section>`)
 }
 
+const alertesDe = (pid) => D.alerts.items.filter((a) => a.participant_ids.includes(pid))
+function alternaAlertes(pid) { oberts.has(pid) ? oberts.delete(pid) : oberts.add(pid); dibuixa() }
+function alternaTotes() {
+  const amb = items.filter((p) => alertesDe(p.id).length)
+  const totes = amb.every((p) => oberts.has(p.id))
+  amb.forEach((p) => (totes ? oberts.delete(p.id) : oberts.add(p.id)))
+  dibuixa()
+}
+
 function fila(p) {
-  const al = D.alerts.items.filter((a) => a.participant_ids.includes(p.id))
+  const al = alertesDe(p.id)
   const urgent = al.some((a) => alerta(a.type).urgent)
   const c = p.next_appointment
-  const oberta = obert === p.id
-  return `<tr>
+  const oberta = oberts.has(p.id)
+ return `<tr style="cursor:pointer" onclick="if(!event.target.closest('button,a'))location.href='ruta.html?id=${p.id}'">
       <td><a href="ruta.html?id=${p.id}" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none">
         <span style="width:34px;height:34px;border-radius:50%;background:var(--fons-suau);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--indigo)">${p.id.slice(2)}</span>${p.id}</a></td>
       <td><span class="chip">${ESTAT_PARTICIPANT[p.status] || p.status}</span></td>
       <td style="font-weight:600">${curt(p.d0)}</td>
-      <td class="muted">${curt(p.d0_range[0])}–${curt(p.d0_range[1])}</td>
       <td>${p.current_visit}</td>
       <td class="muted">${c ? `${curt(c.date)} · ${c.start} · ${esc(c.activity_name)}` : '—'}</td>
-      <td>${al.length ? `<button class="chip ${urgent ? 'vermell' : 'taronja'}" onclick="obert=${oberta ? 'null' : `'${p.id}'`};dibuixa()">${al.length} ${al.length === 1 ? 'alerta' : 'alertes'} ${oberta ? '▴' : '▾'}</button>` : '<span class="muted">—</span>'}</td>
+      <td>${al.length ? `<button class="chip ${urgent ? 'vermell' : 'taronja'}" onclick="alternaAlertes('${p.id}')">${al.length} ${al.length === 1 ? 'alerta' : 'alertes'} ${oberta ? '▴' : '▾'}</button>` : '<span class="muted">—</span>'}</td>
     </tr>
-    ${oberta ? `<tr><td colspan="7" style="padding:0 14px 14px"><div style="display:flex;flex-direction:column;gap:8px">
+    ${oberta ? `<tr><td colspan="6" style="padding:0 14px 14px"><div style="display:flex;flex-direction:column;gap:8px">
       ${al.map((a) => { const t = alerta(a.type); return `<div class="avis ${t.urgent ? 'vermell' : 'taronja'}">
         <div style="flex:1 1 320px"><p style="font-weight:800;font-size:15px">${esc(a.title)}</p><p style="margin-top:4px;font-size:13px">${esc(a.cause)}</p></div>
-        ${a.proposal_id ? `<a class="btn fosc" href="proposta.html?id=${a.proposal_id}">Resoldre</a>` : '<a class="btn blanc" href="agenda.html">Veure agenda</a>'}</div>` }).join('')}
+        ${a.proposal_id ? `<a class="btn fosc" href="${enllacProposta(a.proposal_id, id)}">Resoldre</a>` : '<a class="btn blanc" href="agenda.html">Veure agenda</a>'}</div>` }).join('')}
     </div></td></tr>` : ''}`
+}
+
+// Alta d'un participant: amb l'API es crea de veritat; amb doble clic només es veu a la pàgina
+function propersCodi() { let n = items.length + 1; while (items.some((p) => p.id === 'P' + String(n).padStart(3, '0'))) n++; return 'P' + String(n).padStart(3, '0') }
+function formAlta() {
+  const avui = D.meta?.today || new Date().toISOString().slice(0, 10)
+  const atributs = D.protocol?.participant_attributes || []
+  const camp = 'min-height:44px;border-radius:12px;border:1px solid var(--bruma);padding:0 12px;font:inherit;font-size:14px;color:var(--text);background:#fff'
+  const etiq = (t, c) => `<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--text-suau)">${t}${c}</label>`
+  return `<section class="card">
+    <p class="eyebrow">Nou participant</p>
+    <form id="formAlta" onsubmit="event.preventDefault();creaParticipant()">
+      <div class="graella-3" style="margin-top:14px">
+        ${etiq('Codi', `<input name="id" required value="${propersCodi()}" style="${camp}">`)}
+        ${etiq('D0 preferit', `<input name="d0p" type="date" required value="${sumaDies(avui, 21)}" style="${camp}">`)}
+        ${etiq('Màx. minuts d\'activitat al dia', `<input name="max" type="number" min="30" step="10" value="240" style="${camp}">`)}
+        ${etiq('D0 mínim (no abans de)', `<input name="d0min" type="date" required value="${sumaDies(avui, 19)}" style="${camp}">`)}
+        ${etiq('D0 màxim (no després de)', `<input name="d0max" type="date" required value="${sumaDies(avui, 26)}" style="${camp}">`)}
+        ${etiq('Preferència (opcional)', `<input name="pref" placeholder="Ex.: Preferir concentrar visites" style="${camp}">`)}
+      </div>
+      <div class="fila" style="gap:18px;margin-top:16px">
+        ${atributs.map((a) => `<label class="fila" style="gap:8px;font-size:14px"><input type="checkbox" name="at_${esc(a.key)}"> ${esc(a.label)}</label>`).join('')}
+        <label class="fila" style="gap:8px;font-size:14px"><input type="checkbox" name="acomp"> Necessita acompanyant a neuropsicologia</label>
+      </div>
+      <div class="fila" style="margin-top:18px"><button class="btn fosc" type="submit">Afegir participant</button><button class="btn" type="button" onclick="afegint=false;dibuixa()">Cancel·lar</button>
+        ${avisAlta ? `<span class="muted" style="font-size:13px;color:var(--vermell)">${esc(avisAlta)}</span>` : ''}</div>
+    </form>
+    <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.5">El motor calcularà el <b>D0 real</b> dins del rang (mínim–màxim), tan a prop com pugui del preferit. Surt com a «proposat» i el coordinador l'ha de validar.</p>
+    <p class="muted" style="margin-top:6px;font-size:12px">Disponibilitat per defecte: de dilluns a divendres, de 08:00 a 15:00. ${EN_LINIA ? '' : 'Obert amb doble clic: el participant només es veu en aquesta pàgina.'}</p>
+  </section>`
+}
+async function creaParticipant() {
+  const f = new FormData(document.getElementById('formAlta'))
+  const atributs = {}
+  ;(D.protocol?.participant_attributes || []).forEach((a) => { atributs[a.key] = f.has('at_' + a.key) })
+  const cos = {
+    id: f.get('id').trim().toUpperCase(), d0_preferred: f.get('d0p'), d0_min: f.get('d0min'), d0_max: f.get('d0max'),
+    max_active_min_day: +f.get('max') || 240, needs_companion_nps: f.has('acomp'), attributes: atributs, preference: f.get('pref') || null,
+    availability: [1, 2, 3, 4, 5].map((w) => ({ weekday: w, start: '08:00', end: '15:00' })),
+  }
+  if (!cos.id) { avisAlta = 'Posa un codi.'; dibuixa(); return }
+  if (items.some((p) => p.id === cos.id)) { avisAlta = `Ja existeix ${cos.id}.`; dibuixa(); return }
+  if (cos.d0_min > cos.d0_max || cos.d0_preferred < cos.d0_min || cos.d0_preferred > cos.d0_max) { avisAlta = 'El D0 preferit ha d\'estar dins del rang.'; dibuixa(); return }
+  try {
+    if (EN_LINIA) { await api('POST', `/studies/${id}/participants`, cos); await carrega({ participants: `/studies/${id}/participants` }); items = participantsDe(id) }
+    else items.push({ id: cos.id, status: 'screening', d0_preferred: cos.d0_preferred, d0_range: [cos.d0_min, cos.d0_max], d0: null, current_visit: 'S', next_appointment: null, alerts: 0, days_in_hospital: 0 })
+    afegint = false; triat = cos.id; avisAlta = ''
+  } catch (e) { avisAlta = e.message }
+  dibuixa()
 }
 
 inicia(async () => {

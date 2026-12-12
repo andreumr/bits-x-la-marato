@@ -6,6 +6,9 @@
 const PASSOS = ["Dades de l'estudi", 'Visites', 'Activitats', 'Què es fa a cada visita', 'Regles', 'Revisió']
 const CLAU = 'assaighub_esborrany_protocol'
 const grups = () => D.resource_groups?.items || []
+// Equips de persones (neurologia, infermeria, equip PET…) o sales i equips tecnològics (consultes, boxes, sala RM…)
+const EQUIPS_PERSONES = ['NEU', 'NPS', 'ENF', 'PET', 'RM']
+const esEquip = (g) => EQUIPS_PERSONES.includes(g.id)
 
 let pas = 1
 let prot = null
@@ -24,21 +27,45 @@ function protocolBuit() {
   }
 }
 function copia(x) { return JSON.parse(JSON.stringify(x)) }
+// Un esborrany acabat de crear pot venir amb camps buits (p. ex. sense D0): els omplim perquè res falli
+function normalitza(p) {
+  const b = protocolBuit()
+  const q = { ...b, ...p }
+  if (!q.anchor || !q.anchor.defined_by) q.anchor = b.anchor
+  ;['participant_attributes', 'visits', 'activities', 'soa', 'rules'].forEach((k) => { if (!Array.isArray(q[k])) q[k] = [] })
+  return q
+}
 function base() {
   const { _mock, ...p } = D.protocol || protocolBuit()
   return p
 }
+const vist = () => param('mode') === 'veure'         // només lectura
+const editant = () => param('mode') === 'editar'     // editant un protocol que ja existeix
+const clauDesat = () => (editant() ? CLAU + '_' + (param('id') || '') : CLAU)
+// Un protocol publicat es modifica creant la versió següent (2.1 → 2.2)
+const versioSeguent = (v) => { const m = String(v).match(/^(\d+)\.(\d+)$/); return m ? `${m[1]}.${+m[2] + 1}` : v }
+
 function preparaProtocol() {
   const mode = param('mode') || 'nou'
-  if (mode === 'editar') { prot = copia(base()); return }
+  if (mode === 'veure' || mode === 'editar') {
+    prot = normalitza(copia(base()))
+    if (!prot.study_id) prot.study_id = param('id') || ''
+    if (mode === 'editar') {
+      let desat = null
+      try { desat = JSON.parse(localStorage.getItem(clauDesat())) } catch (e) { desat = null }
+      if (desat) { prot = normalitza(desat); avisPas = "He recuperat els canvis que tenies a mig fer." }
+      else if (prot.status !== 'draft') prot.version = versioSeguent(prot.version)
+    }
+    return
+  }
   let desat = null
   try { desat = JSON.parse(localStorage.getItem(CLAU)) } catch (e) { desat = null }
   if (desat && mode === 'nou') { prot = desat; avisPas = "He recuperat l'esborrany que tenies a mig fer." }
   else if (mode === 'duplicar') { prot = copia(base()); prot.study_id = ''; prot.name = prot.name + ' (còpia)'; prot.version = '1.0'; prot.status = 'draft' }
   else prot = protocolBuit()
 }
-// Només es desa l'esborrany d'un estudi nou; veure un protocol existent no el toca
-function guarda() { if (param('mode') === 'editar') return; try { localStorage.setItem(CLAU, JSON.stringify(prot)) } catch (e) { /* sense localStorage: només es perd en recarregar */ } }
+// L'esborrany es desa al navegador; només mirar un protocol no el toca
+function guarda() { if (vist()) return; try { localStorage.setItem(clauDesat(), JSON.stringify(prot)) } catch (e) { /* sense localStorage: només es perd en recarregar */ } }
 
 /* ---------- Ajudes ---------- */
 const nomAct = (id) => prot.activities.find((a) => a.id === id)?.name || id
@@ -98,10 +125,10 @@ function comprova() {
   })
   prot.soa.filter((s) => s.mode === 'O').forEach((s) => {
     if (!s.condition) err(`${s.activity} és opcional a ${s.visit} però no té condició.`)
-    else s.condition.split('&&').map((k) => k.trim()).filter((k) => !prot.participant_attributes.some((a) => a.key === k)).forEach((k) => err(`La condició de ${s.activity} fa servir «${k}», que no és cap atribut del participant.`))
+    else s.condition.split('&&').map((k) => k.trim()).filter((k) => !prot.participant_attributes.some((a) => a.key === k)).forEach((k) => err(`La condició de ${s.activity} fa servir «${k}», que no és cap atribut per a proves opcionals (pas 1).`))
   })
   const a = prot.anchor.defined_by
-  if (!a.visit || !a.activity) err('Falta dir quina activitat defineix el D0 (pas 1).')
+  if (!a.visit || !a.activity) err('Falta dir quina activitat defineix el D0 (pas 4).')
   else if (mode(a.visit, a.activity) === '-') err(`El D0 el defineix ${a.activity} a ${a.visit}, però aquesta activitat no es fa a ${a.visit}.`)
   // Cicles en les regles d'ordre
   const arestes = prot.rules.filter((r) => r.type === 'order' && r.before !== '*' && r.after !== '*').map((r) => [r.before, r.after])
@@ -121,10 +148,12 @@ function arriba(des, fins, arestes, vist = new Set()) {
 
 /* ---------- Pintar ---------- */
 function dibuixa() {
+  if (vist()) { pinta(vistaProtocol()); return }
   regenera(); guarda()
-  const titols = { nou: 'Nou <b>estudi</b>', duplicar: 'Nou estudi <b>a partir d\'un altre</b>', editar: `Protocol de <b>${esc(prot.name)}</b>` }
+  const titols = { nou: 'Nou <b>estudi</b>', duplicar: 'Nou estudi <b>a partir d\'un altre</b>', editar: `Editar el protocol de <b>${esc(prot.name)}</b>` }
+  const enrere = editant() ? tornar(`protocol.html?mode=veure&id=${encodeURIComponent(prot.study_id)}`, 'Tornar a la vista del protocol') : tornar('estudis.html', 'Estudis')
   pinta(`
-    ${tornar('estudis.html', 'Estudis')}
+    ${enrere}
     ${capcalera(`Assistent de protocol · pas ${pas} de 6`, titols[param('mode') || 'nou'], "El protocol és un input: el que defineixis aquí és exactament el que farà servir el motor.")}
     <nav class="fila" aria-label="Passos" style="gap:8px">
       ${PASSOS.map((t, i) => `<button class="chip ${pas === i + 1 ? 'fosc' : 'blanc'}" style="min-height:36px;padding:0 14px;font-size:13px" onclick="ves(${i + 1})">${i + 1} · ${t}</button>`).join('')}
@@ -132,7 +161,7 @@ function dibuixa() {
     ${[pas1, pas2, pas3, pas4, pas5, pas6][pas - 1]()}
     ${avisPas ? `<p class="avis blau">${avisPas}</p>` : ''}
     <div class="card fila" style="justify-content:space-between;padding:16px 20px">
-      <p class="muted" style="font-size:13px">${param('mode') === 'editar' ? 'Consulta (els canvis no es desen)' : 'Esborrany desat automàticament'} · ${prot.visits.length} visites · ${prot.activities.length} activitats · ${prot.rules.length} regles</p>
+      <p class="muted" style="font-size:13px">${editant() ? `Editant el protocol · es guardarà com a versió ${esc(prot.version)}` : 'Esborrany desat automàticament'} · ${prot.visits.length} visites · ${prot.activities.length} activitats · ${prot.rules.length} regles</p>
       <div class="fila">
         ${pas > 1 ? `<button class="btn" onclick="ves(${pas - 1})">← ${PASSOS[pas - 2]}</button>` : ''}
         ${pas < 6 ? `<button class="btn fosc" onclick="ves(${pas + 1})">Següent: ${PASSOS[pas]} →</button>` : ''}
@@ -143,16 +172,14 @@ function ves(n) { pas = n; avisPas = ''; dibuixa(); window.scrollTo(0, 0); if (n
 
 /* Pas 1 · Dades */
 function pas1() {
-  const visitesSoa = prot.visits.map((v) => [v.id, `${v.id} · ${v.name}`])
   return `
-    <section class="card">
+    ${editant() ? '' : `<section class="card">
       <p class="eyebrow">Com vols començar?</p>
       <div class="fila" style="gap:8px;margin-top:12px">
         <a class="btn ${param('mode') !== 'duplicar' ? 'fosc' : ''}" href="protocol.html?mode=nou" onclick="localStorage.removeItem('${CLAU}')">Començar de zero</a>
         <a class="btn ${param('mode') === 'duplicar' ? 'fosc' : ''}" href="protocol.html?mode=duplicar">Duplicar NEURO-RUTA 02</a>
       </div>
-      <p class="muted" style="margin-top:10px;font-size:13px">Duplicar un protocol existent és el més habitual: només cal canviar el que és diferent.</p>
-    </section>
+    </section>`}
     <section class="card">
       <p class="eyebrow">L'estudi</p>
       <div class="graella-2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px">
@@ -163,8 +190,8 @@ function pas1() {
       </div>
     </section>
     <section class="card">
-      <p class="eyebrow">Atributs del participant</p>
-      <p class="muted" style="margin-top:6px;font-size:13px">Dades de cada participant que el protocol fa servir per decidir proves opcionals.</p>
+      <p class="eyebrow">Atributs per a proves opcionals</p>
+      <p class="muted" style="margin-top:6px;font-size:13px">Característiques que decideixen si una prova opcional s'ha de fer o no (per exemple, «Accepta PET tau»). Després, a cada participant se li indica si les compleix.</p>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
         ${prot.participant_attributes.map((a, i) => `<div class="fila" style="gap:8px">
           <input aria-label="Nom de l'atribut" value="${esc(a.label)}" oninput="prot.participant_attributes[${i}].label=this.value;guarda()" style="${camp};flex:1">
@@ -175,16 +202,6 @@ function pas1() {
           <button class="btn" onclick="afegeixAtribut()">+ Afegir atribut</button>
         </div>
       </div>
-    </section>
-    <section class="card">
-      <p class="eyebrow">Dia 0 (D0)</p>
-      <p class="muted" style="margin-top:6px;font-size:13px">Les finestres de totes les visites es compten des d'aquest dia.</p>
-      ${prot.visits.length && prot.activities.length ? `<div class="fila" style="gap:10px;margin-top:14px;font-size:15px">
-        <select aria-label="Activitat del D0" onchange="prot.anchor.defined_by.activity=this.value;dibuixa()" style="${camp}"><option value="">Tria activitat</option>${opcionsActivitats(prot.anchor.defined_by.activity)}</select>
-        <span>de la visita</span>
-        <select aria-label="Visita del D0" onchange="prot.anchor.defined_by.visit=this.value;dibuixa()" style="${camp}"><option value="">Tria visita</option>${visitesSoa.map(([v, t]) => `<option value="${v}" ${v === prot.anchor.defined_by.visit ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-        <span>és el D0</span></div>`
-      : '<p class="buit">Ho podràs triar quan hi hagi visites i activitats (passos 2 i 3).</p>'}
     </section>`
 }
 function input(label, valor, accio, ph) {
@@ -203,20 +220,11 @@ function afegeixAtribut() {
 /* Pas 2 · Visites */
 function pas2() {
   const vs = prot.visits
-  const lo = Math.min(-5, ...vs.map((v) => v.window[0])), hi = Math.max(5, ...vs.map((v) => v.window[1]))
-  const x = (d) => ((d - lo) / (hi - lo)) * 100
   return `
     <section class="card">
       <p class="eyebrow">Línia de temps</p>
-      ${vs.length ? `<div style="position:relative;height:110px;margin-top:22px">
-        <div style="position:absolute;left:0;right:0;top:44px;height:2px;background:var(--linia)"></div>
-        ${vs.map((v) => `<div style="position:absolute;top:30px;left:${x(v.window[0])}%;width:${Math.max(x(v.window[1]) - x(v.window[0]), 1.2)}%">
-          <div style="height:30px;border-radius:10px;background:${v.window[0] > v.window[1] ? 'var(--vermell)' : 'var(--indigo)'}"></div>
-          <p style="margin-top:10px;font-size:13px;font-weight:800;white-space:nowrap">${esc(v.id)}</p>
-          <p class="muted" style="font-size:11px;white-space:nowrap">D0${signe(v.window[0])}…${signe(v.window[1])}</p></div>`).join('')}
-        <div style="position:absolute;left:${x(0)}%;top:14px;height:62px;border-left:2px dashed var(--marino)"></div>
-        <span class="chip fosc" style="position:absolute;left:${x(0)}%;top:-6px;transform:translateX(-50%);padding:2px 8px;font-size:11px">D0</span>
-      </div>` : '<p class="buit">Afegeix la primera visita a sota.</p>'}
+      <p class="muted" style="margin-top:6px;font-size:13px">Arrossega una barra per moure la finestra de la visita. Arrossega'n un extrem per fer-la més llarga o més curta. Els dies es compten des del D0.</p>
+      ${linia(true)}
     </section>
     <section class="card">
       <p class="eyebrow">Visites, en ordre</p>
@@ -231,8 +239,63 @@ function pas2() {
           <td><button class="btn rodo" aria-label="Treure ${esc(v.id)}" onclick="treuVisita(${i})">✕</button></td></tr>`).join('')}</tbody>
       </table>
       <button class="btn" style="margin-top:14px" onclick="afegeixVisita()">+ Afegir visita</button>
-      <p class="muted" style="margin-top:10px;font-size:12px">Els dies es compten respecte al D0: −28 vol dir 28 dies abans.</p>
+      <p class="muted" style="margin-top:10px;font-size:12px">−28 vol dir 28 dies abans del D0.</p>
     </section>`
+}
+
+/* Línia de temps: una fila per visita. Amb edita=true les barres s'arrosseguen. */
+const FILA_TL = 38
+let eixTL = { lo: -30, hi: 30 }
+function linia(edita) {
+  const vs = prot.visits
+  if (!vs.length) return '<p class="buit" style="margin-top:14px">Afegeix la primera visita a sota.</p>'
+  const lo = Math.min(-7, ...vs.map((v) => v.window[0] - 14)), hi = Math.max(7, ...vs.map((v) => v.window[1] + 24))
+  eixTL = { lo, hi }
+  const x = (d) => ((d - lo) / (hi - lo)) * 100
+  const marques = []
+  for (let d = Math.ceil(lo / 28) * 28; d <= hi; d += 28) marques.push(d)
+  return `<div style="display:flex;margin-top:34px">
+    <div style="width:78px;flex:none">${vs.map((v) => `<p style="height:${FILA_TL}px;line-height:${FILA_TL}px;font-size:13px;font-weight:800">${esc(v.id)}</p>`).join('')}</div>
+    <div id="areaTL" style="position:relative;flex:1;height:${vs.length * FILA_TL}px;border-radius:10px;background:var(--fons)">
+      ${marques.map((d) => `<div style="position:absolute;left:${x(d)}%;top:0;bottom:0;border-left:1px solid var(--linia)"></div><span class="muted" style="position:absolute;left:${x(d)}%;top:-20px;transform:translateX(-50%);font-size:11px">${d === 0 ? '' : signe(d)}</span>`).join('')}
+      <div style="position:absolute;left:${x(0)}%;top:0;bottom:0;border-left:2px dashed var(--marino)"></div>
+      <span class="chip fosc" style="position:absolute;left:${x(0)}%;top:-26px;transform:translateX(-50%);padding:2px 8px;font-size:11px">D0</span>
+      ${vs.map((v, i) => { const mal = v.window[0] > v.window[1]; return `
+        <div id="bar-${i}" title="${esc(v.name)}" ${edita ? `onpointerdown="arrossega(event,${i},'mou')"` : ''}
+          style="position:absolute;top:${i * FILA_TL + 5}px;height:${FILA_TL - 10}px;left:${x(v.window[0])}%;width:${Math.max(x(v.window[1] + 1) - x(v.window[0]), 0.8)}%;border-radius:9px;background:${mal ? 'var(--vermell)' : 'var(--indigo)'};color:#fff;overflow:hidden;user-select:none;${edita ? 'cursor:grab;touch-action:none' : ''}">
+          ${edita ? `<span onpointerdown="event.stopPropagation();arrossega(event,${i},'esq')" style="position:absolute;left:0;top:0;bottom:0;width:min(8px,28%);cursor:ew-resize;background:rgba(255,255,255,.3)"></span>
+          <span onpointerdown="event.stopPropagation();arrossega(event,${i},'dre')" style="position:absolute;right:0;top:0;bottom:0;width:min(8px,28%);cursor:ew-resize;background:rgba(255,255,255,.3)"></span>` : ''}
+        </div>
+        <span id="et-${i}" class="muted" style="position:absolute;top:${i * FILA_TL + 5}px;height:${FILA_TL - 10}px;display:flex;align-items:center;left:calc(${x(v.window[1] + 1)}% + 8px);font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none">${etiquetaFinestra(v.window)}</span>`}).join('')}
+    </div></div>`
+}
+const etiquetaFinestra = (w) => `D0${signe(w[0])} … ${signe(w[1])}`
+function arrossega(ev, i, tipus) {
+  ev.preventDefault()
+  const area = document.getElementById('areaTL')
+  const { lo, hi } = eixTL
+  const diesPerPixel = (hi - lo) / area.getBoundingClientRect().width
+  const x0 = ev.clientX
+  const [a0, b0] = prot.visits[i].window
+  const bar = document.getElementById('bar-' + i)
+  const x = (d) => ((d - lo) / (hi - lo)) * 100
+  document.body.style.cursor = tipus === 'mou' ? 'grabbing' : 'ew-resize'
+  const mouRatoli = (e) => {
+    const dd = Math.round((e.clientX - x0) * diesPerPixel)
+    let a = a0, b = b0
+    if (tipus === 'mou') { const w = b0 - a0; a = Math.max(lo, Math.min(a0 + dd, hi - 1 - w)); b = a + w }
+    else if (tipus === 'esq') a = Math.max(lo, Math.min(a0 + dd, b0))
+    else b = Math.min(hi - 1, Math.max(b0 + dd, a0))
+    prot.visits[i].window = [a, b]
+    bar.style.left = x(a) + '%'; bar.style.width = Math.max(x(b + 1) - x(a), 0.8) + '%'
+    const et = document.getElementById('et-' + i); et.textContent = etiquetaFinestra([a, b]); et.style.left = `calc(${x(b + 1)}% + 8px)`
+  }
+  const sol = () => {
+    window.removeEventListener('pointermove', mouRatoli); window.removeEventListener('pointerup', sol); window.removeEventListener('pointercancel', sol)
+    document.body.style.cursor = ''
+    dibuixa()   // actualitza la taula, les regles i l'esborrany
+  }
+  window.addEventListener('pointermove', mouRatoli); window.addEventListener('pointerup', sol); window.addEventListener('pointercancel', sol)
 }
 function mou(llista, i, d) { const [x] = llista.splice(i, 1); llista.splice(i + d, 0, x); llista.forEach((v, k) => { if ('order' in v) v.order = k + 1 }); dibuixa() }
 function afegeixVisita() {
@@ -266,9 +329,11 @@ function pas3() {
           <label style="font-size:12px;font-weight:700;color:var(--text-suau);display:flex;flex-direction:column;gap:4px">Resultat (dies després)<input type="number" min="0" placeholder="sense" value="${a.result_delay ? a.result_delay.days : ''}" onchange="prot.activities[${i}].result_delay=this.value===''?null:{days:+this.value,at:'08:00'};dibuixa()" style="${camp}"></label>
         </div>
         <p style="margin-top:14px;font-size:12px;font-weight:700;color:var(--text-suau)">Recursos que necessita alhora</p>
-        <div class="fila" style="gap:6px;margin-top:8px">
-          ${grups().map((g) => { const on = a.resource_groups.includes(g.id); return `<button class="chip ${on ? 'fosc' : ''}" aria-pressed="${on}" onclick="alternaGrup(${i},'${g.id}')">${esc(g.name)}</button>` }).join('')}
-        </div>
+        ${[['Equips de persones', grups().filter(esEquip)], ['Sales i equips tecnològics', grups().filter((g) => !esEquip(g))]].map(([titol, gs]) => `
+          <p class="muted" style="margin-top:10px;font-size:12px">${titol}</p>
+          <div class="fila" style="gap:6px;margin-top:6px">
+            ${gs.map((g) => { const on = a.resource_groups.includes(g.id); return `<button class="chip ${on ? 'fosc' : ''}" aria-pressed="${on}" onclick="alternaGrup(${i},'${g.id}')">${esc(g.name)}</button>` }).join('') || '<span class="muted" style="font-size:12px">—</span>'}
+          </div>`).join('')}
       </section>`).join('')}
     </div>
     <section class="card fila" style="gap:10px">
@@ -319,10 +384,24 @@ function pas4() {
             ${prot.participant_attributes.map((at) => { const on = (s.condition || '').split('&&').map((k) => k.trim()).includes(at.key); return `
               <label class="fila" style="gap:10px;font-size:14px"><input type="checkbox" ${on ? 'checked' : ''} onchange="alternaCondicio('${s.visit}','${s.activity}','${at.key}')"> ${esc(at.label)}</label>` }).join('')}
           </div><p class="muted" style="margin-top:10px;font-size:12px">S'han de complir totes les marcades. La mateixa condició s'aplica a totes les visites on l'activitat és opcional.</p>`
-          : '<p class="buit">Primer afegeix atributs del participant al pas 1.</p>'}`
+          : '<p class="buit">Primer afegeix atributs per a proves opcionals al pas 1.</p>'}`
         : `<p class="eyebrow">Com funciona</p><p class="muted" style="margin-top:10px;font-size:14px;line-height:1.5">Clica una cel·la per canviar-la: X → O → – → X. Quan posis una O, aquí podràs triar la condició.</p>`}
       </section>
-    </div>`
+    </div>
+    ${cartaD0()}`
+}
+// El D0 es tria aquí perquè ja hi ha visites i activitats definides
+function cartaD0() {
+  const visites = prot.visits.map((v) => [v.id, `${v.id} · ${v.name}`])
+  return `<section class="card">
+      <p class="eyebrow">Dia 0 (D0)</p>
+      <p class="muted" style="margin-top:6px;font-size:13px">Les finestres de totes les visites es compten des d'aquest dia. Tria quina activitat el marca.</p>
+      <div class="fila" style="gap:10px;margin-top:14px;font-size:15px">
+        <select aria-label="Activitat del D0" onchange="prot.anchor.defined_by.activity=this.value;dibuixa()" style="${camp}"><option value="">Tria activitat</option>${opcionsActivitats(prot.anchor.defined_by.activity)}</select>
+        <span>de la visita</span>
+        <select aria-label="Visita del D0" onchange="prot.anchor.defined_by.visit=this.value;dibuixa()" style="${camp}"><option value="">Tria visita</option>${visites.map(([v, t]) => `<option value="${v}" ${v === prot.anchor.defined_by.visit ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <span>és el D0</span></div>
+    </section>`
 }
 function cicle(v, a) {
   const seg = { X: 'O', O: '-', '-': 'X' }
@@ -345,7 +424,7 @@ function alternaCondicio(v, a, key) {
 }
 
 /* Pas 5 · Regles */
-let nova = { type: 'order', before: '', after: '', a: '', b: '', activity: '', requires: '', relation: 'different_day', visites: '*' }
+let nova = { type: 'order', before: '', after: '', a: '', b: '', activity: '', requires: '', relation: 'different_day', tots: true, visites: [] }
 function pas5() {
   const COLOR = { window: 'fosc', anchor: '', order: '', needs_result: '', day_relation: '', condition: '' }
   const NOM = { window: 'Finestra', anchor: 'Dia 0', order: 'Ordre', needs_result: 'Resultat', day_relation: 'Dia', condition: 'Condició' }
@@ -385,31 +464,47 @@ function pas5() {
     </div>`
 }
 function constructorRegla() {
-  const sel = (camp_, valor, extra = []) => `<select aria-label="${camp_}" onchange="nova.${camp_}=this.value" style="${camp}"><option value="">Tria…</option>${opcionsActivitats(valor, extra)}</select>`
-  const visites = `<select aria-label="Visites" onchange="nova.visites=this.value" style="${camp}"><option value="*">a cada visita</option>${prot.visits.map((v) => `<option value="${v.id}" ${nova.visites === v.id ? 'selected' : ''}>només a ${esc(v.id)}</option>`).join('')}</select>`
-  let cos = ''
-  if (nova.type === 'order') cos = `${sel('before', nova.before, [['*', 'Totes les altres']])}<span>abans de</span>${sel('after', nova.after, [['*', 'totes les altres']])}${visites}`
-  if (nova.type === 'needs_result') cos = `${sel('activity', nova.activity)}<span>només amb el resultat de</span>${sel('requires', nova.requires)}${visites}`
-  if (nova.type === 'day_relation') cos = `${sel('a', nova.a)}<span>i</span>${sel('b', nova.b)}<select aria-label="Relació" onchange="nova.relation=this.value" style="${camp}"><option value="different_day" ${nova.relation === 'different_day' ? 'selected' : ''}>en dies diferents</option><option value="same_day" ${nova.relation === 'same_day' ? 'selected' : ''}>el mateix dia</option></select>`
-  return `<div class="fila" style="gap:8px;margin-top:14px;font-size:15px">
-      <select aria-label="Tipus de regla" onchange="nova.type=this.value;dibuixa()" style="${camp}">
-        <option value="order" ${nova.type === 'order' ? 'selected' : ''}>Ordre</option>
-        <option value="needs_result" ${nova.type === 'needs_result' ? 'selected' : ''}>Requereix resultat</option>
-        <option value="day_relation" ${nova.type === 'day_relation' ? 'selected' : ''}>Mateix o diferent dia</option>
-      </select>${cos}
-      <button class="btn fosc" onclick="afegeixRegla()">Afegir</button></div>
-    <p id="errRegla" class="muted" style="margin-top:8px;font-size:12px">La finestra, el D0 i les condicions no s'afegeixen aquí: surten sols dels passos anteriors.</p>`
+  const sel = (c, valor, extra = []) => `<select aria-label="${c}" onchange="nova.${c}=this.value" style="${camp};width:230px;max-width:100%"><option value="">Tria activitat…</option>${opcionsActivitats(valor, extra)}</select>`
+  const frase = (t) => `<span class="chip gris" style="font-size:13px;min-height:34px">${t}</span>`
+  const etiqueta = (n, t) => `<p style="margin:18px 0 8px;font-size:12px;font-weight:700;color:var(--text-suau)">${n} · ${t}</p>`
+  let activitats = ''
+  if (nova.type === 'order') activitats = `${sel('before', nova.before, [['*', 'Totes les altres']])}${frase('va abans de')}${sel('after', nova.after, [['*', 'Totes les altres']])}`
+  if (nova.type === 'needs_result') activitats = `${sel('activity', nova.activity)}${frase('només es pot fer amb el resultat de')}${sel('requires', nova.requires)}`
+  if (nova.type === 'day_relation') activitats = `${sel('a', nova.a)}<select aria-label="Relació" onchange="nova.relation=this.value" style="${camp}"><option value="different_day" ${nova.relation === 'different_day' ? 'selected' : ''}>en dies diferents de</option><option value="same_day" ${nova.relation === 'same_day' ? 'selected' : ''}>el mateix dia que</option></select>${sel('b', nova.b)}`
+  const quan = nova.type === 'day_relation'
+    ? `<p class="muted" style="font-size:13px">Aquesta regla s'aplica sempre, a totes les visites.</p>`
+    : `<div class="fila" style="gap:8px">
+        <button class="chip ${nova.tots ? 'fosc' : 'blanc'}" style="min-height:36px;padding:0 14px" aria-pressed="${nova.tots}" onclick="nova.tots=true;dibuixa()">Sempre (a totes les visites)</button>
+        <button class="chip ${nova.tots ? 'blanc' : 'fosc'}" style="min-height:36px;padding:0 14px" aria-pressed="${!nova.tots}" onclick="nova.tots=false;dibuixa()">Només a algunes visites</button></div>
+      ${nova.tots ? '' : `<div class="fila" style="gap:6px;margin-top:10px">${prot.visits.map((v) => `<button class="chip ${nova.visites.includes(v.id) ? 'fosc' : ''}" aria-pressed="${nova.visites.includes(v.id)}" onclick="alternaVisitaRegla('${v.id}')">${esc(v.id)}</button>`).join('') || '<span class="muted" style="font-size:13px">Primer afegeix visites (pas 2).</span>'}</div>`}`
+  return `
+    ${etiqueta(1, 'Tipus de regla')}
+    <select aria-label="Tipus de regla" onchange="nova.type=this.value;dibuixa()" style="${camp};min-width:260px">
+      <option value="order" ${nova.type === 'order' ? 'selected' : ''}>Ordre entre activitats</option>
+      <option value="needs_result" ${nova.type === 'needs_result' ? 'selected' : ''}>Cal esperar un resultat</option>
+      <option value="day_relation" ${nova.type === 'day_relation' ? 'selected' : ''}>Mateix dia o dies diferents</option>
+    </select>
+    ${etiqueta(2, 'Activitats')}
+    <div class="fila" style="gap:8px;font-size:15px">${activitats}</div>
+    ${etiqueta(3, 'Quan s\'aplica')}
+    ${quan}
+    <div class="fila" style="margin-top:20px;gap:12px"><button class="btn fosc" onclick="afegeixRegla()">Afegir la regla</button>
+      <p id="errRegla" class="muted" style="font-size:12px">La finestra, el D0 i les condicions surten sols dels passos anteriors.</p></div>`
 }
+function alternaVisitaRegla(id) { const k = nova.visites.indexOf(id); k >= 0 ? nova.visites.splice(k, 1) : nova.visites.push(id); dibuixa() }
 function afegeixRegla() {
-  const vis = nova.visites === '*' ? '*' : [nova.visites]
+  const triades = prot.visits.map((v) => v.id).filter((v) => nova.visites.includes(v))
+  const err = (t) => { const e = document.getElementById('errRegla'); e.textContent = t; e.style.color = 'var(--vermell)' }
+  if (nova.type !== 'day_relation' && !nova.tots && !triades.length) { err('Tria almenys una visita.'); return }
+  const vis = nova.tots ? '*' : triades
   let r = null
   if (nova.type === 'order' && nova.before && nova.after && nova.before !== nova.after && !(nova.before === '*' && nova.after === '*')) r = { type: 'order', before: nova.before, after: nova.after, scope: 'same_visit', visits: vis }
   if (nova.type === 'needs_result' && nova.activity && nova.requires && nova.activity !== nova.requires) r = { type: 'needs_result', activity: nova.activity, requires: [nova.requires], visits: vis === '*' ? prot.visits.map((v) => v.id) : vis }
   if (nova.type === 'day_relation' && nova.a && nova.b && nova.a !== nova.b) r = { type: 'day_relation', a: nova.a, b: nova.b, relation: nova.relation }
-  if (!r) { const e = document.getElementById('errRegla'); e.textContent = 'Tria dues activitats diferents abans d\'afegir la regla.'; e.style.color = 'var(--vermell)'; return }
+  if (!r) { err('Tria dues activitats diferents abans d\'afegir la regla.'); return }
   r.id = 'R' + Date.now().toString(36)
   prot.rules.push(r)
-  nova = { ...nova, before: '', after: '', a: '', b: '', activity: '', requires: '' }
+  nova = { ...nova, before: '', after: '', a: '', b: '', activity: '', requires: '', visites: [] }
   dibuixa()
 }
 function treuRegla(id) { prot.rules = prot.rules.filter((r) => r.id !== id); dibuixa() }
@@ -444,12 +539,13 @@ function pas6() {
         <p class="eyebrow">Resum</p>
         ${[['Estudi', prot.name || '—'], ['Codi', prot.study_id || '—'], ['Versió', prot.version], ['Visites', prot.visits.length], ['Activitats', prot.activities.length], ['Activitats programades', prot.soa.length], ['Regles', prot.rules.length]].map(([l, v]) => `<div class="fila" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--linia);font-size:14px"><span class="muted">${l}</span><b>${esc(v)}</b></div>`).join('')}
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-          <button class="btn fosc" onclick="publica()" ${errors.length || enviant ? 'disabled' : ''} ${errors.length ? 'title="Corregeix els errors abans de publicar"' : ''}>${enviant ? 'Enviant…' : 'Publicar versió ' + esc(prot.version)}</button>
-          ${EN_LINIA ? `<button class="btn" onclick="desaServidor()" ${enviant ? 'disabled' : ''}>Desar esborrany a AssaigHub</button>` : ''}
+          <button class="btn fosc" onclick="publica()" ${errors.length || enviant ? 'disabled' : ''} ${errors.length ? 'title="Corregeix els errors abans de guardar"' : ''}>${enviant ? 'Enviant…' : 'Guardar protocol (versió ' + esc(prot.version) + ')'}</button>
+          <button class="btn" onclick="guardaEsborrany()" ${enviant ? 'disabled' : ''}>Guardar esborrany</button>
           <button class="btn" onclick="descarrega()">Descarregar el protocol (JSON)</button>
         </div>
-        ${publicat ? `<div class="avis blau" style="margin-top:12px"><p>Versió ${esc(publicat.version)} publicada. A partir d'ara el motor ja pot planificar aquest estudi.</p>${EN_LINIA ? '<a class="btn fosc" href="estudis.html">Veure-ho a Estudis</a>' : ''}</div>` : ''}
-        ${!EN_LINIA ? '<p class="muted" style="margin-top:12px;font-size:12px">Obert amb doble clic: publicar és una simulació. Des de l\'API (make demo) es crea l\'estudi de veritat.</p>' : ''}
+        <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.5"><b>Guardar</b> publica la versió ${esc(prot.version)}: l'estudi passa a actiu i surt a l'Inici. <b>Esborrany</b> el pots acabar més tard i només surt a Estudis.</p>
+        ${publicat ? `<div class="avis blau" style="margin-top:12px"><p>Versió ${esc(publicat.version)} guardada. A partir d'ara el motor ja pot planificar aquest estudi.</p><a class="btn fosc" href="estudis.html">Veure-ho a Estudis</a></div>` : ''}
+        ${!EN_LINIA ? '<p class="muted" style="margin-top:12px;font-size:12px">Obert amb doble clic: guardar és una simulació. Des de l\'API (make demo) es crea l\'estudi de veritat.</p>' : ''}
       </section>
     </div>
     ${!errors.length && ruta ? `<section class="card">
@@ -472,7 +568,7 @@ async function desaServidor(silenci) {
   try {
     await assegurEstudi()
     const r = await api('POST', `/studies/${prot.study_id}/protocol/drafts`, prot)
-    if (!silenci) avisPas = `Esborrany desat a AssaigHub (${diaHora(r.saved_at)}).`
+    if (!silenci) avisPas = `Esborrany desat (${diaHora(r.saved_at)}). A Estudis hi surt com a esborrany; ${D.studies.items.find((x) => x.id === prot.study_id)?.status === 'active' ? 'la versió publicada no canvia fins que guardis el protocol.' : "a l'Inici no hi sortirà fins que guardis el protocol."}`
     return true
   } catch (e) { avisPas = `No s'ha pogut desar: ${esc(e.message)}`; return false }
   finally { enviant = false; dibuixa() }
@@ -486,14 +582,19 @@ async function validaServidor() {
   } catch (e) { servidor = null; avisPas = `No s'han pogut fer les comprovacions al servidor: ${esc(e.message)}` }
   dibuixa()
 }
+// Guardar esborrany: amb l'API es desa al servidor; amb doble clic, al navegador
+async function guardaEsborrany() {
+  if (EN_LINIA) { await desaServidor(); return }
+  guarda(); avisPas = "Esborrany guardat en aquest navegador. A Estudis hi sortirà com a esborrany; a l'Inici no."; dibuixa()
+}
 async function publica() {
-  if (!EN_LINIA) { publicat = { version: prot.version }; prot.status = 'published'; dibuixa(); return }
+  if (!EN_LINIA) { publicat = { version: prot.version }; prot.status = 'published'; try { localStorage.removeItem(clauDesat()) } catch (e) { /* res */ } dibuixa(); return }
   if (!(await desaServidor(true))) return
   enviant = true; dibuixa()
   try {
     publicat = await api('POST', `/studies/${prot.study_id}/protocol/publish`, { version: prot.version })
     prot.status = 'published'
-    try { localStorage.removeItem(CLAU) } catch (e) { /* res */ }
+    try { localStorage.removeItem(clauDesat()) } catch (e) { /* res */ }
     avisPas = ''
   } catch (e) { avisPas = `No s'ha pogut publicar: ${esc(e.message)}` }
   finally { enviant = false; dibuixa() }
@@ -512,3 +613,55 @@ inicia(async () => {
   preparaProtocol()
   dibuixa()
 })
+
+
+/* ---------- Vista de només lectura (Veure protocol) ---------- */
+const NOM_REGLA = { window: 'Finestra', anchor: 'Dia 0', order: 'Ordre', needs_result: 'Resultat', day_relation: 'Dia', condition: 'Condició' }
+function vistaProtocol() {
+  const nomGrup = (id) => grups().find((g) => g.id === id)?.name || id
+  const a = prot.anchor?.defined_by || {}
+  const id = prot.study_id || param('id') || ''
+  const fila = (l, v) => `<div class="fila" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--linia);font-size:14px"><span class="muted">${l}</span><b style="text-align:right">${esc(v)}</b></div>`
+  const estil = { X: 'background:var(--marino);color:#fff', O: 'background:var(--bruma);color:var(--text)', '-': 'background:var(--fons);color:#8A90AD' }
+  const botoEditar = `<a class="btn fosc" href="protocol.html?mode=editar&id=${encodeURIComponent(id)}">✎ Editar protocol</a>`
+  return `
+    ${tornar('estudis.html', 'Estudis')}
+    <section class="hero fila" style="justify-content:space-between;align-items:flex-end;gap:24px">
+      <div style="max-width:700px">
+        <span class="chip blanc">Protocol v${esc(prot.version || '—')} · ${prot.status === 'draft' ? 'Esborrany' : 'Publicat'}</span>
+        <p style="margin-top:18px;font-size:18px;font-weight:700">${esc(prot.name || id)}</p>
+        <h1 class="titol" style="margin-top:4px;font-size:42px">El <b>protocol</b> de l'estudi</h1>
+        <p class="muted" style="margin-top:12px;font-size:15px">Només lectura. Per canviar alguna cosa, clica «Editar protocol»: es guardarà com a versió nova.</p>
+      </div>
+      ${botoEditar}
+    </section>
+    <div class="graella-2" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <section class="card"><p class="eyebrow">L'estudi</p>
+        ${fila('Codi', prot.study_id || '—')}${fila('Promotor', prot.sponsor || '—')}${fila('Versió', prot.version || '—')}
+        ${fila('Dia 0 (D0)', a.activity ? `${a.activity} ${nomAct(a.activity)} de ${a.visit}` : 'Sense definir')}</section>
+      <section class="card"><p class="eyebrow">Atributs per a proves opcionals</p>
+        <div class="fila" style="gap:8px;margin-top:14px">${prot.participant_attributes.map((x) => `<span class="chip">${esc(x.label)}</span>`).join('') || '<p class="buit">Cap atribut.</p>'}</div></section>
+    </div>
+    <section class="card"><p class="eyebrow">Visites · ${prot.visits.length}</p>${linia(false)}</section>
+    <section class="card desplaca"><p class="eyebrow">Activitats · ${prot.activities.length}</p>
+      <table class="taula" style="margin-top:6px">
+        <thead><tr><th>Activitat</th><th>Durada</th><th>Resultat</th><th>Equips de persones</th><th>Sales i equips tecnològics</th></tr></thead>
+        <tbody>${prot.activities.map((x) => { const gs = x.resource_groups.map((g) => grups().find((q) => q.id === g) || { id: g, name: g }); return `<tr>
+          <td><b>${esc(x.id)}</b> · ${esc(x.name)}</td><td>${x.duration_min} min</td>
+          <td class="muted">${x.result_delay ? `${x.result_delay.days} ${x.result_delay.days === 1 ? 'dia' : 'dies'}` : '—'}</td>
+          <td>${gs.filter(esEquip).map((g) => `<span class="chip">${esc(g.name)}</span>`).join(' ') || '—'}</td>
+          <td>${gs.filter((g) => !esEquip(g)).map((g) => `<span class="chip">${esc(g.name)}</span>`).join(' ') || '—'}</td></tr>` }).join('')}</tbody>
+      </table></section>
+    <section class="card desplaca"><p class="eyebrow">Què es fa a cada visita</p>
+      <table style="width:100%;border-collapse:separate;border-spacing:4px;margin-top:8px">
+        <thead><tr><th class="muted" style="text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.1em">Activitat</th>${prot.visits.map((v) => `<th class="muted" style="font-size:11px;letter-spacing:.1em">${esc(v.id)}</th>`).join('')}</tr></thead>
+        <tbody>${prot.activities.map((x) => `<tr><td style="padding:6px 8px;font-size:13px;white-space:nowrap"><b>${esc(x.id)}</b> · ${esc(x.name)}</td>
+          ${prot.visits.map((v) => { const m = mode(v.id, x.id); return `<td style="padding:0"><div style="height:36px;min-width:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;${estil[m]}">${m === '-' ? '–' : m}</div></td>` }).join('')}</tr>`).join('')}</tbody>
+      </table>
+      <div class="fila" style="gap:16px;padding:12px 8px 0;font-size:12px;font-weight:600"><span><span class="chip fosc">X</span> obligatòria</span><span><span class="chip" style="background:var(--bruma)">O</span> opcional amb condició</span><span><span class="chip gris">–</span> no es fa</span></div></section>
+    <section class="card"><p class="eyebrow">Regles · ${prot.rules.length}</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        ${prot.rules.map((r) => `<div class="fila" style="gap:10px;flex-wrap:nowrap"><span class="chip ${r.type === 'window' ? 'fosc' : ''}" style="min-width:90px;justify-content:center">${NOM_REGLA[r.type] || r.type}</span><span style="font-size:14px">${esc(r.text || textRegla(r))}</span></div>`).join('') || '<p class="buit">Cap regla.</p>'}
+      </div></section>
+    <div class="card fila" style="justify-content:space-between;padding:16px 20px"><p class="muted" style="font-size:13px">Vista de només lectura.</p>${botoEditar}</div>`
+}

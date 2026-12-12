@@ -24,8 +24,9 @@ let rebutjant = false
 let avis = ''
 
 function dibuixa() {
-  if (!p) { pinta(`${tornar('propostes.html', 'Propostes')}<p class="${id ? 'error' : 'buit'}">${id ? `No trobo la proposta ${esc(id)}.` : 'No hi ha cap proposta pendent.'}</p>`); return }
-  pinta(tornar('propostes.html', 'Propostes') + (p.feasible ? viable() : inviable()))
+  const enrere = param('estudi') ? tornar('avisos.html?id=' + param('estudi'), 'Avisos de ' + nomEstudi(param('estudi'))) : tornar('avisos.html', 'Avisos')
+  if (!p) { pinta(`${enrere}<p class="${id ? 'error' : 'buit'}">${id ? `No trobo la proposta ${esc(id)}.` : 'No hi ha cap proposta pendent.'}</p>`); return }
+  pinta(enrere + (p.feasible ? viable() : inviable()))
 }
 
 function viable() {
@@ -93,7 +94,7 @@ async function validar() {
       const r = await api('POST', `/proposals/${id}/approve`, { profile: perfil })
       notes = r.notifications || []
       await carrega({ proposals_pending: '/proposals?status=pending' })
-      lateral('propostes')
+      lateral(param('estudi') ? 'estudis' : 'propostes')
     } catch (e) {
       avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut validar: ${esc(e.message)}</p></div>`
       dibuixa()
@@ -116,7 +117,7 @@ async function rebutjaDe(m) {
     try {
       await api('POST', `/proposals/${id}/reject`, { reason: m })
       await carrega({ proposals_pending: '/proposals?status=pending' })
-      lateral('propostes')
+      lateral(param('estudi') ? 'estudis' : 'propostes')
     } catch (e) {
       avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut rebutjar: ${esc(e.message)}</p></div>`
       dibuixa()
@@ -169,7 +170,7 @@ inicia(async () => {
   p = proposta(id)
   perfil = p && p.feasible ? (p.alternatives.find((a) => a.recommended) || p.alternatives[0]).profile : null
   estat = p ? p.status : null
-  lateral('propostes')
+  lateral(param('estudi') ? 'estudis' : 'propostes')
   dibuixa()
 })
 </script>

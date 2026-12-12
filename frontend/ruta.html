@@ -18,14 +18,18 @@
 const id = param('id') || 'P001'
 let d, afect      // a les dades d'exemple (doble clic) només hi ha P001
 let setmana = null
+let editant = false, avisEdicio = ''
+function vesSetmana(n) { setmana = sumaDies(setmana, n); dibuixa() }
+function vesAvui() { setmana = dillunsAvui(); dibuixa() }
+const clauEdicio = () => 'assaighub_part_' + id
+const clauD0 = () => 'assaighub_d0ok_' + id
 
 function dibuixa() {
   if (!d) { pinta(`${tornar('estudis.html', 'Estudis')}<p class="error">Encara no hi ha dades d'exemple de ${esc(id)}. Només hi ha la ruta de P001.</p>`); return }
   const p = d.participant
   const tau = p.attributes.accepta_tau && p.attributes.elegible_tau
   const incidencies = d.appointments.filter((c) => afect[c.id]?.tipus === 'incident')
-  const setmanes = [...new Set(d.appointments.map((c) => dilluns(c.date)))].sort()
-  if (!setmana) setmana = setmanes[0] || dilluns(d.windows[0].from)
+  if (!setmana) setmana = [...new Set(d.appointments.map((c) => dilluns(c.date)))].sort()[0] || dilluns(d.windows[0].from)
   const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(setmana, i))
   const visita = d.windows.find((w) => w.from <= sumaDies(setmana, 4) && w.to >= setmana)
 
@@ -41,10 +45,15 @@ function dibuixa() {
         <p class="eyebrow">${esc(p.study_id)} · ${ESTAT_PARTICIPANT[p.status] || p.status}</p>
         <h1 class="titol" style="margin-top:6px;font-size:36px">Ruta de <b>${p.id}</b></h1>
         <div class="fila" style="gap:8px;margin-top:10px">
-          <span class="chip blanc">D0 ${d.d0 ? curt(d.d0) : 'sense data'} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
+          <span class="chip blanc">D0 ${d.d0 ? curt(d.d0) + (d0Validat() ? ' · validat' : ' · proposat, pendent de validar') : 'pendent de calcular'} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
           <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
           <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
           ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
+        </div>
+        <div class="fila" style="gap:8px;margin-top:14px">
+          <button class="btn blanc" style="min-height:40px" onclick="editant=true;avisEdicio='';dibuixa()">✎ Editar dades</button>
+          ${d.d0 && !d0Validat() ? `<button class="btn fosc" style="min-height:40px" onclick="validaD0()">Validar el D0 proposat</button>` : ''}
+          ${!d.d0 ? `<a class="btn fosc" style="min-height:40px" href="planificar.html?id=${esc(p.study_id)}">Calcular el D0 a Planificar →</a>` : ''}
         </div>
       </div>
     </section>
@@ -53,26 +62,16 @@ function dibuixa() {
 
     <div class="graella-2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
       <section class="card">
-        <div class="fila" style="gap:10px">
-          <button class="btn rodo" aria-label="Setmana anterior" onclick="setmana=sumaDies(setmana,-7);dibuixa()">‹</button>
-          <div><p class="eyebrow">${visita ? visita.name : 'Entre visites'}</p><p style="margin-top:2px;font-size:18px;font-weight:800">${curt(setmana)} – ${curt(sumaDies(setmana, 4))}</p></div>
-          <button class="btn rodo" aria-label="Setmana següent" onclick="setmana=sumaDies(setmana,7);dibuixa()">›</button>
+        <div class="fila" style="justify-content:space-between">
+          ${controlSetmana(setmana, "vesSetmana(-7)", "vesSetmana(7)", "vesAvui()")}
+          <a class="btn fosc" style="min-height:40px" href="planificar.html?id=${esc(p.study_id)}">Modificar cites a Planificar →</a>
         </div>
-        <div class="fila" style="gap:6px;margin-top:14px">
-          ${setmanes.map((m) => `<button class="chip ${m === setmana ? 'fosc' : ''}" onclick="setmana='${m}';dibuixa()">${d.appointments.find((c) => dilluns(c.date) === m).visit_id} · ${curt(m)}</button>`).join('')}
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px">
-          ${dies.map((x) => {
-            const delDia = d.appointments.filter((c) => c.date === x).sort((a, b) => a.start.localeCompare(b.start))
-            return `<div style="display:flex;flex-direction:column;gap:8px;min-height:220px;border-radius:16px;padding:10px;background:#FAFBFE">
-              <p style="font-size:12px;font-weight:700;color:var(--text-suau)">${dia(x)}</p>
-              ${delDia.map(cita).join('') || '<p class="muted" style="font-size:12px;margin-top:6px">Sense cites</p>'}
-            </div>`
-          }).join('')}
-        </div>
+        <p class="muted" style="margin-top:8px;font-size:12px">${visita ? visita.name + ' · ' : ''}Per moure cites cal tenir en compte equips i altres participants: es fa a Planificar.</p>
+        ${quadricula(dies)}
       </section>
 
       <div style="display:flex;flex-direction:column;gap:16px">
+        ${editant ? formEdicio(p) : dadesPersonals(p)}
         <section class="card"><p class="eyebrow">Resultats pendents</p>
           ${d.pending_results.map((r) => `<div class="fila" style="margin-top:12px;gap:12px;flex-wrap:nowrap"><span class="punt" style="background:var(--anil)"></span>
             <div><p style="font-weight:700;font-size:14px">Informe ${r.activity_id} · ${esc(nomActivitat(r.activity_id))}</p><p class="muted" style="margin-top:2px;font-size:12px">Disponible el ${diaHora(r.available_at)}</p></div></div>`).join('') || '<p class="buit">Cap resultat pendent.</p>'}
@@ -88,15 +87,115 @@ function dibuixa() {
     </div>`)
 }
 
-// Una cita: vermell si una incidència l'afecta, taronja si s'ha demanat canviar-la
-function cita(c) {
+// Calendari setmanal amb franges horàries: cada cita surt a l'alçada de la seva hora
+const PX_MIN = 1.3      // píxels per minut (una hora = 78 px)
+const minuts = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
+function quadricula(dies) {
+  const tots = d.appointments
+  const h0 = Math.min(8, Math.floor(Math.min(...tots.map((c) => minuts(c.start))) / 60))
+  const h1 = Math.max(15, Math.ceil(Math.max(...tots.map((c) => minuts(c.end))) / 60))
+  const alt = (h1 - h0) * 60 * PX_MIN
+  const hores = Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i)
+  return `<div style="display:grid;grid-template-columns:42px repeat(5,minmax(0,1fr));gap:8px;margin-top:18px">
+    <div></div>
+    ${dies.map((x) => `<p style="font-size:12px;font-weight:700;color:var(--text-suau);text-align:center">${dia(x)}</p>`).join('')}
+    <div style="position:relative;height:${alt}px">${hores.map((h) => `<span class="muted" style="position:absolute;right:0;top:${(h - h0) * 60 * PX_MIN - 7}px;font-size:11px;font-weight:600">${String(h).padStart(2, '0')}:00</span>`).join('')}</div>
+    ${dies.map((x) => `<div style="position:relative;height:${alt}px;border-radius:14px;background:#FAFBFE;overflow:hidden">
+        ${hores.map((h) => `<div style="position:absolute;left:0;right:0;top:${(h - h0) * 60 * PX_MIN}px;border-top:1px solid var(--linia)"></div>`).join('')}
+        ${d.appointments.filter((c) => c.date === x).map((c) => cita(c, h0)).join('')}
+      </div>`).join('')}
+  </div>`
+}
+
+// Una cita: vermell si una incidència l'afecta, taronja si s'ha demanat canviar-la.
+// Sense sala ni edifici perquè càpiga (surten en passar-hi el ratolí per sobre).
+function cita(c, h0) {
   const af = afect[c.id]
   const cls = af ? (af.tipus === 'incident' ? 'afectada' : 'pendent') : c.provisional ? 'provisional' : c.status === 'confirmed' ? 'confirmada' : ''
   const etiqueta = af ? (af.tipus === 'incident' ? 'Afectada · ' + af.ref : 'Canvi demanat') : c.provisional ? 'Provisional' : ESTAT_CITA[c.status]
   const estilEtiqueta = cls === 'confirmada' ? 'background:rgba(255,255,255,.18);color:#fff;' : ''
-  return `<div class="cita ${cls}"><p class="hora">${c.start}–${c.end}</p><p class="nom">${esc(c.activity_name)}</p>
-    <p class="lloc">${esc(c.location.room)} · edifici ${c.location.building}</p>
-    <span class="chip ${af?.tipus === 'incident' ? 'vermell' : ''}" style="margin-top:8px;font-size:11px;${estilEtiqueta}">${etiqueta}</span></div>`
+  const top = (minuts(c.start) - h0 * 60) * PX_MIN
+  const alt = Math.max((minuts(c.end) - minuts(c.start)) * PX_MIN, 20) - 2
+  const llarga = alt >= 62
+  return `<div class="cita ${cls}" title="${esc(c.activity_name)} · ${c.start}–${c.end} · ${esc(c.location.room)}, edifici ${c.location.building} · ${etiqueta}"
+    style="position:absolute;left:3px;right:3px;top:${top}px;height:${alt}px;padding:${llarga ? '7px 9px' : '3px 8px'};overflow:hidden;border-radius:10px">
+    ${llarga
+      ? `<p class="hora">${c.start}–${c.end}</p><p class="nom" style="margin-top:2px;font-size:12px">${esc(c.activity_name)}</p>
+         <span class="chip ${af?.tipus === 'incident' ? 'vermell' : ''}" style="margin-top:5px;font-size:10px;padding:2px 8px;${estilEtiqueta}">${etiqueta}</span>`
+      : `<p style="font-size:11px;font-weight:700;line-height:${alt - 6}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="hora" style="${cls === 'confirmada' ? 'color:var(--brisa)' : ''}">${c.start}</span> ${esc(c.activity_name)}</p>`}
+  </div>`
+}
+
+const d0Validat = () => { try { return localStorage.getItem(clauD0()) === d.d0 } catch (e) { return false } }
+function validaD0() { try { localStorage.setItem(clauD0(), d.d0) } catch (e) {} dibuixa() }
+
+// Edició: el codi, l'estat i el D0 real no es poden canviar a mà (el D0 el calcula el motor i el valida coordinació)
+function formEdicio(p) {
+  const defs = D.protocol?.participant_attributes || []
+  const camp = 'min-height:40px;border-radius:12px;border:1px solid var(--bruma);padding:0 10px;font:inherit;font-size:14px;color:var(--text);background:#fff;width:100%;box-sizing:border-box'
+  const etiq = (t, c) => `<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--text-suau)">${t}${c}</label>`
+  const nomsDies = ['', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres']
+  const disp = (w) => (p.availability || []).find((a) => a.weekday === w)
+  return `<section class="card"><p class="eyebrow">Editar dades · ${esc(p.id)}</p>
+    <form id="formEdicio" onsubmit="event.preventDefault();desaEdicio()" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      ${etiq('D0 preferit', `<input name="d0p" type="date" required value="${p.d0_preferred || ''}" style="${camp}">`)}
+      ${etiq('D0 no abans de', `<input name="d0min" type="date" required value="${p.d0_min || ''}" style="${camp}">`)}
+      ${etiq('D0 no després de', `<input name="d0max" type="date" required value="${p.d0_max || ''}" style="${camp}">`)}
+      ${etiq("Màx. minuts d'activitat al dia", `<input name="max" type="number" min="30" step="10" value="${p.max_active_min_day || 240}" style="${camp}">`)}
+      ${etiq('Preferència', `<input name="pref" value="${esc(p.preference || '')}" style="${camp}">`)}
+      <label class="fila" style="gap:8px;font-size:13px"><input type="checkbox" name="acomp" ${p.needs_companion_nps ? 'checked' : ''}> Acompanyant a neuropsicologia</label>
+      ${defs.map((a) => `<label class="fila" style="gap:8px;font-size:13px"><input type="checkbox" name="at_${esc(a.key)}" ${p.attributes?.[a.key] ? 'checked' : ''}> ${esc(a.label)}</label>`).join('')}
+      <p class="eyebrow" style="margin-top:4px">Disponibilitat</p>
+      ${[1, 2, 3, 4, 5].map((w) => `<div class="fila" style="gap:8px;flex-wrap:nowrap;font-size:13px"><label class="fila" style="gap:6px;width:92px;flex-shrink:0;flex-wrap:nowrap;font-size:12px"><input type="checkbox" name="dia${w}" ${disp(w) ? 'checked' : ''}> ${nomsDies[w]}</label>
+        <input name="ini${w}" type="time" value="${disp(w)?.start || '08:00'}" style="${camp};flex:1;min-width:0;padding:0 6px"> <input name="fi${w}" type="time" value="${disp(w)?.end || '15:00'}" style="${camp};flex:1;min-width:0;padding:0 6px"></div>`).join('')}
+      <p class="muted" style="font-size:12px;line-height:1.5">No es poden canviar el codi, l'estat ni el D0 real: el motor proposa el D0 dins del rang i coordinació el valida. Si canvies el rang, el D0 s'haurà de tornar a calcular.</p>
+      ${avisEdicio ? `<p class="avis taronja">${esc(avisEdicio)}</p>` : ''}
+      <div class="fila"><button class="btn fosc" type="submit">Desar</button><button class="btn" type="button" onclick="editant=false;dibuixa()">Cancel·lar</button></div>
+    </form></section>`
+}
+async function desaEdicio() {
+  const p = d.participant, f = new FormData(document.getElementById('formEdicio'))
+  const atributs = {}
+  ;(D.protocol?.participant_attributes || []).forEach((a) => { atributs[a.key] = f.has('at_' + a.key) })
+  const canvis = {
+    d0_preferred: f.get('d0p'), d0_min: f.get('d0min'), d0_max: f.get('d0max'), max_active_min_day: +f.get('max') || 240,
+    needs_companion_nps: f.has('acomp'), attributes: atributs, preference: f.get('pref') || null,
+    availability: [1, 2, 3, 4, 5].filter((w) => f.has('dia' + w)).map((w) => ({ weekday: w, start: f.get('ini' + w), end: f.get('fi' + w) })),
+  }
+  if (canvis.d0_min > canvis.d0_max || canvis.d0_preferred < canvis.d0_min || canvis.d0_preferred > canvis.d0_max) { avisEdicio = "El D0 preferit ha d'estar dins del rang."; dibuixa(); return }
+  if (!canvis.availability.length || canvis.availability.some((a) => a.start >= a.end)) { avisEdicio = 'Revisa la disponibilitat: cal algun dia i una hora de fi posterior a la d\'inici.'; dibuixa(); return }
+  let desat = 'a aquest navegador'
+  if (EN_LINIA) { try { await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { desat = 'a aquest navegador (el servidor encara no accepta editar participants)' } }
+  if (desat) { try { localStorage.setItem(clauEdicio(), JSON.stringify(canvis)) } catch (e) {} }
+  Object.assign(p, canvis)
+  editant = false; avisEdicio = desat ? 'Canvis desats ' + desat + '.' : ''
+  dibuixa()
+}
+
+// Fitxa del participant (només la veu coordinació): dades personals i condicions per planificar
+function dadesPersonals(p) {
+  const defs = D.protocol?.participant_attributes || []
+  const fila = (l, v) => `<div class="fila" style="justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--linia);font-size:13px;flex-wrap:nowrap"><span class="muted">${l}</span><b style="text-align:right">${v}</b></div>`
+  const nomsDies = ['', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']
+  const grups = {}
+  ;(p.availability || []).forEach((a) => { (grups[`${a.start}–${a.end}`] ||= []).push(a.weekday) })
+  const disponibilitat = Object.entries(grups).map(([h, ds]) => `${ds.map((x) => nomsDies[x]).join(', ')} ${h}`).join(' · ')
+  const camps = [
+    p.name && fila('Nom', esc(p.name)), p.birth_date && fila('Data de naixement', esc(p.birth_date)),
+    p.phone && fila('Telèfon', esc(p.phone)), p.email && fila('Correu', esc(p.email)),
+  ].filter(Boolean).join('')
+  return `<section class="card"><p class="eyebrow">Dades del participant</p>
+    ${avisEdicio ? `<p class="avis taronja" style="margin-top:10px">${esc(avisEdicio)}</p>` : ''}
+    <div style="margin-top:10px">
+      ${camps}
+      ${fila('Codi', esc(p.id))}${fila('Estat', ESTAT_PARTICIPANT[p.status] || p.status)}
+      ${fila('D0 real', d.d0 ? curt(d.d0) + (d0Validat() ? ' (validat)' : ' (pendent de validar)') : 'pendent de calcular')}${fila('D0 preferit', p.d0_preferred ? curt(p.d0_preferred) : '—')}${fila('Rang del D0', p.d0_min ? `${curt(p.d0_min)} – ${curt(p.d0_max)}` : '—')}
+      ${fila('Màx. activitat al dia', `${p.max_active_min_day || '—'} min`)}
+      ${fila('Acompanyant a neuropsicologia', p.needs_companion_nps ? 'Sí' : 'No')}
+      ${defs.map((a) => fila(esc(a.label), p.attributes?.[a.key] ? 'Sí' : 'No')).join('')}
+      ${p.preference ? fila('Preferència', esc(p.preference)) : ''}
+      ${disponibilitat ? fila('Disponibilitat', esc(disponibilitat)) : ''}
+    </div></section>`
 }
 
 // Les visites sobre una línia de temps, amb el D0 marcat
@@ -125,6 +224,7 @@ inicia(async () => {
   if (EN_LINIA) await carrega({ ['participant_' + id]: '/participants/' + id })
   await carregaPropostes()
   d = D['participant_' + id]
+  try { const o = JSON.parse(localStorage.getItem(clauEdicio()) || 'null'); if (o && d) Object.assign(d.participant, o) } catch (e) {}
   afect = citesAfectades()
   lateral('estudis')
   dibuixa()

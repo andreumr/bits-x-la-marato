@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Demo</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+// Eines només per a la demo: no formen part del producte
+const ESCENARIS = [
+  ['E01', 'Avaria de la RM', 'PR-012'], ['E02', 'P001 cancel·la el consentiment', null], ['E03', 'PET fora de servei un dia', null],
+  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P003 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
+]
+let missatge = ''
+
+async function simular(id, prop) {
+  if (EN_LINIA) {
+    // El motor replanifica amb la incidència i obrim la proposta que en surt
+    pensant(`Simulant ${id} i buscant alternatives…`)
+    try {
+      const r = await api('POST', '/incidents', { scenario: id })
+      window.location.href = 'proposta.html?id=' + r.proposal.id
+    } catch (e) {
+      missatge = `${id}: ${e.message}`
+      dibuixa()
+    }
+    return
+  }
+  // Amb doble clic només hi ha proposta d'exemple per a E01 i E06
+  if (prop) { window.location.href = 'proposta.html?id=' + prop; return }
+  missatge = `${id}: encara no hi ha proposta d'exemple per a aquest escenari. Sortirà quan el motor estigui connectat.`
+  dibuixa()
+}
+
+
+
+function dibuixa() {
+  pinta(`
+    ${capcalera('Només per a la demo', 'Simular una <b>incidència</b>', "Llança un escenari perquè el motor replanifiqui i obre la proposta que en surt. Serveix per ensenyar com reacciona el sistema.")}
+    <section class="card">
+      <div class="fila" style="gap:8px">
+        ${ESCENARIS.map(([id, t, prop]) => `<button class="btn ${id === 'E06' ? 'vermell' : ''}" style="min-height:40px" onclick="simular('${id}', ${prop ? `'${prop}'` : 'null'})">${id} · ${t}</button>`).join('')}
+      </div>
+      ${missatge ? `<p class="avis taronja" style="margin-top:12px">${esc(missatge)}</p>` : ''}
+      <p class="muted" style="margin-top:14px;font-size:12px">${EN_LINIA ? 'Connectat a l\'API: el motor calcula de veritat (pot trigar fins a un minut).' : 'Obert amb doble clic: només hi ha proposta d\'exemple per a E01 i E06.'}</p>
+    </section>`)
+}
+
+inicia(async () => {
+  await carregaComuna()
+  lateral('demo')
+  dibuixa()
+})
+</script>
+</body>
+</html>

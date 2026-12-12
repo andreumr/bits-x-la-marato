@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Planificar</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+/* Planificar un estudi.
+   El motor proposa una planificació conjunta; la coordinació la pot moure tota a mà, arrossegant les cites
+   pel calendari setmanal. Els avisos (recursos ocupats, fora de finestra…) no bloquegen: només t'avisen. */
+let id, items, ap = [], orig = {}
+let setm = null, filtre = null, pestanya = 'participants', recursos = [], cal = {}
+let missatge = '', confirmat = false
+
+const COLORS = ['#4A5BC4', '#2E8B7A', '#C0613F', '#8A5FBF', '#A8801A', '#2C7FB8', '#B44F7C', '#5E7A2E', '#6C6F8F', '#D0713A']
+const PX = 1.2            // píxels per minut (1 hora = 72 px)
+const PAS = 10            // les cites s'enganxen cada 10 minuts
+const BUFFER = 10         // minuts de preparació d'un recurs després de cada activitat
+const minuts = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+const color = (pid) => COLORS[Math.max(0, items.findIndex((p) => p.id === pid)) % COLORS.length]
+const nomRecurs = (r) => recursos.find((x) => x.id === r)?.name || r
+const clauPla = () => 'assaighub_pla_' + id
+const canviada = (c) => orig[c.id] && (orig[c.id].date !== c.date || orig[c.id].start !== c.start)
+const rangHores = () => ({ h0: Math.min(8, ...ap.map((c) => Math.floor(minuts(c.start) / 60))), h1: Math.max(15, ...ap.map((c) => Math.ceil(minuts(c.end) / 60))) })
+
+/* ---------- Motor ---------- */
+async function planificar(ids) {
+  if (!EN_LINIA) { window.location.href = enllacProposta('PR-012', id); return }
+  pensant(ids.length ? `Planificant ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
+  try {
+    const p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
+    window.location.href = enllacProposta(p.id, id)
+  } catch (e) {
+    dibuixa()
+    pinta(`<p class="error">El motor no ha pogut planificar: ${esc(e.message)}</p>` + document.getElementById('contingut').innerHTML)
+  }
+}
+
+/* ---------- Avisos: tot el que no quadra (només avisen, no impedeixen moure) ---------- */
+function avisos() {
+  const out = [], perCita = new Map()
+  const afegeix = (ids, text, setmana) => { out.push({ ids, text, setmana }); ids.forEach((i) => perCita.set(i, [...(perCita.get(i) || []), text])) }
+  const solapa = (a, b, marge = 0) => minuts(a.start) < minuts(b.end) + marge && minuts(b.start) < minuts(a.end) + marge
+  const dies = {}
+  ap.forEach((c) => (dies[c.date] ||= []).push(c))
+  Object.entries(dies).forEach(([dat, llista]) => {
+    for (let i = 0; i < llista.length; i++) for (let j = i + 1; j < llista.length; j++) {
+      const a = llista[i], b = llista[j]
+      if (a.participant_id === b.participant_id && solapa(a, b)) afegeix([a.id, b.id], `${a.participant_id} té ${a.activity_name} i ${b.activity_name} alhora (${dia(dat)}).`, dilluns(dat))
+      const comuns = a.resource_ids.filter((r) => b.resource_ids.includes(r))
+      if (comuns.length && solapa(a, b, BUFFER)) afegeix([a.id, b.id], `${nomRecurs(comuns[0])} no queda lliure entre ${a.participant_id} i ${b.participant_id} (${dia(dat)}, ${a.start} i ${b.start}).`, dilluns(dat))
+    }
+  })
+  ap.forEach((c) => {
+    c.resource_ids.forEach((r) => {
+      const res = recursos.find((x) => x.id === r); if (!res) return
+      const wd = ((_d(c.date).getUTCDay() + 6) % 7) + 1
+      if (!res.usual_weekdays.includes(wd) || minuts(c.start) < minuts(res.usual_start) || minuts(c.end) > minuts(res.usual_end))
+        afegeix([c.id], `${nomRecurs(r)} no treballa ${dia(c.date)} a les ${c.start}–${c.end}.`, dilluns(c.date))
+      const ocupat = (cal[dilluns(c.date)]?.resources.find((x) => x.id === r)?.slots || []).some((s) => s.status === 'BUSY' && s.date === c.date && s.start < c.end && c.start < s.end)
+      if (ocupat) afegeix([c.id], `${nomRecurs(r)} està bloquejat ${dia(c.date)} a les ${c.start}.`, dilluns(c.date))
+    })
+    const p = items.find((x) => x.id === c.participant_id)
+    const w = D.protocol?.visits?.find((v) => v.id === c.visit_id)?.window
+    if (p?.d0 && w) {
+      const lo = sumaDies(p.d0, w[0]), hi = sumaDies(p.d0, w[1])
+      if (c.date < lo || c.date > hi) afegeix([c.id], `${p.id}: ${c.visit_id} fora de finestra (${curt(lo)}–${curt(hi)}); ara és el ${curt(c.date)}.`, dilluns(c.date))
+    }
+  })
+  // Només avisem del que toca la teva mà: les cites que has mogut (el motor ja entrega plans vàlids)
+  const dels = out.filter((a) => a.ids.some((i) => canviada(ap.find((c) => c.id === i))))
+  const perCitaNou = new Map(); dels.forEach((a) => a.ids.forEach((i) => perCitaNou.set(i, [...(perCitaNou.get(i) || []), a.text])))
+  return { llista: dels, perCita: perCitaNou }
+}
+
+/* ---------- Pintar ---------- */
+function dibuixa() {
+  const sense = items.filter((p) => !ap.some((c) => c.participant_id === p.id))
+  const { llista, perCita } = avisos()
+  const canvis = ap.filter(canviada)
+    const propostes = D.proposals_pending.items.filter((p) => p.reason.type === 'initial_plan')
+  const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(setm, i))
+  const visibles = ap.filter((c) => dies.includes(c.date) && (!filtre || c.participant_id === filtre || c.resource_ids.includes(filtre)))
+
+  pinta(`
+    ${pestanyesEstudi(id, 'planificar')}
+    ${capcalera(esc(nomEstudi(id)), 'Planificar <b>les cites</b>', 'El motor proposa; tu ho valides i ho pots moure tot a mà.')}
+
+    <section class="hero fila" style="justify-content:space-between;align-items:center;gap:20px;padding:24px 30px">
+      <div style="max-width:620px">
+        <p class="eyebrow">Proposta del motor</p>
+        <p style="margin-top:8px;font-size:24px;font-weight:300">${!items.length ? 'Encara no hi ha participants' : sense.length === items.length ? 'Cap participant té <b style="font-weight:800">cites assignades</b>' : sense.length ? `<b style="font-weight:800">${sense.length}</b> de ${items.length} participants encara no tenen cites` : 'Tots els participants tenen cites'}</p>
+        <p class="muted" style="margin-top:6px;font-size:13px;line-height:1.5">El motor planifica tots els participants junts perquè ningú carregui amb la pitjor agenda, i et dóna tres alternatives. Res no es guarda fins que valides.</p>
+      </div>
+      <div class="fila">
+        ${sense.length && sense.length < items.length ? `<button class="btn" onclick="planificar([${sense.map((p) => `'${p.id}'`)}])">Proposar per als ${sense.length} sense cites</button>` : ''}
+        <button class="btn fosc" onclick="planificar([])" ${items.length ? '' : 'disabled'}>Proposar per a tots</button>
+      </div>
+    </section>
+
+    <section class="card" style="padding:20px 22px">
+      <div class="fila" style="justify-content:space-between;gap:14px">
+        ${controlSetmana(setm, 'vesSetmana(-7)', 'vesSetmana(7)', 'vesAvui()')}
+        <div class="fila">
+          ${canvis.length ? `<span class="chip taronja">${canvis.length} ${canvis.length === 1 ? 'cita moguda' : 'cites mogudes'}</span><button class="btn" style="min-height:40px" onclick="desfes()">Desfer</button>` : ''}
+          <button class="btn fosc" style="min-height:40px" onclick="guardaPla()" ${canvis.length ? '' : 'disabled'}>${confirmat ? 'Guardar igualment' : 'Guardar canvis'}</button>
+        </div>
+      </div>
+      ${missatge ? `<p class="avis blau" style="margin-top:12px">${missatge}</p>` : ''}
+
+      <div style="display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;margin-top:18px;align-items:start">
+        ${barra(sense, visibles)}
+        ${calendari(dies, visibles, perCita)}
+      </div>
+      <p class="muted" style="margin-top:12px;font-size:12px">Arrossega una cita per canviar-ne el dia o l'hora (de ${PAS} en ${PAS} minuts). Els avisos no impedeixen moure: tens l'última paraula.</p>
+    </section>
+
+    <section class="card">
+      <p class="eyebrow">Avisos dels teus canvis · ${llista.length}</p>
+      <div style="margin-top:6px">
+        ${llista.map((a) => `<div class="llista-fila"><span class="punt vermell"></span><p style="flex:1;font-size:14px">${esc(a.text)}</p>
+          <button class="btn" style="min-height:36px" onclick="vesSetmana(0,'${a.setmana}')">Veure-ho</button></div>`).join('') || '<p class="buit">Tot quadra: cap recurs ocupat dues vegades, cap cita fora de finestra.</p>'}
+      </div>
+    </section>
+
+    ${propostes.length ? `<section class="card"><p class="eyebrow">Propostes de planificació pendents · ${propostes.length}</p><div style="margin-top:6px">
+      ${propostes.map((p) => `<div class="llista-fila"><span class="punt ${p.feasible ? '' : 'vermell'}"></span>
+        <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(p.reason.text)}</p><p class="muted" style="margin-top:2px;font-size:13px">${diaHora(p.created_at)}</p></div>
+        <a class="btn fosc" href="${enllacProposta(p.id, id)}">${p.feasible ? 'Revisar' : 'Veure causa'}</a></div>`).join('')}</div></section>` : ''}`)
+}
+
+// Columna esquerra: participants o recursos, per filtrar el calendari
+function barra(sense, visibles) {
+  const pest = (k, t) => `<button class="chip ${pestanya === k ? 'fosc' : ''}" style="flex:1;justify-content:center;min-height:34px" onclick="pestanya='${k}';filtre=null;dibuixa()">${t}</button>`
+  let llista
+  if (pestanya === 'participants') {
+    llista = items.map((p) => {
+      const n = ap.filter((c) => c.participant_id === p.id && c.date >= setm && c.date <= sumaDies(setm, 4)).length
+      const buit = !ap.some((c) => c.participant_id === p.id)
+      return fila(p.id, color(p.id), p.id, buit ? '<span class="chip taronja" style="font-size:10px;padding:2px 8px">sense cites</span>' : `<span class="muted" style="font-size:12px">${n} aquesta setmana</span>`)
+    }).join('')
+  } else {
+    llista = recursos.map((r) => {
+      const { lliure, total } = lliureSetmana(r, setm, ap, cal[setm])
+      return fila(r.id, '#8E9BE8', r.name, total ? `<span style="font-size:12px;color:${lliure < 60 ? 'var(--vermell)' : 'var(--text-suau)'}">${fmtHores(lliure)} lliures</span>` : '<span class="muted" style="font-size:12px">sense horari</span>')
+    }).join('')
+  }
+  return `<div>
+    <div class="fila" style="gap:6px;flex-wrap:nowrap">${pest('participants', 'Participants')}${pest('recursos', 'Recursos')}</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:560px;overflow:auto">${llista}</div>
+    ${filtre ? `<button class="btn" style="margin-top:10px;min-height:36px;width:100%" onclick="filtre=null;dibuixa()">Veure tots</button>` : ''}
+  </div>`
+}
+function fila(clau, col, nom, extra) {
+  const on = filtre === clau
+  return `<button onclick="filtre=${on ? 'null' : `'${clau}'`};dibuixa()" aria-pressed="${on}" style="display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-radius:14px;padding:9px 11px;cursor:pointer;font:inherit;color:var(--text);background:${on ? 'var(--bruma)' : 'transparent'}">
+    <i style="width:10px;height:10px;border-radius:50%;background:${col};margin-top:5px;flex:none"></i>
+    <span style="flex:1;min-width:0"><b style="font-size:13px">${esc(nom)}</b><br>${extra}</span></button>`
+}
+
+// Calendari de la setmana: dies en columnes, hores en vertical. Si hi ha cites alhora, es posen una al costat de l'altra.
+function calendari(dies, visibles, perCita) {
+  const { h0, h1 } = rangHores()
+  const alt = (h1 - h0) * 60 * PX
+  const hores = Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i)
+  const res = pestanya === 'recursos' ? recursos.find((r) => r.id === filtre) : null
+  return `<div style="display:grid;grid-template-columns:40px repeat(5,minmax(0,1fr));gap:6px">
+    <div></div>${dies.map((x) => `<p style="font-size:12px;font-weight:700;color:var(--text-suau);text-align:center">${dia(x)}</p>`).join('')}
+    <div style="position:relative;height:${alt}px">${hores.map((h) => `<span class="muted" style="position:absolute;right:0;top:${(h - h0) * 60 * PX - 7}px;font-size:11px;font-weight:600">${String(h).padStart(2, '0')}:00</span>`).join('')}</div>
+    ${dies.map((x) => `<div data-dia="${x}" style="position:relative;height:${alt}px;border-radius:14px;background:#FAFBFE;overflow:hidden">
+        ${hores.map((h) => `<div style="position:absolute;left:0;right:0;top:${(h - h0) * 60 * PX}px;border-top:1px solid var(--linia)"></div>`).join('')}
+        ${res ? disponibilitat(res, x, h0, h1) : ''}
+        ${blocs(visibles.filter((c) => c.date === x), h0, perCita)}
+      </div>`).join('')}
+  </div>${!ap.length ? '<p class="buit" style="margin-top:14px">Encara no hi ha cap cita. Demana una proposta al motor i després la podràs ajustar aquí.</p>' : ''}`
+}
+// Quan mires un recurs: ratllat on no treballa o està bloquejat
+function disponibilitat(res, dat, h0, h1) {
+  const wd = ((_d(dat).getUTCDay() + 6) % 7) + 1
+  const banda = (a, b) => `<div title="No disponible" style="position:absolute;left:0;right:0;top:${(a - h0 * 60) * PX}px;height:${(b - a) * PX}px;background:repeating-linear-gradient(45deg,#E9ECF7,#E9ECF7 6px,#F4F6FC 6px,#F4F6FC 12px)"></div>`
+  if (!res.usual_weekdays.includes(wd)) return banda(h0 * 60, h1 * 60)
+  const ocupats = (cal[dilluns(dat)]?.resources.find((x) => x.id === res.id)?.slots || []).filter((s) => s.status === 'BUSY' && s.date === dat).map((s) => banda(Math.max(minuts(s.start), h0 * 60), Math.min(minuts(s.end), h1 * 60))).join('')
+  return banda(h0 * 60, minuts(res.usual_start)) + banda(minuts(res.usual_end), h1 * 60) + ocupats
+}
+function blocs(llista, h0, perCita) {
+  const ord = [...llista].sort((a, b) => minuts(a.start) - minuts(b.start) || minuts(b.end) - minuts(a.end))
+  const col = new Map(); let grup = [], fi = -1
+  const tanca = () => { const n = Math.max(1, ...grup.map((c) => col.get(c.id) + 1)); grup.forEach((c) => col.set(c.id, [col.get(c.id), n])); grup = [] }
+  ord.forEach((c) => {
+    if (minuts(c.start) >= fi) { tanca(); fi = -1 }
+    const ocupades = new Set(grup.filter((g) => minuts(g.end) > minuts(c.start)).map((g) => col.get(g.id)))
+    let k = 0; while (ocupades.has(k)) k++
+    col.set(c.id, k); grup.push(c); fi = Math.max(fi, minuts(c.end))
+  })
+  tanca()
+  return ord.map((c) => {
+    const [k, n] = col.get(c.id)
+    const top = (minuts(c.start) - h0 * 60) * PX, alt = Math.max((minuts(c.end) - minuts(c.start)) * PX, 18) - 2
+    const av = perCita.get(c.id), mogut = canviada(c), feta = c.status === 'done'
+    const fosc = !feta
+    return `<div data-cita="${c.id}" onpointerdown="agafa(event,'${c.id}')" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}\n${c.resource_ids.map(nomRecurs).join(', ')}${av ? '\n⚠ ' + av.join('\n⚠ ') : ''}"
+      style="position:absolute;top:${top}px;height:${alt}px;left:calc(${(k / n) * 100}% + 2px);width:calc(${100 / n}% - 4px);border-radius:9px;padding:3px 7px;overflow:hidden;box-sizing:border-box;user-select:none;touch-action:none;cursor:${feta ? 'default' : 'grab'};
+      background:${feta ? '#C9CDDD' : color(c.participant_id)};color:#fff;font-size:11px;line-height:1.25;
+      ${av ? 'box-shadow:0 0 0 2.5px var(--vermell);' : mogut ? 'box-shadow:0 0 0 2px var(--taronja);' : ''}">
+      <b>${c.start}</b> ${esc(c.participant_id)}${alt > 34 ? `<br>${esc(c.activity_name)}` : ''}</div>`
+  }).join('')
+}
+
+/* ---------- Arrossegar ---------- */
+function agafa(ev, cid) {
+  const c = ap.find((x) => x.id === cid)
+  if (ev.button !== 0 || !c || c.status === 'done') return
+  ev.preventDefault()
+  const el = ev.currentTarget
+  const cols = [...document.querySelectorAll('[data-dia]')]
+  const { h0, h1 } = rangHores()
+  const dur = minuts(c.end) - minuts(c.start)
+  const x0 = ev.clientX, y0 = ev.clientY
+  const colOrig = cols.find((k) => k.dataset.dia === c.date)
+  let mogut = false, destí = { date: c.date, start: minuts(c.start) }
+  const etiqueta = document.createElement('div')
+  etiqueta.style.cssText = 'position:fixed;z-index:99;pointer-events:none;background:var(--marino);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px'
+  const mou = (e) => {
+    if (!mogut && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return
+    if (!mogut) { mogut = true; el.style.zIndex = 50; el.style.opacity = '.85'; el.style.cursor = 'grabbing'; document.body.appendChild(etiqueta) }
+    const k = cols.find((q) => { const r = q.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right }) || cols.reduce((m, q) => (Math.abs(q.getBoundingClientRect().left - e.clientX) < Math.abs(m.getBoundingClientRect().left - e.clientX) ? q : m))
+    let s = minuts(c.start) + Math.round((e.clientY - y0) / PX / PAS) * PAS
+    s = Math.max(h0 * 60, Math.min(h1 * 60 - dur, s))
+    destí = { date: k.dataset.dia, start: s }
+    el.style.transform = `translate(${k.getBoundingClientRect().left - colOrig.getBoundingClientRect().left}px, ${(s - minuts(c.start)) * PX}px)`
+    etiqueta.textContent = `${dia(destí.date)} · ${hhmm(s)}–${hhmm(s + dur)}`
+    etiqueta.style.left = e.clientX + 14 + 'px'; etiqueta.style.top = e.clientY + 14 + 'px'
+  }
+  const deixa = () => {
+    window.removeEventListener('pointermove', mou); window.removeEventListener('pointerup', deixa); window.removeEventListener('pointercancel', deixa)
+    etiqueta.remove()
+    if (!mogut) return
+    c.date = destí.date; c.start = hhmm(destí.start); c.end = hhmm(destí.start + dur)
+    confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
+  }
+  window.addEventListener('pointermove', mou); window.addEventListener('pointerup', deixa); window.addEventListener('pointercancel', deixa)
+}
+
+/* ---------- Guardar ---------- */
+function desaEsborrany() {
+  const m = {}; ap.filter(canviada).forEach((c) => { m[c.id] = { date: c.date, start: c.start, end: c.end } })
+  try { Object.keys(m).length ? localStorage.setItem(clauPla(), JSON.stringify(m)) : localStorage.removeItem(clauPla()) } catch (e) { /* res */ }
+}
+function desfes() {
+  ap.forEach((c) => { if (orig[c.id]) Object.assign(c, orig[c.id]) })
+  confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
+}
+async function guardaPla() {
+  const canvis = ap.filter(canviada)
+  if (avisos().llista.length && !confirmat) { confirmat = true; missatge = 'Hi ha avisos a la planificació. Si ho tens clar, torna a clicar «Guardar igualment».'; dibuixa(); return }
+  confirmat = false
+  if (!EN_LINIA) { missatge = 'Obert amb doble clic: els canvis es queden com a esborrany en aquest navegador.'; dibuixa(); return }
+  try {
+    for (const c of canvis) await api('PUT', `/appointments/${c.id}`, { date: c.date, start: c.start, end: c.end })
+    canvis.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
+    desaEsborrany(); missatge = `${canvis.length} cites guardades.`
+  } catch (e) {
+    missatge = `El servidor encara no permet moure cites a mà (falta la crida PUT /appointments/{id}). Els canvis queden com a esborrany en aquest navegador. (${esc(e.message)})`
+  }
+  dibuixa()
+}
+
+/* ---------- Setmana ---------- */
+async function carregaCal(m) {
+  if (cal[m]) return
+  if (!EN_LINIA) { cal[m] = D.resources_calendar?.from === m ? D.resources_calendar : { resources: [] }; return }
+  try { cal[m] = await api('GET', `/resources/calendar?from=${m}&to=${sumaDies(m, 4)}`) } catch (e) { cal[m] = { resources: [] } }
+}
+async function vesSetmana(n, m) { setm = m || sumaDies(setm, n); await carregaCal(setm); dibuixa() }
+function vesAvui() { vesSetmana(0, dillunsAvui()) }
+
+inicia(async () => {
+  await carregaComuna()
+  id = param('id') || D.studies.items[0].id
+  items = participantsDe(id)
+  await carrega({ resources: '/resources', appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
+  recursos = D.resources?.items || []
+  const ids = new Set(items.map((p) => p.id))
+  const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
+  const vist = new Set()
+  ap = brut.filter((c) => ids.has(c.participant_id) && c.status !== 'cancelled' && !vist.has(c.id) && vist.add(c.id)).map((c) => ({ ...c }))
+  ap.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
+  try { const m = JSON.parse(localStorage.getItem(clauPla())) || {}; ap.forEach((c) => { if (m[c.id]) Object.assign(c, m[c.id]) }) } catch (e) { /* res */ }
+  const primera = ap.map((c) => c.date).sort()[0]
+  setm = dilluns(primera || D.meta.today)
+  await carregaCal(setm)
+  lateral('estudis')
+  dibuixa()
+})
+</script>
+</body>
+</html>
