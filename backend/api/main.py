@@ -4,13 +4,16 @@
 
 El rol arriba a la capçalera X-Role: coord, section:<id> o participant:<id>.
 Si la base de dades no existeix, es crea en arrencar.
+També serveix les pàgines de frontend/: obre http://localhost:8000/ (mateix origen, sense CORS).
 """
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from backend.db.connection import db_path
@@ -62,3 +65,8 @@ async def http_error(request: Request, exc: HTTPException):
 
 for r in (general, studies, participants, resources, proposals):
     app.include_router(r.router)
+
+
+# Les pàgines HTML, l'última: només respon a les rutes que no són de l'API.
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")

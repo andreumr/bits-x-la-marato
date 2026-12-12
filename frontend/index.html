@@ -14,7 +14,6 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('inici')
 // Inici: el que cal resoldre a TOTS els estudis, amb filtre per estudi
 let filtre = 'tots'
 
@@ -113,7 +112,13 @@ function kpi(label, valor, sub, vermell) {
     <p class="valor ${vermell ? 'vermell' : ''}">${valor}</p><p class="muted" style="margin-top:2px;font-size:12px">${sub}</p></div>`
 }
 
-dibuixa()
+inicia(async () => {
+  await carregaComuna()
+  const avui = D.meta.today
+  await carrega({ alerts: '/alerts?status=open', requests: '/requests?status=pending', appointments_week: `/appointments?from=${avui}&to=${sumaDies(avui, 7)}` })
+  lateral('inici')
+  dibuixa()
+})
 </script>
 </body>
 </html>

@@ -23,3 +23,20 @@ LES DADES
 dades.js conté les dades d'exemple de public/mock/ (dins d'aquesta mateixa carpeta frontend).
 Si el teu company canvia aquells JSON, pot tornar a generar dades.js amb:
     python3 actualitzar_dades.py
+
+AMB EL MOTOR DE VERITAT (dades reals)
+Les mateixes pàgines funcionen de dues maneres, sense tocar res:
+  · Doble clic a index.html  → dades d'exemple de dades.js (per revisar el disseny).
+  · http://localhost:8000/   → dades de l'API i del motor de planificació.
+Per a la segona cal arrencar el backend des de l'arrel del repositori: make demo
+(o make api). Ho fa el company; tu només obres l'adreça al Chrome.
+
+Si una pàgina nova necessita dades, al final del seu <script> hi ha d'haver:
+    inicia(async () => {
+      await carregaComuna()                          // meta, estudis, propostes, participants, protocol
+      await carrega({ alerts: '/alerts?status=open' })  // el que necessiti la pàgina
+      lateral('inici')
+      dibuixa()
+    })
+Les dades queden a D amb el mateix nom que a dades.js (D.alerts, D.studies...).
+Els noms i les rutes de l'API són a docs/contracte-api.md.

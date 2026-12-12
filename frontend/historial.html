@@ -14,11 +14,11 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('historial')
 // Traçabilitat: qui ha canviat què, quan, per què i si s'ha validat
 const VALIDACIO = { approved: ['Validat', 'verd'], pending: ['Pendent', 'vermell-suau'], rejected: ['Rebutjat', 'gris'] }
 const ROL = { coord: 'Coordinació', participant: 'Participant', section: 'Secció', engine: 'Motor' }
 const resum = (v) => !v ? '—' : v.date ? `${curt(v.date)}${v.start ? ' · ' + v.start : ''}` : v.status ? (v.status === 'approved' ? 'Validada' : v.status) : Object.values(v).join(' · ')
+function dibuixa() {
 pinta(`
   ${capcalera('Traçabilitat', "L'<b>historial</b> de canvis", "Qui ha canviat què, quan, per què i si s'ha validat.")}
   <section class="card desplaca" style="padding:12px 14px 8px">
@@ -34,6 +34,14 @@ pinta(`
         <td><span class="chip ${c}">${l}</span></td></tr>` }).join('')}</tbody>
     </table>
   </section>`)
+}
+
+inicia(async () => {
+  await carregaComuna()
+  await carrega({ changelog: '/changelog' })
+  lateral('historial')
+  dibuixa()
+})
 </script>
 </body>
 </html>

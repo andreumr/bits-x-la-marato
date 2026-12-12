@@ -14,19 +14,17 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('propostes')
 // Detall d'una proposta: comparar alternatives, veure què canvia i validar-ne una
 const MOTIU = { initial_plan: 'Planificació', incident: 'Incidència', request: 'Sol·licitud del participant', slot_change: 'Canvi de franja' }
 const ACCIO = { move: 'ES MOU', create: 'NOVA', cancel: "S'ANUL·LA" }
-const id = param('id') || 'PR-012'
-const p = proposta(id)
-let perfil = p && p.feasible ? (p.alternatives.find((a) => a.recommended) || p.alternatives[0]).profile : null
-let estat = p ? p.status : null       // pending → approved / rejected
+let id = param('id') || (EN_LINIA ? null : 'PR-012')     // sense ?id=, la primera pendent
+let p, perfil
+let estat = null       // pending → approved / rejected
 let rebutjant = false
 let avis = ''
 
 function dibuixa() {
-  if (!p) { pinta(`${tornar('propostes.html', 'Propostes')}<p class="error">No trobo la proposta ${esc(id)}.</p>`); return }
+  if (!p) { pinta(`${tornar('propostes.html', 'Propostes')}<p class="${id ? 'error' : 'buit'}">${id ? `No trobo la proposta ${esc(id)}.` : 'No hi ha cap proposta pendent.'}</p>`); return }
   pinta(tornar('propostes.html', 'Propostes') + (p.feasible ? viable() : inviable()))
 }
 
@@ -84,10 +82,25 @@ function viable() {
       </div></div>` : ''}`
 }
 
-// Demo: en validar es mostren els SMS que s'enviarien (dades d'exemple)
-function validar() {
+// En validar s'apliquen els canvis i es mostren els SMS enviats. Amb doble clic, els d'exemple.
+let enviant = false
+async function validar() {
+  if (enviant) return
+  let notes = D.proposal_approved?.notifications || []
+  if (EN_LINIA) {
+    enviant = true
+    try {
+      const r = await api('POST', `/proposals/${id}/approve`, { profile: perfil })
+      notes = r.notifications || []
+      await carrega({ proposals_pending: '/proposals?status=pending' })
+      lateral('propostes')
+    } catch (e) {
+      avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut validar: ${esc(e.message)}</p></div>`
+      dibuixa()
+      return
+    } finally { enviant = false }
+  }
   estat = 'approved'
-  const notes = D.proposal_approved.notifications || []
   avis = `<div class="avis blau"><span class="punt"></span><div style="flex:1"><p style="font-weight:800">Proposta validada · agendes actualitzades</p>
     ${notes.map((n) => `<p class="muted" style="margin-top:4px;font-size:13px">SMS a ${n.to}: ${esc(n.text)}</p>`).join('')}</div></div>`
   dibuixa()
@@ -96,7 +109,22 @@ function rebutjar() {
   if (!rebutjant) { rebutjant = true; dibuixa(); return }
   const m = document.getElementById('motiu').value.trim()
   if (!m) { alertaCamp(); return }
+  rebutjaDe(m)
+}
+async function rebutjaDe(m) {
+  if (EN_LINIA) {
+    try {
+      await api('POST', `/proposals/${id}/reject`, { reason: m })
+      await carrega({ proposals_pending: '/proposals?status=pending' })
+      lateral('propostes')
+    } catch (e) {
+      avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut rebutjar: ${esc(e.message)}</p></div>`
+      dibuixa()
+      return
+    }
+  }
   estat = 'rejected'
+  rebutjant = false
   avis = `<div class="avis taronja"><p style="font-weight:800">Proposta rebutjada (${esc(m)}). Les agendes no han canviat.</p></div>`
   dibuixa()
 }
@@ -134,7 +162,16 @@ function inviable() {
     </section>`
 }
 
-dibuixa()
+inicia(async () => {
+  await carregaComuna()
+  id = id || D.proposals_pending.items[0]?.id
+  if (EN_LINIA && id) await carrega({ ['proposal_' + id]: '/proposals/' + id })
+  p = proposta(id)
+  perfil = p && p.feasible ? (p.alternatives.find((a) => a.recommended) || p.alternatives[0]).profile : null
+  estat = p ? p.status : null
+  lateral('propostes')
+  dibuixa()
+})
 </script>
 </body>
 </html>

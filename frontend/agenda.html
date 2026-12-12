@@ -14,18 +14,29 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('agenda')
 // Ocupació dels recursos compartits per dia, detall de cada franja i simulador d'incidències
 const ESCENARIS = [
   ['E01', 'Avaria de la RM', 'PR-012'], ['E02', 'P001 cancel·la el consentiment', null], ['E03', 'PET fora de servei un dia', null],
   ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P003 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
 ]
-const cal = D.resources_calendar
+let cal
 let cel = null
 let missatge = ''
 
-function simular(id, prop) {
-  // Demo: només hi ha proposta d'exemple per a E01 i E06
+async function simular(id, prop) {
+  if (EN_LINIA) {
+    // El motor replanifica amb la incidència i obrim la proposta que en surt
+    pensant(`Simulant ${id} i buscant alternatives…`)
+    try {
+      const r = await api('POST', '/incidents', { scenario: id })
+      window.location.href = 'proposta.html?id=' + r.proposal.id
+    } catch (e) {
+      missatge = `${id}: ${e.message}`
+      dibuixa()
+    }
+    return
+  }
+  // Amb doble clic només hi ha proposta d'exemple per a E01 i E06
   if (prop) { window.location.href = 'proposta.html?id=' + prop; return }
   missatge = `${id}: encara no hi ha proposta d'exemple per a aquest escenari. Sortirà quan el motor estigui connectat.`
   dibuixa()
@@ -78,7 +89,14 @@ function dibuixa() {
     </div>`)
 }
 
-dibuixa()
+inicia(async () => {
+  await carregaComuna()
+  const dl = dilluns(sumaDies(D.meta.today, 1))      // la setmana que ve
+  await carrega({ resources_calendar: `/resources/calendar?from=${dl}&to=${sumaDies(dl, 4)}` })
+  cal = D.resources_calendar
+  lateral('agenda')
+  dibuixa()
+})
 </script>
 </body>
 </html>

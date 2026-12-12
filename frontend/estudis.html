@@ -14,8 +14,8 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('estudis')
 // Llista d'estudis de la unitat
+function dibuixa() {
 pinta(`
   ${capcalera('Unitat de Memòria', 'Els <b>estudis</b>', "Cada estudi té el seu protocol versionat. Els recursos de l'hospital són compartits.",
     '<button class="btn fosc" disabled title="Ve amb l\'assistent de protocol">+ Nou estudi</button>')}
@@ -37,10 +37,17 @@ pinta(`
         </div>
       </section>`).join('')}
   </div>`)
+}
 
 function xifra(label, valor) {
   return `<div style="background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px"><p class="muted" style="font-size:12px">${label}</p><p style="margin-top:4px;font-size:24px;font-weight:800">${valor}</p></div>`
 }
+
+inicia(async () => {
+  await carregaComuna()
+  lateral('estudis')
+  dibuixa()
+})
 </script>
 </body>
 </html>

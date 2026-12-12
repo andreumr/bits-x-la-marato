@@ -14,11 +14,9 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('estudis')
 // Ruta d'un participant: finestres de les 8 visites, calendari setmanal i el que hi ha pendent
 const id = param('id') || 'P001'
-const d = D['participant_' + id]      // a les dades d'exemple només hi ha P001
-const afect = citesAfectades()
+let d, afect      // a les dades d'exemple (doble clic) només hi ha P001
 let setmana = null
 
 function dibuixa() {
@@ -43,7 +41,7 @@ function dibuixa() {
         <p class="eyebrow">${esc(p.study_id)} · ${ESTAT_PARTICIPANT[p.status] || p.status}</p>
         <h1 class="titol" style="margin-top:6px;font-size:36px">Ruta de <b>${p.id}</b></h1>
         <div class="fila" style="gap:8px;margin-top:10px">
-          <span class="chip blanc">D0 ${curt(d.d0)} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
+          <span class="chip blanc">D0 ${d.d0 ? curt(d.d0) : 'sense data'} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
           <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
           <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
           ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
@@ -117,12 +115,20 @@ function finestres(w, d0) {
           <p style="margin-top:10px;font-size:13px;font-weight:800;white-space:nowrap">${v.visit_id}</p>
           <p class="muted" style="margin-top:2px;font-size:11px;white-space:nowrap">${curt(v.from)}–${curt(v.to)}</p>
         </div>` }).join('')}
-      <div style="position:absolute;left:${x(d0)}%;top:14px;height:62px;border-left:2px dashed var(--indigo)"></div>
-      <span class="chip" style="position:absolute;left:${x(d0)}%;top:-6px;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:2px 8px;font-size:11px">D0</span>
+      ${d0 ? `<div style="position:absolute;left:${x(d0)}%;top:14px;height:62px;border-left:2px dashed var(--indigo)"></div>
+      <span class="chip" style="position:absolute;left:${x(d0)}%;top:-6px;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:2px 8px;font-size:11px">D0</span>` : ''}
     </div></section>`
 }
 
-dibuixa()
+inicia(async () => {
+  await carregaComuna()
+  if (EN_LINIA) await carrega({ ['participant_' + id]: '/participants/' + id })
+  await carregaPropostes()
+  d = D['participant_' + id]
+  afect = citesAfectades()
+  lateral('estudis')
+  dibuixa()
+})
 </script>
 </body>
 </html>

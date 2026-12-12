@@ -14,7 +14,6 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('estudis')
 // Pestanyes d'un estudi (Resum · Participants · Propostes · Historial)
 function pestanyes(id, actiu) {
   const t = [['resum', 'Resum', `estudi.html?id=${id}`], ['participants', 'Participants', `participants.html?id=${id}`], ['propostes', 'Propostes', 'propostes.html'], ['historial', 'Historial', 'historial.html']]
@@ -25,14 +24,20 @@ function pestanyes(id, actiu) {
 }
 
 // Participants d'un estudi: dies a l'hospital de cadascun i taula amb alertes desplegables
-const id = param('id') || D.studies.items[0].id
-const items = participantsDe(id)
-let triat = items[0]?.id
+let id, items, triat
 let obert = null
 
-function planificar(ids) {
-  // Demo: el motor retornaria una proposta nova; aquí obrim la proposta d'exemple
-  window.location.href = 'proposta.html?id=PR-012'
+// El motor fa una proposta nova i l'obrim. Amb doble clic s'obre la proposta d'exemple.
+async function planificar(ids) {
+  if (!EN_LINIA) { window.location.href = 'proposta.html?id=PR-012'; return }
+  pensant(ids.length ? `Tornant a planificar ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
+  try {
+    const p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
+    window.location.href = 'proposta.html?id=' + p.id
+  } catch (e) {
+    dibuixa()
+    pinta(`<p class="error">El motor no ha pogut planificar: ${esc(e.message)}</p>` + document.getElementById('contingut').innerHTML)
+  }
 }
 
 function dibuixa() {
@@ -99,7 +104,15 @@ function fila(p) {
     </div></td></tr>` : ''}`
 }
 
-dibuixa()
+inicia(async () => {
+  await carregaComuna()
+  await carrega({ alerts: '/alerts?status=open' })
+  id = param('id') || D.studies.items[0].id
+  items = participantsDe(id)
+  triat = items[0]?.id
+  lateral('estudis')
+  dibuixa()
+})
 </script>
 </body>
 </html>

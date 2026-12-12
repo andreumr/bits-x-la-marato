@@ -45,8 +45,9 @@ web:
 dev:
 	$(MAKE) -j2 api web
 
+# Demo: obre http://localhost:8000/ (les pàgines les serveix la mateixa API)
 demo: db
-	ASSAIGHUB_PRECALC=1 $(MAKE) -j2 api web
+	ASSAIGHUB_PRECALC=1 $(MAKE) api
 
 test:
 	$(PY) -m pytest -q backend/tests

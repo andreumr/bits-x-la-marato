@@ -14,7 +14,6 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('estudis')
 // Pestanyes d'un estudi (Resum · Participants · Propostes · Historial)
 function pestanyes(id, actiu) {
   const t = [['resum', 'Resum', `estudi.html?id=${id}`], ['participants', 'Participants', `participants.html?id=${id}`], ['propostes', 'Propostes', 'propostes.html'], ['historial', 'Historial', 'historial.html']]
@@ -25,6 +24,7 @@ function pestanyes(id, actiu) {
 }
 
 // Resum d'un estudi: el que cal resoldre i el que ve
+function dibuixa() {
 const id = param('id') || D.studies.items[0].id
 const s = D.studies.items.find((x) => x.id === id)
 const ids = new Set(participantsDe(id).map((p) => p.id))
@@ -64,6 +64,15 @@ pinta(!s ? `<p class="error">No trobo l'estudi ${esc(id)}.</p>` : `
       </div></section>
     </div>
   </div>`)
+}
+
+inicia(async () => {
+  await carregaComuna()
+  const avui = D.meta.today
+  await carrega({ alerts: '/alerts?status=open', requests: '/requests?status=pending', appointments_week: `/appointments?from=${avui}&to=${sumaDies(avui, 7)}` })
+  lateral('estudis')
+  dibuixa()
+})
 </script>
 </body>
 </html>

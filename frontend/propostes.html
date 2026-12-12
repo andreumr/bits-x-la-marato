@@ -14,9 +14,9 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-lateral('propostes')
 // Safata de propostes pendents de validar
 const MOTIU = { initial_plan: 'Planificació', incident: 'Incidència', request: 'Sol·licitud', slot_change: 'Canvi de franja' }
+function dibuixa() {
 pinta(`
   ${capcalera('Coordinació', 'Propostes <b>per validar</b>', 'Cap agenda canvia fins que en valides una. Les que no tenen solució expliquen per què.')}
   <section class="card">
@@ -31,6 +31,13 @@ pinta(`
         <a class="btn ${p.feasible ? 'fosc' : 'vermell'}" href="proposta.html?id=${p.id}">${p.feasible ? 'Revisar' : 'Veure causa'}</a>
       </div>` }).join('') || '<p class="buit">No hi ha cap proposta pendent.</p>'}
   </section>`)
+}
+
+inicia(async () => {
+  await carregaComuna()
+  lateral('propostes')
+  dibuixa()
+})
 </script>
 </body>
 </html>
