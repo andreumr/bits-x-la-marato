@@ -226,7 +226,7 @@ function lliureSetmana(res, dl, cites, calendari) {
 
 
 /* ---------- Avisos: alertes i sol·licituds (globals i d'un estudi) ---------- */
-const FILTRE_AVISOS = { urg: 'tots', ordre: 'urgencia', avisDe: '', avisA: '', afDe: '', afA: '' }
+const FILTRE_AVISOS = { ordre: 'urgencia' }
 const iso10 = (x) => (x || '').slice(0, 10)
 
 // Data a la qual afecta un avís: la de les cites que la proposta vol moure, la de la incidència o la de la cita sol·licitada
@@ -247,6 +247,16 @@ function dataAfectada(propostaId, citaId) {
   return null
 }
 
+// Avisos que afecten un mes sencer («…de març», «…al febrer»): torna 'AAAA-MM' o null
+function mesDeText(text) {
+  const t = (text || '').toLowerCase()
+  const k = MESOS_LLARGS.findIndex((m) => new RegExp('(^|[^a-zà-ú])(de |d\'|al |a |del )?' + m + '([^a-zà-ú]|$)').test(t))
+  if (k < 0) return null
+  const avui = D.meta?.today || new Date().toISOString().slice(0, 10)
+  const any = +avui.slice(0, 4) + (k < +avui.slice(5, 7) - 1 ? 1 : 0)
+  return `${any}-${String(k + 1).padStart(2, '0')}`
+}
+
 // Alertes i sol·licituds en una sola llista. estudi = id → només els participants d'aquell estudi
 function llistaAvisos(estudi) {
   const ids = new Set(participantsDe(estudi || D.participants?.study_id).map((p) => p.id))
@@ -254,7 +264,7 @@ function llistaAvisos(estudi) {
   const href = (pid) => `proposta.html?id=${pid}${estudi ? '&estudi=' + encodeURIComponent(estudi) : ''}`
   const alertes = D.alerts.items.filter((a) => dEstudi(a.participant_ids)).map((a) => { const t = alerta(a.type); return {
     k: 'alerta', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
-    creat: a.created_at, afectada: dataAfectada(a.proposal_id), href: a.proposal_id ? href(a.proposal_id) : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure',
+    creat: a.created_at, afectada: dataAfectada(a.proposal_id) || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !dataAfectada(a.proposal_id) && !!mesDeText(a.title + ' ' + a.cause), preventiva: a.type === 'preventive', href: a.proposal_id ? href(a.proposal_id) : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure',
   } })
   const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => ({
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
@@ -265,30 +275,22 @@ function llistaAvisos(estudi) {
   return [...alertes, ...sol]
 }
 
-// Barra de filtres + dues seccions (Alertes · Sol·licituds). El filtre es refà amb dibuixa() de la pàgina.
+// Selector «Ordenar per» + dues seccions (Alertes · Sol·licituds). Es refà amb dibuixa() de la pàgina.
 function htmlAvisos(items, mostraEstudi) {
   const F = FILTRE_AVISOS
-  const dins = (v, de, a) => (!de && !a) || (v && (!de || iso10(v) >= de) && (!a || iso10(v) <= a))
-  const ok = (x) => (F.urg === 'tots' || (F.urg === 'urgents') === x.urgent) && dins(x.creat, F.avisDe, F.avisA) && dins(x.afectada, F.afDe, F.afA)
-  const ordena = { urgencia: (a, b) => a.prioritat - b.prioritat, avis: (a, b) => (b.creat || '').localeCompare(a.creat || ''), afectada: (a, b) => (a.afectada || '9999').localeCompare(b.afectada || '9999') }[F.ordre]
-  const vis = items.filter(ok).sort(ordena)
+  const ordena = { urgencia: (a, b) => a.prioritat - b.prioritat, avis: (a, b) => (b.creat || '').localeCompare(a.creat || ''), afectada: (a, b) => (a.afectada || '9999').localeCompare(b.afectada || '9999') || (b.mesSencer ? 1 : 0) - (a.mesSencer ? 1 : 0) }[F.ordre]
+  const vis = [...items].sort(ordena)
   const camp = 'min-height:38px;border-radius:12px;border:1px solid var(--bruma);padding:0 10px;font:inherit;font-size:13px;color:var(--text);background:#fff'
-  const grup = (t, c) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text-suau)">${t}${c}</label>`
-  const dates = (t, de, a, kde, ka) => grup(t, `<span class="fila" style="gap:6px;flex-wrap:nowrap"><input type="date" value="${de}" onchange="FILTRE_AVISOS.${kde}=this.value;dibuixa()" style="${camp}"><span class="muted">–</span><input type="date" value="${a}" onchange="FILTRE_AVISOS.${ka}=this.value;dibuixa()" style="${camp}"></span>`)
   const fila = (x) => `<div class="llista-fila"><span class="chip ${x.tipus.chip}">${x.tipus.label}</span>
       <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(x.titol)}${mostraEstudi && x.estudi ? ` <span class="muted" style="font-weight:600;font-size:12px">· ${esc(nomEstudi(x.estudi))}</span>` : ''}</p>
         <p class="muted" style="margin-top:3px;font-size:13px">${esc(x.text)}</p>
-        <p class="muted" style="margin-top:4px;font-size:12px">Avís: ${diaHora(x.creat)} · Afecta: ${x.afectada ? curt(x.afectada) : '—'}</p></div>
+        <p class="muted" style="margin-top:4px;font-size:12px">Avís: ${diaHora(x.creat)} · Afecta: ${x.afectada ? (x.mesSencer ? MESOS_LLARGS[+x.afectada.slice(5, 7) - 1] : curt(x.afectada)) : '—'}</p></div>
       <a class="btn ${x.urgent ? 'vermell' : x.k === 'sol' ? 'fosc' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a></div>`
-  const seccio = (t, k, buit) => { const l = vis.filter((x) => x.k === k); return `<section class="card"><p class="eyebrow">${t} · ${l.length}</p><div style="margin-top:6px">${l.map(fila).join('') || `<p class="buit">${buit}</p>`}</div></section>` }
-  const chips = [['tots', 'Totes'], ['urgents', 'Urgents'], ['vigilar', 'Per vigilar']].map(([v, l]) => `<button class="chip ${F.urg === v ? 'fosc' : ''}" onclick="FILTRE_AVISOS.urg='${v}';dibuixa()">${l}</button>`).join('')
-  return `<section class="card"><div class="fila" style="gap:18px;align-items:flex-end">
-      ${grup('Urgència', `<span class="fila" style="gap:6px">${chips}</span>`)}
-      ${dates("Data de l'avís", F.avisDe, F.avisA, 'avisDe', 'avisA')}
-      ${dates('Data afectada', F.afDe, F.afA, 'afDe', 'afA')}
-      ${grup('Ordenar per', `<select onchange="FILTRE_AVISOS.ordre=this.value;dibuixa()" style="${camp}">${[['urgencia', 'Urgència'], ['avis', "Data de l'avís (més recents)"], ['afectada', 'Data afectada (més properes)']].map(([v, l]) => `<option value="${v}" ${F.ordre === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-      <button class="chip" onclick="Object.assign(FILTRE_AVISOS,{urg:'tots',ordre:'urgencia',avisDe:'',avisA:'',afDe:'',afA:''});dibuixa()">Netejar filtres</button>
-    </div></section>
-    ${seccio('Alertes', 'alerta', 'Cap alerta amb aquests filtres.')}
-    ${seccio('Sol·licituds de participants', 'sol', 'Cap sol·licitud amb aquests filtres.')}`
+  const seccio = (t, k, buit) => { const l = vis.filter((x) => x.k === k && !x.preventiva); return `<section class="card"><p class="eyebrow">${t} · ${l.length}</p><div style="margin-top:6px">${l.map(fila).join('') || `<p class="buit">${buit}</p>`}</div></section>` }
+  const barra = `<div class="fila" style="justify-content:flex-end;gap:10px"><label class="fila" style="gap:8px;font-size:13px;font-weight:700;color:var(--text-suau)">Ordenar per
+      <select onchange="FILTRE_AVISOS.ordre=this.value;dibuixa()" style="${camp}">${[['urgencia', 'Gravetat (el que més afecta primer)'], ['avis', "Data de l'avís (més recents)"], ['afectada', 'Data afectada (més properes)']].map(([v, l]) => `<option value="${v}" ${F.ordre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
+  return `${barra}
+    ${seccio('Alertes', 'alerta', 'Cap alerta oberta.')}
+    ${seccio('Sol·licituds de participants', 'sol', 'Cap sol·licitud pendent.')}
+    ${(() => { const l = vis.filter((x) => x.preventiva); return l.length ? `<section class="card"><p class="eyebrow">Avisos preventius · ${l.length} · no cal resoldre'ls ara</p><div style="margin-top:6px">${l.map(fila).join('')}</div></section>` : '' })()}`
 }

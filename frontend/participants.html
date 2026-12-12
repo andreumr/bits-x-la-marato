@@ -137,7 +137,7 @@ function formAlta() {
       <div class="fila" style="margin-top:18px"><button class="btn fosc" type="submit">Afegir participant</button><button class="btn" type="button" onclick="afegint=false;dibuixa()">Cancel·lar</button>
         ${avisAlta ? `<span class="muted" style="font-size:13px;color:var(--vermell)">${esc(avisAlta)}</span>` : ''}</div>
     </form>
-    <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.5">El motor calcularà el <b>D0 real</b> dins del rang (mínim–màxim), tan a prop com pugui del preferit. Surt com a «proposat» i el coordinador l'ha de validar.</p>
+    <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.5">El <b>D0</b> encara no queda fixat: a Planificar, el motor el calcula dins del rang (mínim–màxim), tan a prop com pugui del preferit, i queda definit quan acceptes la proposta.</p>
     <p class="muted" style="margin-top:6px;font-size:12px">Disponibilitat per defecte: de dilluns a divendres, de 08:00 a 15:00. ${EN_LINIA ? '' : 'Obert amb doble clic: el participant només es veu en aquesta pàgina.'}</p>
   </section>`
 }

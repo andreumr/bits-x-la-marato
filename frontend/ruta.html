@@ -22,7 +22,6 @@ let editant = false, avisEdicio = ''
 function vesSetmana(n) { setmana = sumaDies(setmana, n); dibuixa() }
 function vesAvui() { setmana = dillunsAvui(); dibuixa() }
 const clauEdicio = () => 'assaighub_part_' + id
-const clauD0 = () => 'assaighub_d0ok_' + id
 
 function dibuixa() {
   if (!d) { pinta(`${tornar('estudis.html', 'Estudis')}<p class="error">Encara no hi ha dades d'exemple de ${esc(id)}. Només hi ha la ruta de P001.</p>`); return }
@@ -45,15 +44,14 @@ function dibuixa() {
         <p class="eyebrow">${esc(p.study_id)} · ${ESTAT_PARTICIPANT[p.status] || p.status}</p>
         <h1 class="titol" style="margin-top:6px;font-size:36px">Ruta de <b>${p.id}</b></h1>
         <div class="fila" style="gap:8px;margin-top:10px">
-          <span class="chip blanc">D0 ${d.d0 ? curt(d.d0) + (d0Validat() ? ' · validat' : ' · proposat, pendent de validar') : 'pendent de calcular'} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
+          <span class="chip blanc">D0 ${d.d0 ? curt(d.d0) : 'pendent (es fixa en validar la planificació)'} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
           <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
           <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
           ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
         </div>
         <div class="fila" style="gap:8px;margin-top:14px">
           <button class="btn blanc" style="min-height:40px" onclick="editant=true;avisEdicio='';dibuixa()">✎ Editar dades</button>
-          ${d.d0 && !d0Validat() ? `<button class="btn fosc" style="min-height:40px" onclick="validaD0()">Validar el D0 proposat</button>` : ''}
-          ${!d.d0 ? `<a class="btn fosc" style="min-height:40px" href="planificar.html?id=${esc(p.study_id)}">Calcular el D0 a Planificar →</a>` : ''}
+          ${!d.d0 ? `<a class="btn fosc" style="min-height:40px" href="planificar.html?id=${esc(p.study_id)}">Planificar-lo →</a>` : ''}
         </div>
       </div>
     </section>
@@ -126,8 +124,6 @@ function cita(c, h0) {
   </div>`
 }
 
-const d0Validat = () => { try { return localStorage.getItem(clauD0()) === d.d0 } catch (e) { return false } }
-function validaD0() { try { localStorage.setItem(clauD0(), d.d0) } catch (e) {} dibuixa() }
 
 // Edició: el codi, l'estat i el D0 real no es poden canviar a mà (el D0 el calcula el motor i el valida coordinació)
 function formEdicio(p) {
@@ -148,7 +144,7 @@ function formEdicio(p) {
       <p class="eyebrow" style="margin-top:4px">Disponibilitat</p>
       ${[1, 2, 3, 4, 5].map((w) => `<div class="fila" style="gap:8px;flex-wrap:nowrap;font-size:13px"><label class="fila" style="gap:6px;width:92px;flex-shrink:0;flex-wrap:nowrap;font-size:12px"><input type="checkbox" name="dia${w}" ${disp(w) ? 'checked' : ''}> ${nomsDies[w]}</label>
         <input name="ini${w}" type="time" value="${disp(w)?.start || '08:00'}" style="${camp};flex:1;min-width:0;padding:0 6px"> <input name="fi${w}" type="time" value="${disp(w)?.end || '15:00'}" style="${camp};flex:1;min-width:0;padding:0 6px"></div>`).join('')}
-      <p class="muted" style="font-size:12px;line-height:1.5">No es poden canviar el codi, l'estat ni el D0 real: el motor proposa el D0 dins del rang i coordinació el valida. Si canvies el rang, el D0 s'haurà de tornar a calcular.</p>
+      <p class="muted" style="font-size:12px;line-height:1.5">No es poden canviar el codi, l'estat ni el D0: el D0 queda fixat quan acceptes la proposta de planificació. Si ja està fixat i canvies el rang, caldrà tornar a planificar.</p>
       ${avisEdicio ? `<p class="avis taronja">${esc(avisEdicio)}</p>` : ''}
       <div class="fila"><button class="btn fosc" type="submit">Desar</button><button class="btn" type="button" onclick="editant=false;dibuixa()">Cancel·lar</button></div>
     </form></section>`
@@ -189,7 +185,7 @@ function dadesPersonals(p) {
     <div style="margin-top:10px">
       ${camps}
       ${fila('Codi', esc(p.id))}${fila('Estat', ESTAT_PARTICIPANT[p.status] || p.status)}
-      ${fila('D0 real', d.d0 ? curt(d.d0) + (d0Validat() ? ' (validat)' : ' (pendent de validar)') : 'pendent de calcular')}${fila('D0 preferit', p.d0_preferred ? curt(p.d0_preferred) : '—')}${fila('Rang del D0', p.d0_min ? `${curt(p.d0_min)} – ${curt(p.d0_max)}` : '—')}
+      ${fila('D0', d.d0 ? curt(d.d0) : 'es fixa en validar la planificació')}${fila('D0 preferit', p.d0_preferred ? curt(p.d0_preferred) : '—')}${fila('Rang del D0', p.d0_min ? `${curt(p.d0_min)} – ${curt(p.d0_max)}` : '—')}
       ${fila('Màx. activitat al dia', `${p.max_active_min_day || '—'} min`)}
       ${fila('Acompanyant a neuropsicologia', p.needs_companion_nps ? 'Sí' : 'No')}
       ${defs.map((a) => fila(esc(a.label), p.attributes?.[a.key] ? 'Sí' : 'No')).join('')}

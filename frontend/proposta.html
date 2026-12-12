@@ -54,6 +54,8 @@ function viable() {
         </button>` }).join('')}
     </div>
 
+    ${resumPla(alt)}
+
     <div class="graella-2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
       <section class="card"><p class="eyebrow">Què canvia amb «${esc(alt.label)}»</p>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
@@ -94,7 +96,7 @@ async function validar() {
       const r = await api('POST', `/proposals/${id}/approve`, { profile: perfil })
       notes = r.notifications || []
       await carrega({ proposals_pending: '/proposals?status=pending' })
-      lateral(param('estudi') ? 'estudis' : 'propostes')
+      lateral(param('estudi') ? 'estudis' : 'avisos')
     } catch (e) {
       avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut validar: ${esc(e.message)}</p></div>`
       dibuixa()
@@ -117,7 +119,7 @@ async function rebutjaDe(m) {
     try {
       await api('POST', `/proposals/${id}/reject`, { reason: m })
       await carrega({ proposals_pending: '/proposals?status=pending' })
-      lateral(param('estudi') ? 'estudis' : 'propostes')
+      lateral(param('estudi') ? 'estudis' : 'avisos')
     } catch (e) {
       avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut rebutjar: ${esc(e.message)}</p></div>`
       dibuixa()
@@ -130,6 +132,20 @@ async function rebutjaDe(m) {
   dibuixa()
 }
 function alertaCamp() { const c = document.getElementById('motiu'); c.style.borderColor = 'var(--vermell)'; c.placeholder = 'Escriu el motiu abans de rebutjar'; c.focus() }
+
+// Dos avisos abans de validar: quin D0 es fixarà (participants nous) i quines cites ja planificades es mouen
+function resumPla(alt) {
+  const nous = [...new Set(alt.diff.filter((x) => x.action === 'create').map((x) => x.participant_id))]
+  const jaPlanificats = [...new Set(alt.diff.filter((x) => x.action !== 'create').map((x) => x.participant_id))]
+  const d0 = Object.fromEntries((alt.metrics.per_participant || []).map((x) => [x.participant_id, x.d0]))
+  const blocNous = nous.length ? `<section class="card"><p class="eyebrow">D0 que quedarà fixat en validar</p>
+      <div class="fila" style="gap:8px;margin-top:12px">${nous.map((q) => `<span class="chip">${q} · ${d0[q] ? curt(d0[q]) : 'D0 pendent'}</span>`).join('')}</div>
+      <p class="muted" style="margin-top:10px;font-size:12px">El motor tria el D0 dins del rang de cada participant. Si el canvies a mà, el D0 és el de la seva primera visita.</p></section>` : ''
+  const blocMoguts = jaPlanificats.length && p.reason.type === 'initial_plan' ? `<div class="avis taronja"><span class="punt taronja"></span><div style="flex:1">
+      <p style="font-weight:800;font-size:15px">Per encaixar aquests participants es mouen cites de participants que ja estaven planificats</p>
+      <p class="muted" style="margin-top:3px;font-size:13px">Afecta ${jaPlanificats.join(', ')}. Ho veus a «Què canvia» (ABANS → DESPRÉS) i només es fa si valides.</p></div></div>` : ''
+  return blocNous + blocMoguts
+}
 
 function metrica(l, v) { return `<div class="fila" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--linia);font-size:13px"><span class="muted">${l}</span><b>${v}</b></div>` }
 function caixa(titol, x, nom, fosc) {

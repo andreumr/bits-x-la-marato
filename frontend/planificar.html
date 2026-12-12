@@ -20,6 +20,9 @@
 let id, items, ap = [], orig = {}
 let setm = null, filtre = null, pestanya = 'participants', recursos = [], cal = {}
 let missatge = '', confirmat = false
+let triats = null     // participants sense cites marcats per planificar
+function alternaTriat(p) { triats.has(p) ? triats.delete(p) : triats.add(p); dibuixa() }
+function triaTots(si) { triats = new Set(si ? items.filter((p) => !ap.some((c) => c.participant_id === p.id && !c.proposta)).map((p) => p.id) : []); dibuixa() }
 
 const COLORS = ['#4A5BC4', '#2E8B7A', '#C0613F', '#8A5FBF', '#A8801A', '#2C7FB8', '#B44F7C', '#5E7A2E', '#6C6F8F', '#D0713A']
 const PX = 1.2            // píxels per minut (1 hora = 72 px)
@@ -34,17 +37,61 @@ const canviada = (c) => orig[c.id] && (orig[c.id].date !== c.date || orig[c.id].
 const rangHores = () => ({ h0: Math.min(8, ...ap.map((c) => Math.floor(minuts(c.start) / 60))), h1: Math.max(15, ...ap.map((c) => Math.ceil(minuts(c.end) / 60))) })
 
 /* ---------- Motor ---------- */
+// El motor proposa i la proposta es posa sobre el calendari (cites noves a ratlles, sense validar). No es guarda res fins a «Confirmar els canvis».
+let llistaAct = [], destacades = new Set()
+async function veure(i) {
+  const a = llistaAct[i]; if (!a) return
+  destacades = new Set(a.ids); filtre = null; pestanya = 'participants'
+  setm = a.setmana; await carregaCal(setm); dibuixa()
+  document.getElementById('calendari-pla')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+let prop = null      // { id, profile, proposta, cancelades: [] }
+
 async function planificar(ids) {
-  if (!EN_LINIA) { window.location.href = enllacProposta('PR-012', id); return }
+  descartaProposta(false)
   pensant(ids.length ? `Planificant ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
   try {
-    const p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
-    window.location.href = enllacProposta(p.id, id)
+    let p
+    if (EN_LINIA) p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
+    else {   // amb doble clic: la proposta d'exemple, només per als participants triats
+      p = JSON.parse(JSON.stringify(D.proposal_plan))
+      p.alternatives.forEach((a) => { a.diff = a.diff.filter((x) => ids.includes(x.participant_id)) })
+    }
+    if (!p.feasible) { missatge = 'El motor no ha trobat cap planificació possible: ' + esc(p.infeasibility?.cause || ''); dibuixa(); return }
+    const alt = p.alternatives.find((x) => x.recommended) || p.alternatives[0]
+    prop = { id: p.id, proposta: p, profile: alt.profile, cancelades: [] }
+    aplicaProposta()
+    const primera = ap.filter((c) => c.proposta).map((c) => c.date).sort()[0]
+    if (primera) { setm = dilluns(primera); await carregaCal(setm) }
+    missatge = ''; confirmat = false
+    dibuixa()
   } catch (e) {
     dibuixa()
     pinta(`<p class="error">El motor no ha pogut planificar: ${esc(e.message)}</p>` + document.getElementById('contingut').innerHTML)
   }
 }
+const altActual = () => prop.proposta.alternatives.find((a) => a.profile === prop.profile)
+function aplicaProposta() {
+  let n = 0
+  altActual().diff.forEach((x) => {
+    if (x.action === 'create') ap.push({ id: 'NOU-' + (++n), participant_id: x.participant_id, visit_id: x.visit_id, activity_id: x.activity_id, activity_name: nomActivitat(x.activity_id),
+      date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, status: 'proposed', proposta: true, location: { room: '', building: '' } })
+    else {
+      const c = ap.find((q) => q.id === x.appointment_id); if (!c) return
+      if (x.action === 'cancel') { prop.cancelades.push(c); ap = ap.filter((q) => q !== c) }
+      else Object.assign(c, { date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, motor: true })
+    }
+  })
+}
+function descartaProposta(redibuixa = true) {
+  if (!prop) return
+  ap = ap.filter((c) => !c.proposta)
+  ap.filter((c) => c.motor).forEach((c) => { Object.assign(c, orig[c.id]); delete c.motor; delete c.editat })
+  ap.push(...prop.cancelades)
+  prop = null; confirmat = false; missatge = ''
+  if (redibuixa) dibuixa()
+}
+function canviaAlternativa(perfil) { const p = prop; descartaProposta(false); prop = p; prop.profile = perfil; prop.cancelades = []; aplicaProposta(); dibuixa() }
 
 /* ---------- Avisos: tot el que no quadra (només avisen, no impedeixen moure) ---------- */
 function avisos() {
@@ -77,18 +124,25 @@ function avisos() {
       if (c.date < lo || c.date > hi) afegeix([c.id], `${p.id}: ${c.visit_id} fora de finestra (${curt(lo)}–${curt(hi)}); ara és el ${curt(c.date)}.`, dilluns(c.date))
     }
   })
-  // Només avisem del que toca la teva mà: les cites que has mogut (el motor ja entrega plans vàlids)
-  const dels = out.filter((a) => a.ids.some((i) => canviada(ap.find((c) => c.id === i))))
-  const perCitaNou = new Map(); dels.forEach((a) => a.ids.forEach((i) => perCitaNou.set(i, [...(perCitaNou.get(i) || []), a.text])))
+  // Avisem del que toca la teva mà o la del motor: cites mogudes, cites noves proposades i cites reprogramades
+  const tocada = (i) => { const c = ap.find((q) => q.id === i); return c && (canviada(c) || c.proposta || c.motor) }
+  const dels = out.filter((a) => a.ids.some(tocada))
+  ap.filter((c) => c.motor).forEach((c) => { const o = orig[c.id]
+    dels.push({ ids: [c.id], tipus: 'motor', setmana: dilluns(c.date), text: `El motor ha reprogramat una cita que ja estava programada: ${c.participant_id} · ${c.activity_name}, de ${dia(o.date)} ${o.start} a ${dia(c.date)} ${c.start}.` }) })
+  ;(prop?.cancelades || []).forEach((c) => dels.push({ ids: [], tipus: 'motor', setmana: dilluns(c.date), text: `El motor anul·la una cita que ja estava programada: ${c.participant_id} · ${c.activity_name} (${dia(c.date)} ${c.start}).` }))
+  const perCitaNou = new Map(); dels.filter((a) => a.tipus !== 'motor').forEach((a) => a.ids.forEach((i) => perCitaNou.set(i, [...(perCitaNou.get(i) || []), a.text])))
   return { llista: dels, perCita: perCitaNou }
 }
 
 /* ---------- Pintar ---------- */
 function dibuixa() {
-  const sense = items.filter((p) => !ap.some((c) => c.participant_id === p.id))
+  const sense = items.filter((p) => !ap.some((c) => c.participant_id === p.id && !c.proposta))
+  if (!triats) triats = new Set(sense.map((p) => p.id))
+  triats = new Set([...triats].filter((x) => sense.some((p) => p.id === x)))
   const { llista, perCita } = avisos()
-  const canvis = ap.filter(canviada)
-    const propostes = D.proposals_pending.items.filter((p) => p.reason.type === 'initial_plan')
+  llistaAct = llista
+  const canvis = ap.filter((c) => canviada(c) && !c.motor)
+  const hiHaCanvis = canvis.length || prop
   const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(setm, i))
   const visibles = ap.filter((c) => dies.includes(c.date) && (!filtre || c.participant_id === filtre || c.resource_ids.includes(filtre)))
 
@@ -96,24 +150,25 @@ function dibuixa() {
     ${pestanyesEstudi(id, 'planificar')}
     ${capcalera(esc(nomEstudi(id)), 'Planificar <b>les cites</b>', 'El motor proposa; tu ho valides i ho pots moure tot a mà.')}
 
-    <section class="hero fila" style="justify-content:space-between;align-items:center;gap:20px;padding:24px 30px">
-      <div style="max-width:620px">
-        <p class="eyebrow">Proposta del motor</p>
-        <p style="margin-top:8px;font-size:24px;font-weight:300">${!items.length ? 'Encara no hi ha participants' : sense.length === items.length ? 'Cap participant té <b style="font-weight:800">cites assignades</b>' : sense.length ? `<b style="font-weight:800">${sense.length}</b> de ${items.length} participants encara no tenen cites` : 'Tots els participants tenen cites'}</p>
-        <p class="muted" style="margin-top:6px;font-size:13px;line-height:1.5">El motor planifica tots els participants junts perquè ningú carregui amb la pitjor agenda, i et dóna tres alternatives. Res no es guarda fins que valides.</p>
-      </div>
-      <div class="fila">
-        ${sense.length && sense.length < items.length ? `<button class="btn" onclick="planificar([${sense.map((p) => `'${p.id}'`)}])">Proposar per als ${sense.length} sense cites</button>` : ''}
-        <button class="btn fosc" onclick="planificar([])" ${items.length ? '' : 'disabled'}>Proposar per a tots</button>
-      </div>
+    <section class="hero" style="padding:24px 30px">
+      <p class="eyebrow">Proposta del motor</p>
+      <p style="margin-top:8px;font-size:24px;font-weight:300">${prop ? 'Proposta <b style="font-weight:800">pendent de confirmar</b>' : !items.length ? 'Encara no hi ha participants' : sense.length === items.length ? 'Cap participant té <b style="font-weight:800">cites assignades</b>' : sense.length ? `<b style="font-weight:800">${sense.length}</b> de ${items.length} participants encara no tenen cites` : 'Tots els participants tenen cites i D0'}</p>
+      <p class="muted" style="margin-top:6px;font-size:13px;line-height:1.5;max-width:760px">Tria per a qui vols planificar (un, uns quants o tots els que no tenen cites). El motor els planifica junts de manera optimitzada i et mostra què canvia. Les cites dels participants que ja estaven planificats no es toquen; si calgués moure'n alguna, ho veuràs abans de validar. La proposta apareix al calendari com a cites a ratlles (sense validar): les pots moure igual que les altres. El D0 queda fixat quan confirmes els canvis.</p>
+      ${sense.length ? `<div class="fila" style="gap:8px;margin-top:16px">
+        ${sense.map((p) => `<label class="chip ${triats.has(p.id) ? 'fosc' : 'blanc'}" style="cursor:pointer;gap:6px"><input type="checkbox" ${triats.has(p.id) ? 'checked' : ''} onchange="alternaTriat('${p.id}')" style="accent-color:var(--indigo)"> ${p.id}${prop && ap.some((c) => c.proposta && c.participant_id === p.id) ? ' · en proposta' : ''}</label>`).join('')}
+        <button class="chip" onclick="triaTots(${triats.size === sense.length ? 'false' : 'true'})">${triats.size === sense.length ? 'Desmarcar tots' : 'Marcar tots'}</button>
+        <button class="btn fosc" style="margin-left:auto" onclick="planificar([...triats])" ${triats.size ? '' : 'disabled'}>${prop ? 'Tornar a proposar' : 'Proposar'} per a ${triats.size === 1 ? '1 participant' : triats.size + ' participants'}</button>
+      </div>` : ''}
     </section>
 
-    <section class="card" style="padding:20px 22px">
+    ${prop ? bannerProposta() : ''}
+    <section class="card" id="calendari-pla" style="padding:20px 22px;scroll-margin-top:16px">
+      <style>@keyframes pulsa{0%,100%{outline-color:#FFC400}50%{outline-color:transparent}}</style>
       <div class="fila" style="justify-content:space-between;gap:14px">
         ${controlSetmana(setm, 'vesSetmana(-7)', 'vesSetmana(7)', 'vesAvui()')}
         <div class="fila">
           ${canvis.length ? `<span class="chip taronja">${canvis.length} ${canvis.length === 1 ? 'cita moguda' : 'cites mogudes'}</span><button class="btn" style="min-height:40px" onclick="desfes()">Desfer</button>` : ''}
-          <button class="btn fosc" style="min-height:40px" onclick="guardaPla()" ${canvis.length ? '' : 'disabled'}>${confirmat ? 'Guardar igualment' : 'Guardar canvis'}</button>
+          <button class="btn fosc" style="min-height:40px" onclick="confirma()" ${hiHaCanvis ? '' : 'disabled'}>${confirmat ? 'Confirmar igualment' : 'Confirmar els canvis'}</button>
         </div>
       </div>
       ${missatge ? `<p class="avis blau" style="margin-top:12px">${missatge}</p>` : ''}
@@ -122,21 +177,34 @@ function dibuixa() {
         ${barra(sense, visibles)}
         ${calendari(dies, visibles, perCita)}
       </div>
-      <p class="muted" style="margin-top:12px;font-size:12px">Arrossega una cita per canviar-ne el dia o l'hora (de ${PAS} en ${PAS} minuts). Els avisos no impedeixen moure: tens l'última paraula.</p>
+      <p class="muted" style="margin-top:12px;font-size:12px">Arrossega una cita per canviar-ne el dia o l'hora (de ${PAS} en ${PAS} minuts). Les cites a ratlles són la proposta del motor, encara sense validar.</p>
     </section>
 
     <section class="card">
-      <p class="eyebrow">Avisos dels teus canvis · ${llista.length}</p>
+      <p class="eyebrow">Avisos de la planificació · ${llista.length}</p>
       <div style="margin-top:6px">
-        ${llista.map((a) => `<div class="llista-fila"><span class="punt vermell"></span><p style="flex:1;font-size:14px">${esc(a.text)}</p>
-          <button class="btn" style="min-height:36px" onclick="vesSetmana(0,'${a.setmana}')">Veure-ho</button></div>`).join('') || '<p class="buit">Tot quadra: cap recurs ocupat dues vegades, cap cita fora de finestra.</p>'}
+        ${llista.map((a, i) => `<div class="llista-fila"><span class="punt ${a.tipus === 'motor' ? 'taronja' : 'vermell'}"></span><p style="flex:1;font-size:14px">${esc(a.text)}</p>
+          <button class="btn" style="min-height:36px" onclick="veure(${i})">Veure-ho</button></div>`).join('') || '<p class="buit">Tot quadra: cap recurs ocupat dues vegades, cap cita solapada, cap cita ja programada canviada.</p>'}
       </div>
-    </section>
+      <div class="fila" style="justify-content:flex-end;margin-top:16px">
+        ${hiHaCanvis ? `<span class="muted" style="font-size:13px">${prop ? `${ap.filter((c) => c.proposta).length} cites noves · ${ap.filter((c) => c.motor).length + prop.cancelades.length} de ja programades canviades pel motor · ` : ''}${canvis.length} mogudes per tu</span>` : ''}
+        <button class="btn fosc" onclick="confirma()" ${hiHaCanvis ? '' : 'disabled'}>${confirmat ? 'Confirmar igualment' : 'Confirmar els canvis'}</button>
+      </div>
+    </section>`)
+}
 
-    ${propostes.length ? `<section class="card"><p class="eyebrow">Propostes de planificació pendents · ${propostes.length}</p><div style="margin-top:6px">
-      ${propostes.map((p) => `<div class="llista-fila"><span class="punt ${p.feasible ? '' : 'vermell'}"></span>
-        <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(p.reason.text)}</p><p class="muted" style="margin-top:2px;font-size:13px">${diaHora(p.created_at)}</p></div>
-        <a class="btn fosc" href="${enllacProposta(p.id, id)}">${p.feasible ? 'Revisar' : 'Veure causa'}</a></div>`).join('')}</div></section>` : ''}`)
+function bannerProposta() {
+  const alt = altActual(), nous = ap.filter((c) => c.proposta).length
+  const d0 = Object.fromEntries((alt.metrics?.per_participant || []).map((x) => [x.participant_id, x.d0]))
+  const pids = [...new Set(ap.filter((c) => c.proposta).map((c) => c.participant_id))]
+  return `<section class="card" style="border:2px dashed var(--indigo);padding:18px 22px">
+    <div class="fila" style="justify-content:space-between;gap:14px">
+      <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${ap.filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
+      <button class="btn" style="min-height:40px" onclick="descartaProposta()">Descartar proposta</button></div>
+    <div class="fila" style="gap:8px;margin-top:12px">
+      ${prop.proposta.alternatives.map((a, i) => `<button class="chip ${a.profile === prop.profile ? 'fosc' : ''}" onclick="canviaAlternativa('${a.profile}')">${String.fromCharCode(65 + i)} · ${esc(a.label)}${a.recommended ? ' ★' : ''}</button>`).join('')}</div>
+    <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.6">D0 que quedarà fixat en confirmar: ${pids.map((q) => `<b>${q}</b> ${d0[q] ? curt(d0[q]) : '—'}`).join(' · ')}</p>
+  </section>`
 }
 
 // Columna esquerra: participants o recursos, per filtrar el calendari
@@ -208,11 +276,13 @@ function blocs(llista, h0, perCita) {
     const top = (minuts(c.start) - h0 * 60) * PX, alt = Math.max((minuts(c.end) - minuts(c.start)) * PX, 18) - 2
     const av = perCita.get(c.id), mogut = canviada(c), feta = c.status === 'done'
     const fosc = !feta
-    return `<div data-cita="${c.id}" onpointerdown="agafa(event,'${c.id}')" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}\n${c.resource_ids.map(nomRecurs).join(', ')}${av ? '\n⚠ ' + av.join('\n⚠ ') : ''}"
+    const nova = c.proposta, motor = c.motor, cl = color(c.participant_id)
+    const fons = feta ? '#C9CDDD' : nova ? `repeating-linear-gradient(45deg,${cl}33,${cl}33 6px,${cl}14 6px,${cl}14 12px)` : cl
+    const vora = av ? 'box-shadow:0 0 0 2.5px var(--vermell);' : nova ? `box-shadow:inset 0 0 0 2px ${cl};` : motor ? 'box-shadow:0 0 0 2.5px var(--taronja);' : mogut ? 'box-shadow:0 0 0 2px var(--taronja);' : ''
+    return `<div data-cita="${c.id}" onpointerdown="agafa(event,'${c.id}')" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}\n${c.resource_ids.map(nomRecurs).join(', ')}${nova ? '\nProposta del motor, sense validar' : motor ? '\nReprogramada pel motor (abans ' + dia(orig[c.id].date) + ' ' + orig[c.id].start + ')' : ''}${av ? '\n⚠ ' + av.join('\n⚠ ') : ''}"
       style="position:absolute;top:${top}px;height:${alt}px;left:calc(${(k / n) * 100}% + 2px);width:calc(${100 / n}% - 4px);border-radius:9px;padding:3px 7px;overflow:hidden;box-sizing:border-box;user-select:none;touch-action:none;cursor:${feta ? 'default' : 'grab'};
-      background:${feta ? '#C9CDDD' : color(c.participant_id)};color:#fff;font-size:11px;line-height:1.25;
-      ${av ? 'box-shadow:0 0 0 2.5px var(--vermell);' : mogut ? 'box-shadow:0 0 0 2px var(--taronja);' : ''}">
-      <b>${c.start}</b> ${esc(c.participant_id)}${alt > 34 ? `<br>${esc(c.activity_name)}` : ''}</div>`
+      ${destacades.has(c.id) ? 'outline:3px solid #FFC400;outline-offset:2px;z-index:5;animation:pulsa 1s 4;' : ''}background:${fons};color:${nova ? 'var(--text)' : '#fff'};font-size:11px;line-height:1.25;${vora}">
+      <b>${c.start}</b> ${esc(c.participant_id)}${nova ? ' <span style="font-size:9px;font-weight:800;letter-spacing:.05em">NOVA</span>' : motor ? ' ↻' : ''}${alt > 34 ? `<br>${esc(c.activity_name)}` : ''}</div>`
   }).join('')
 }
 
@@ -246,6 +316,8 @@ function agafa(ev, cid) {
     etiqueta.remove()
     if (!mogut) return
     c.date = destí.date; c.start = hhmm(destí.start); c.end = hhmm(destí.start + dur)
+    if (c.proposta || c.motor) c.editat = true
+    destacades = new Set()
     confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
   }
   window.addEventListener('pointermove', mou); window.addEventListener('pointerup', deixa); window.addEventListener('pointercancel', deixa)
@@ -260,17 +332,36 @@ function desfes() {
   ap.forEach((c) => { if (orig[c.id]) Object.assign(c, orig[c.id]) })
   confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
 }
-async function guardaPla() {
-  const canvis = ap.filter(canviada)
-  if (avisos().llista.length && !confirmat) { confirmat = true; missatge = 'Hi ha avisos a la planificació. Si ho tens clar, torna a clicar «Guardar igualment».'; dibuixa(); return }
+async function confirma() {
+  const canvis = ap.filter((c) => canviada(c) && !c.motor)
+  if (avisos().llista.some((a) => a.tipus !== 'motor') && !confirmat) { confirmat = true; missatge = 'Hi ha avisos a la planificació (cites solapades, recursos ocupats…). Si ho tens clar, torna a clicar «Confirmar igualment».'; dibuixa(); return }
   confirmat = false
-  if (!EN_LINIA) { missatge = 'Obert amb doble clic: els canvis es queden com a esborrany en aquest navegador.'; dibuixa(); return }
+  if (!EN_LINIA) {   // doble clic: tot es queda en aquesta pàgina
+    if (prop) {
+      const d0 = Object.fromEntries((altActual().metrics?.per_participant || []).map((x) => [x.participant_id, x.d0]))
+      ap.filter((c) => c.proposta).forEach((c) => { c.proposta = false; c.status = 'confirmed' })
+      ap.forEach((c) => { delete c.motor; delete c.editat; orig[c.id] = { date: c.date, start: c.start, end: c.end } })
+      items.forEach((p) => { if (d0[p.id] && !p.d0) p.d0 = d0[p.id] })
+      prop = null; missatge = 'Proposta confirmada: cites guardades i D0 fixat. (Amb doble clic només es veu en aquesta pàgina.)'
+    } else { desaEsborrany(); missatge = 'Obert amb doble clic: els canvis es queden com a esborrany en aquest navegador.' }
+    dibuixa(); return
+  }
   try {
-    for (const c of canvis) await api('PUT', `/appointments/${c.id}`, { date: c.date, start: c.start, end: c.end })
-    canvis.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
-    desaEsborrany(); missatge = `${canvis.length} cites guardades.`
+    let manuals = []
+    if (prop) {
+      manuals = ap.filter((c) => c.proposta && c.editat).map((c) => ({ ...c }))
+      await api('POST', `/proposals/${prop.id}/approve`, { profile: prop.profile })
+      prop = null
+      await carregaAp()
+    }
+    const aMoure = [...canvis]
+    manuals.forEach((m) => { const c = ap.find((q) => q.participant_id === m.participant_id && q.visit_id === m.visit_id && q.activity_id === m.activity_id); if (c) { Object.assign(c, { date: m.date, start: m.start, end: m.end }); aMoure.push(c) } })
+    for (const c of aMoure) await api('PUT', `/appointments/${c.id}`, { date: c.date, start: c.start, end: c.end })
+    aMoure.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
+    desaEsborrany(); missatge = 'Canvis confirmats. El D0 ha quedat fixat.'
   } catch (e) {
-    missatge = `El servidor encara no permet moure cites a mà (falta la crida PUT /appointments/{id}). Els canvis queden com a esborrany en aquest navegador. (${esc(e.message)})`
+    missatge = `La proposta s'ha confirmat, però el servidor encara no permet moure cites a mà (falta PUT /appointments/{id}); els teus ajustos queden com a esborrany en aquest navegador. (${esc(e.message)})`
+    desaEsborrany()
   }
   dibuixa()
 }
@@ -281,27 +372,33 @@ async function carregaCal(m) {
   if (!EN_LINIA) { cal[m] = D.resources_calendar?.from === m ? D.resources_calendar : { resources: [] }; return }
   try { cal[m] = await api('GET', `/resources/calendar?from=${m}&to=${sumaDies(m, 4)}`) } catch (e) { cal[m] = { resources: [] } }
 }
-async function vesSetmana(n, m) { setm = m || sumaDies(setm, n); await carregaCal(setm); dibuixa() }
+async function vesSetmana(n, m) { if (!m) destacades = new Set(); setm = m || sumaDies(setm, n); await carregaCal(setm); dibuixa() }
 function vesAvui() { vesSetmana(0, dillunsAvui()) }
 
 inicia(async () => {
   await carregaComuna()
   id = param('id') || D.studies.items[0].id
   items = participantsDe(id)
-  await carrega({ resources: '/resources', appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
+  await carrega({ resources: '/resources' })
   recursos = D.resources?.items || []
-  const ids = new Set(items.map((p) => p.id))
-  const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
-  const vist = new Set()
-  ap = brut.filter((c) => ids.has(c.participant_id) && c.status !== 'cancelled' && !vist.has(c.id) && vist.add(c.id)).map((c) => ({ ...c }))
-  ap.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
-  try { const m = JSON.parse(localStorage.getItem(clauPla())) || {}; ap.forEach((c) => { if (m[c.id]) Object.assign(c, m[c.id]) }) } catch (e) { /* res */ }
+  await carregaAp()
   const primera = ap.map((c) => c.date).sort()[0]
   setm = dilluns(primera || D.meta.today)
   await carregaCal(setm)
   lateral('estudis')
   dibuixa()
 })
+
+async function carregaAp() {
+  await carrega({ appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
+  items = participantsDe(id)
+  const ids = new Set(items.map((p) => p.id))
+  const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
+  const vist = new Set()
+  ap = brut.filter((c) => ids.has(c.participant_id) && c.status !== 'cancelled' && !vist.has(c.id) && vist.add(c.id)).map((c) => ({ ...c }))
+  ap.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
+  try { const m = JSON.parse(localStorage.getItem(clauPla())) || {}; ap.forEach((c) => { if (m[c.id]) Object.assign(c, m[c.id]) }) } catch (e) { /* res */ }
+}
 </script>
 </body>
 </html>
