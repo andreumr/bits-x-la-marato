@@ -81,6 +81,7 @@ def edit_slots(resource_id: str, body: SlotsIn, dry_run: bool = False,
                 "at": at, "actor": role.header, "role": role.kind, "entity": {"type": "resource", "id": resource_id},
                 "before": {"date": body.date, "slots": before}, "after": change,
                 "reason": "Canvi de franges", "validation": "not_required"})
+            services.close_stale_calendar_alerts(conn)  # la secció ha carregat disponibilitat (E08)
         return {"saved": True, "proposal_id": None}
 
     # Afecta cites: el canvi queda pendent fins que coordinació validi la proposta.

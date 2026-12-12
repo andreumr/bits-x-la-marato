@@ -52,7 +52,38 @@ def create_proposal(conn, reason: dict, core: dict, extra: dict | None = None) -
         "resource_ids": resources, "participant_ids": affected,
         "proposal_id": proposal["id"], "created_at": at, "status": "open",
     })
+    sync_calendar_warnings(conn, core.get("warnings", []), at)
     return proposal
+
+
+# ============================================================================ avisos (E08)
+def sync_calendar_warnings(conn, warnings: list[dict], at: str) -> None:
+    """Avisos de calendari sense actualitzar → alertes informatives (type info, sense proposta, no cal fer res).
+
+    Una alerta per recurs, amb kind = "calendar_outdated". No es dupliquen: si ja n'hi ha una d'oberta per al
+    mateix recurs, s'actualitza. Es tanquen soles quan el calendari ja està carregat fins on calia."""
+    close_stale_calendar_alerts(conn)
+    open_by_resource = {a["resource_ids"][0]: a for a in repo.list_alerts(conn, "open")
+                        if a.get("kind") == "calendar_outdated"}
+    for w in warnings:
+        if w.get("kind") != "calendar_outdated":
+            continue
+        body = {"type": "info", "priority": 4, "kind": w["kind"], "title": w["title"], "cause": w["cause"],
+                "resource_ids": w["resource_ids"], "participant_ids": w["participant_ids"],
+                "section": w.get("section"), "loaded_until": w.get("loaded_until"),
+                "needed_until": w["needed_until"], "proposal_id": None}
+        if old := open_by_resource.get(w["resource_ids"][0]):
+            repo.update_alert(conn, {**old, **body, "needed_until": max(old["needed_until"], w["needed_until"])})
+        else:
+            repo.insert_alert(conn, {**body, "created_at": at, "status": "open"})
+
+
+def close_stale_calendar_alerts(conn) -> None:
+    """Tanca els avisos de calendari d'un recurs que ja té la disponibilitat carregada fins on calia."""
+    loaded = repo.calendar_loaded_until(conn)
+    for a in repo.list_alerts(conn, "open"):
+        if a.get("kind") == "calendar_outdated" and loaded.get(a["resource_ids"][0], "") >= a["needed_until"]:
+            repo.update_alert(conn, {**a, "status": "resolved"})
 
 
 # ============================================================================ validar
@@ -131,6 +162,7 @@ def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
         if p.get("slot_change"):
             sc = p["slot_change"]
             repo.replace_slots(conn, sc["resource_id"], sc["date"], sc["slots"])
+            close_stale_calendar_alerts(conn)
 
         p["status"] = "approved"
         p["resolved"] = {"at": at, "by": actor, "profile": profile, "reason": None}

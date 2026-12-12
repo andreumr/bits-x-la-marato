@@ -102,6 +102,9 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
   { "cause": "No hi ha cap franja de PET…", "blocking": { "resources": ["PET01"], "rules": ["R02"] },
     "affected": ["P001", "P002"], "suggestions": ["Habilitar franges extraordinàries de PET"] }
   ```
+  Si la detecta la comprobación previa de capacidad (E09, sin ejecutar el motor), lleva además `check`:
+  `{ "kind": "capacity", "group": "PET", "from": "…", "to": "…", "tasks": 14, "demand_min": 1820, "capacity_min": 0 }`.
+  Se trata igual que cualquier propuesta inviable: alerta `critical` con la misma `cause`.
 - `resolved` (cuando ya no está pendiente): `{ "at": "…", "by": "coord", "profile": "min_changes", "reason": null }`.
 
 ### Alert (alerta)
@@ -111,6 +114,18 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
   "resource_ids": ["PET01"], "participant_ids": ["P001"],
   "proposal_id": "PR-013", "created_at": "2027-02-01T12:00", "status": "open" }
 ```
+- **Aviso de calendario sin actualizar (E08):** alerta `type: "info"` **sin propuesta** (`proposal_id: null`) y con
+  `kind: "calendar_outdated"`. No hay nada que validar ni alternativas: solo informa. Una por recurso:
+  ```json
+  { "id": "AL-7", "type": "info", "priority": 4, "kind": "calendar_outdated",
+    "title": "Disponibilitat sense actualitzar: Neuropsicologia 1",
+    "cause": "Neuropsicologia 1 (NPS01) només té la disponibilitat carregada fins al 9 de febrer; la planificació la necessita fins al 22 de març.",
+    "resource_ids": ["NPS01"], "participant_ids": ["P001", "…"], "section": "neuropsicologia",
+    "loaded_until": "2027-02-09", "needed_until": "2027-03-22",
+    "proposal_id": null, "created_at": "…", "status": "open" }
+  ```
+  Sale al planificar (la planificación sigue igual), no se duplica y se cierra sola cuando la sección carga la
+  disponibilidad hasta `needed_until`. La ve coordinación y la sección del recurso.
 
 ### Request (solicitud del participante)
 ```json

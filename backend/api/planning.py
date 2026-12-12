@@ -63,6 +63,7 @@ def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids
         raise EngineUnavailable()
     core.setdefault("infeasibility", None)
     core.setdefault("alternatives", [])
+    core.setdefault("warnings", [])  # avisos que no aturen la planificació (E08)
     return core
 
 

@@ -72,6 +72,7 @@ def test_e06_pet_blocked_is_explained(state):
     inf = core["infeasibility"]
     assert inf["blocking"] == {"resources": ["PET01"], "rules": ["R02-window-S"]}
     assert len(inf["affected"]) == 10 and "1 de febrer al 31 de març" in inf["cause"]
+    assert inf["check"]["kind"] == "capacity"  # ho detecta la comprovació prèvia, sense executar el motor
 
 
 def test_e05_availability_is_explained(state):

@@ -20,7 +20,7 @@ import copy
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import incidents
+from . import incidents, prechecks
 from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, solve
 from .validator import validate, violation_key
 
@@ -54,9 +54,15 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     pids = [p for p in pids if next(x for x in work["participants"] if x["id"] == p)["study_id"] == study]
 
     planner = _Planner(work, protocol, pids)
+    # 1. comprovacions prèvies: avisos que no aturen res (E08) i bloquejos que fan innecessari el motor (E09)
+    warnings = prechecks.warnings(planner)
+    if blocked := prechecks.check(planner, incident):
+        return {"feasible": False, "alternatives": [], "infeasibility": blocked, "warnings": warnings}
+    # 2. motor; 3. validador (més avall, per a cada alternativa)
     firm = planner.plan_firm(time_limit_s, initial=reason["type"] == "initial_plan")
     if firm is None:
-        return {"feasible": False, "alternatives": [], "infeasibility": planner.diagnose(incident)}
+        return {"feasible": False, "alternatives": [], "infeasibility": planner.diagnose(incident),
+                "warnings": warnings}
 
     alternatives = []
     base_violations = {violation_key(v) for v in validate(base)}
@@ -78,7 +84,7 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     for a in alternatives:
         a["recommended"] = a["profile"] == rec
     alternatives.sort(key=lambda a: PROFILES.index(a["profile"]))
-    return {"feasible": True, "alternatives": alternatives, "infeasibility": None}
+    return {"feasible": True, "alternatives": alternatives, "infeasibility": None, "warnings": warnings}
 
 
 class _Planner:

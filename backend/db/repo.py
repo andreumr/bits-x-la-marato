@@ -88,6 +88,12 @@ def resource_groups(conn, with_resources: bool = True) -> list[dict]:
     return groups
 
 
+def calendar_loaded_until(conn) -> dict[str, str]:
+    """Última data amb alguna franja carregada (lliure o ocupada), per recurs."""
+    return {r["resource_id"]: r["last"] for r in
+            _rows(conn, "SELECT resource_id, MAX(date) AS last FROM calendar_slots GROUP BY resource_id", [])}
+
+
 def calendar_slots(conn, date_from: str | None = None, date_to: str | None = None,
                    resource_ids: list[str] | None = None) -> list[dict]:
     """Disponibilitat (FREE / BUSY), sense reserves."""

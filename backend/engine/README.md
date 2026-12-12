@@ -5,11 +5,24 @@
 | `solver.py` | `propose(state, reason, ...)`: orquestra la planificació, el diff, les mètriques, la comprovació i el diagnòstic |
 | `model.py` | model CP-SAT: col·loca tasques (participant, visita, activitat) respectant totes les regles |
 | `incidents.py` | aplica una incidència, un canvi de franges o una sol·licitud sobre una còpia de l'estat |
+| `prechecks.py` | comprovacions prèvies, sense CP-SAT: calendaris sense actualitzar (E08) i capacitat (E09) |
 | `validator.py` | `validate(state)`: infraccions regla a regla, independent del solver |
 | `protocol_checks.py` | `check_protocol(protocol, resource_groups)`: comprovacions en publicar un protocol |
 | `precalc.py` | precalcula els escenaris de la demo a `data/scenarios/` (`make precalc`) |
 
 ## Com planifica
+
+Pipeline: **comprovacions prèvies → motor → validador**.
+
+- **Comprovacions prèvies** (`prechecks.py`, mil·lisegons, sobre l'estat amb la incidència ja aplicada):
+  - *Capacitat (E09) — bloqueja.* Per a cada grup de recursos i interval de dies, les proves que per força hi han
+    d'anar (durada + marge) no poden superar el temps lliure dels recursos, descomptant les cites que no es mouen. És
+    una condició necessària: si falla, segur que no hi ha agenda, i no s'executa el motor. Es retorna una inviabilitat
+    amb el mateix format que el diagnòstic (la API en fa una proposta inviable amb alerta crítica). E06 també surt aquí.
+  - *Calendari sense actualitzar (E08) — només avisa.* Un recurs que cal no té franges carregades (ni lliures ni
+    ocupades) a partir d'una data dins del període a planificar; els dies buits enmig del calendari són dies que no
+    treballa. La planificació continua; `propose` retorna `warnings` i la API en fa alertes `info` sense proposta.
+- **Motor** (CP-SAT, a sota) i **validador** per a cada alternativa.
 
 - **Selecció i basal** (les visites fins a la de l'àncora) en ferm i de tots els participants alhora.
 - **Seguiments** com a cites provisionals: un model petit per participant, sense recursos (no els reserven).
@@ -37,7 +50,9 @@
 
 ## Si no hi ha solució
 
-Diagnòstic, de més concret a més general (mai s'aplica cap relaxació):
+Abans del motor, les comprovacions prèvies ja descarten els casos de capacitat clara i de calendaris sense
+carregar (vegeu a dalt). Si el motor no troba agenda, diagnòstic de més concret a més general (mai s'aplica cap
+relaxació):
 1. activitats sense cap dia possible: per un grup de recursos (E06) o per la disponibilitat del participant;
 2. un participant que no té solució ni tot sol (E05);
 3. cites d'altres participants fixades que ho impedeixen;
