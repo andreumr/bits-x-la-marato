@@ -519,8 +519,18 @@ function avisResultat(a) {
   const n = D.participants?.items.length || 0
   return `<p class="avis taronja" style="margin-top:12px;font-size:13px;line-height:1.5">El resultat de ${esc(a.id)} passa de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies. ${n} ${n === 1 ? 'participant pot tenir' : 'participants poden tenir'} cites posteriors que s'hauran de replanificar: en publicar el protocol et sortirà un avís a Avisos.</p>`
 }
-function avisCanviResultat() {
+async function avisCanviResultat() {
   const canvis = canvisResultat(); if (!canvis.length) return
+  if (EN_LINIA) {
+    // Avís real: participants de l'estudi que encara no han acabat
+    const ids = (D.participants?.items || []).filter((p) => !['withdrawn', 'finished', 'not_eligible'].includes(p.status)).map((p) => p.id)
+    try {
+      await api('POST', '/alerts', { type: 'conflict', priority: 2, title: `Canvi de protocol: resultat de ${canvis.map((c) => c.a.id).join(', ')}`,
+        cause: canvis.map((c) => `${c.a.name}: de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies`).join(' · ') + '. Cal revisar les cites que depenen d\'aquest resultat.',
+        participant_ids: ids, href: 'planificar.html?id=' + prot.study_id, accio: 'Replanificar' })
+    } catch (e) { /* l'avís no és crític */ }
+    return
+  }
   demoAfegeixAlerta({ id: 'DM-E04', type: 'conflict', priority: 2, title: `Canvi de protocol: resultat de ${canvis.map((c) => c.a.id).join(', ')}`,
     cause: canvis.map((c) => `${c.a.name}: de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies`).join(' · ') + '. Cal revisar les cites que depenen d\'aquest resultat.',
     resource_ids: [], participant_ids: (D.participants?.items || []).map((p) => p.id), proposal_id: null, created_at: (D.meta?.today || '2027-01-31') + 'T09:20', status: 'open',
@@ -607,12 +617,13 @@ async function guardaEsborrany() {
   guarda(); avisPas = "Esborrany guardat en aquest navegador. A Estudis hi sortirà com a esborrany; a l'Inici no."; dibuixa()
 }
 async function publica() {
-  avisCanviResultat()
+  if (!EN_LINIA) { await avisCanviResultat() }
   if (!EN_LINIA) { publicat = { version: prot.version }; prot.status = 'published'; try { localStorage.removeItem(clauDesat()) } catch (e) { /* res */ } dibuixa(); return }
   if (!(await desaServidor(true))) return
   enviant = true; dibuixa()
   try {
     publicat = await api('POST', `/studies/${prot.study_id}/protocol/publish`, { version: prot.version })
+    await avisCanviResultat()
     prot.status = 'published'
     try { localStorage.removeItem(clauDesat()) } catch (e) { /* res */ }
     avisPas = ''

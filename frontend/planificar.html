@@ -367,7 +367,7 @@ async function confirma() {
     aMoure.forEach((c) => { orig[c.id] = { date: c.date, start: c.start, end: c.end } })
     desaEsborrany(); missatge = 'Canvis confirmats. El D0 ha quedat fixat.'
   } catch (e) {
-    missatge = `La proposta s'ha confirmat, però el servidor encara no permet moure cites a mà (falta PUT /appointments/{id}); els teus ajustos queden com a esborrany en aquest navegador. (${esc(e.message)})`
+    missatge = `No s'han pogut desar tots els canvis: ${esc(e.message)}. Els teus ajustos queden com a esborrany en aquest navegador.`
     desaEsborrany()
   }
   dibuixa()

@@ -58,8 +58,30 @@ const GESTIO = [
   ['E12', 'Visita completada amb un esdeveniment advers actiu', 'Genera un avís i marca la fitxa de P001'],
 ]
 
+// Connectat a l'API: cada escenari fa canvis de veritat a la base de dades (cites, franges, participants, avisos)
+async function gestioReal(id, est) {
+  try {
+    if (id === 'E10') {
+      const rut = await api('GET', '/participants/P001')
+      const cita = rut.appointments.find((c) => ['proposed', 'confirmed'].includes(c.status) && !c.provisional && c.date >= D.meta.today)
+      if (!cita) throw new Error('P001 no té cap cita futura: planifica-la primer des de Planificar.')
+      pensant('P001 demana canviar una cita i el motor busca alternatives…')
+      await api('POST', '/requests', { type: 'change', appointment_id: cita.id, message: 'No puc venir aquest dia, podria ser un altre?' }, 'participant:P001')
+      window.location.href = 'avisos.html'; return
+    }
+    if (id === 'E07') pensant('Neuropsicologia tanca una franja i el motor busca com replanificar…')
+    const r = await api('POST', '/demo/scenarios/' + id)
+    if (id === 'E07') window.location.href = 'proposta.html?id=' + r.proposal_id
+    else if (id === 'E08') window.location.href = 'agenda.html#seccions'
+    else if (id === 'E11') window.location.href = `planificar.html?id=${est}`
+    else if (id === 'E09' && !r.alert) { missatge = r.message; dibuixa() }
+    else window.location.href = 'avisos.html'
+  } catch (e) { missatge = `${id}: ${e.message}`; dibuixa() }
+}
+
 async function gestio(id) {
   const est = estudiActiu()
+  if (EN_LINIA) { await gestioReal(id, est); return }
   if (id === 'E07') demoAfegeixAlerta({ id: 'DM-E07', type: 'conflict', priority: 2, title: 'Neuropsicologia ha canviat la disponibilitat del dt 9 feb', cause: 'La secció ha tancat 08:00–12:00. Afecta la cita proposada de P003 (Avaluació neuropsicològica). No s\'ha confirmat cap conflicte: cal replanificar.', resource_ids: ['NPS01'], participant_ids: ['P003'], proposal_id: null, created_at: ara(), status: 'open', afectada: '2027-02-09', href: `planificar.html?id=${est}`, accio: 'Replanificar' })
   if (id === 'E08') { window.location.href = 'agenda.html#seccions'; return }
   if (id === 'E09') { window.location.href = 'avisos.html'; return }
@@ -74,9 +96,11 @@ async function gestio(id) {
   }
   window.location.href = 'avisos.html'
 }
-function reinicia() {
+async function reinicia() {
+  if (EN_LINIA) { try { await api('POST', '/demo/reset'); missatge = 'Demo reiniciada: la base de dades torna a l\'estat inicial (sense cites planificades).' } catch (e) { missatge = e.message } }
   try { ['assaighub_demo', 'assaighub_part_P001', 'assaighub_part_P003'].forEach((k) => localStorage.removeItem(k)) } catch (e) { /* res */ }
-  missatge = 'Demo reiniciada: sense esdeveniments de demo.'; dibuixa()
+  if (!EN_LINIA) missatge = 'Demo reiniciada: sense esdeveniments de demo.'
+  await carregaComuna(); dibuixa()
 }
 
 function dibuixa() {
@@ -93,7 +117,7 @@ function dibuixa() {
         ${GESTIO.map(([id, t, d]) => `<div class="llista-fila"><span class="chip">${id}</span><div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${t}</p><p class="muted" style="margin-top:2px;font-size:13px">${d}</p></div>
           <button class="btn fosc" style="min-height:40px" onclick="gestio('${id}')">Simular</button></div>`).join('')}
       </div>
-      <div class="fila" style="margin-top:14px"><button class="btn" onclick="reinicia()">Reiniciar la demo</button><span class="muted" style="font-size:12px">Esborra els avisos i les dades de demo d'aquest navegador.</span></div>
+      <div class="fila" style="margin-top:14px"><button class="btn" onclick="reinicia()">Reiniciar la demo</button><span class="muted" style="font-size:12px">${EN_LINIA ? "Restaura la base de dades a l'estat inicial." : "Esborra els avisos i les dades de demo d'aquest navegador."}</span></div>
       ${missatge ? `<p class="avis taronja" style="margin-top:12px">${esc(missatge)}</p>` : ''}
     </section>`)
 }

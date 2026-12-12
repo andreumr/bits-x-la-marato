@@ -40,7 +40,7 @@ function dibuixa() {
       <div class="fila" style="justify-content:space-between">${controlSetmana(dl, 'vesSetmana(-7)', 'vesSetmana(7)', 'vesAvui()')}
         <div class="fila" style="gap:14px;font-size:12px;font-weight:600">
           ${D.studies.items.filter((x) => x.status === 'active').map((x) => `<span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:${colorEstudi(x.id)}"></i>${esc(x.name)}</span>`).join('')}
-          ${demoLlegeix().estudiFictici ? `<span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:#B44F7C"></i>Estudi fictici</span>` : ''}
+          ${!EN_LINIA && demoLlegeix().estudiFictici ? `<span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:#B44F7C"></i>Estudi fictici</span>` : ''}
           <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:#EEF0F8;border:1px dashed var(--anil)"></i>Ús extern</span>
           <span class="fila" style="gap:6px"><i style="width:11px;height:11px;border-radius:3px;background:var(--vermell-fons);border:1px solid var(--vermell)"></i>Incidència</span>
         </div>
@@ -55,6 +55,7 @@ function dibuixa() {
 
 // E07 / E08 · estat de la disponibilitat que publica cada secció
 function seccions() {
+  if (EN_LINIA) return seccionsReals()
   const noms = { neurologia: 'Neurologia', neuropsicologia: 'Neuropsicologia', infermeria: 'Infermeria', imatge: 'Imatge' }
   const llista = [...new Set(recursos.map((r) => r.section).filter(Boolean))]
   const o = demoLlegeix(), rec = o.recordatoris || {}
@@ -73,6 +74,27 @@ function seccions() {
   return `<section class="card" id="seccions"><p class="eyebrow">Disponibilitat per secció</p>
     <p class="muted" style="margin-top:6px;font-size:13px">Cada responsable de secció publica les franges del mes. Si no ho ha fet, pots recordar-l'hi i, si persisteix, escalar-ho.</p>
     <div style="margin-top:6px">${llista.map(fila).join('')}</div></section>`
+}
+// Connectat: l'estat surt de les franges publicades a la base de dades
+function seccionsReals() {
+  const canvi = D.alerts.items.find((a) => a.type === 'pending_validation' && /franges/i.test(a.title))
+  const fila = (s) => {
+    const p = s.pending_months.length
+    const meu = canvi && canvi.resource_ids.some((r) => recursos.find((x) => x.id === r)?.section === s.section)
+    return `<div class="llista-fila"><span class="punt ${p ? 'taronja' : ''}"></span>
+      <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(s.label)}</p>
+        <p class="muted" style="margin-top:2px;font-size:13px">${p ? `Pendent: ${s.pending_months.map((m) => MESOS_LLARGS[+m.slice(5, 7) - 1]).join(', ')} sense publicar` : 'Disponibilitat al dia'}${s.reminder_at ? ` · recordatori enviat el ${curt(s.reminder_at)}` : ''}${s.escalated_at ? ` · escalat el ${curt(s.escalated_at)}` : ''}</p>
+        ${meu ? `<p style="margin-top:4px;font-size:13px;color:var(--vermell)">Canvi recent: ${esc(canvi.title)}. <a href="proposta.html?id=${canvi.proposal_id}">Veure proposta</a></p>` : ''}</div>
+      ${p ? `<button class="btn" style="min-height:38px" onclick="notifica('${s.section}','reminder')" ${s.reminder_at ? 'disabled' : ''}>${s.reminder_at ? 'Recordatori enviat' : 'Enviar recordatori'}</button>
+        <button class="btn ${s.reminder_at ? 'vermell' : ''}" style="min-height:38px" onclick="notifica('${s.section}','escalate')" ${s.escalated_at ? 'disabled' : ''}>${s.escalated_at ? 'Escalat' : 'Escalar'}</button>` : ''}</div>`
+  }
+  return `<section class="card" id="seccions"><p class="eyebrow">Disponibilitat per secció</p>
+    <p class="muted" style="margin-top:6px;font-size:13px">Cada responsable de secció publica les franges del mes. Si no ho ha fet, pots recordar-l'hi i, si persisteix, escalar-ho.</p>
+    <div style="margin-top:6px">${D.sections.items.map(fila).join('')}</div></section>`
+}
+async function notifica(sec, kind) {
+  await api('POST', `/sections/${sec}/notify`, { kind })
+  await carrega({ sections: '/sections/status' }); dibuixa()
 }
 function recorda(sec) { demoCanvia((o) => { ((o.recordatoris ||= {})[sec] ||= {}).recordatori = D.meta.today }); dibuixa() }
 function escala(sec) { demoCanvia((o) => { ((o.recordatoris ||= {})[sec] ||= {}).escalat = D.meta.today }); dibuixa() }
@@ -145,7 +167,7 @@ function vesAvui() { vesSetmana(0, dillunsAvui()) }
 
 inicia(async () => {
   await carregaComuna()
-  await carrega({ resources: '/resources', appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
+  await carrega({ resources: '/resources', appointments_all: '/appointments?from=1900-01-01&to=2999-12-31', ...(EN_LINIA ? { sections: '/sections/status' } : {}) })
   recursos = D.resources.items
   const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
   const vist = new Set()

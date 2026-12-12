@@ -20,14 +20,19 @@ let d, afect      // a les dades d'exemple (doble clic) només hi ha P001
 let setmana = null
 let editant = false, avisEdicio = ''
 let retirant = false, impacte = null, errorAccio = ''
-const consentimentRetirat = () => demoLlegeix().consentiments?.[id]
+const consentimentRetirat = () => EN_LINIA
+  ? (d?.participant.status === 'withdrawn' ? ((d.history || []).find((h) => h.entity.type === 'participant' && h.after?.status === 'withdrawn')?.at || D.meta.today) : null)
+  : demoLlegeix().consentiments?.[id]
 
 // E02 · retirar el consentiment: s'alliberen les cites i el motor replanifica A01 abans de qualsevol altra prova
 async function retiraConsentiment() {
   errorAccio = ''
   if (EN_LINIA) {
-    try { const r = await api('POST', '/incidents', { scenario: 'E02', participant_id: id }); window.location.href = 'proposta.html?id=' + r.proposal.id; return }
-    catch (e) { errorAccio = e.message; retirant = false; dibuixa(); return }
+    try {
+      await api('POST', `/participants/${id}/withdraw`, { reason: 'Retirada del consentiment' })
+      await carrega({ ['participant_' + id]: '/participants/' + id }); d = D['participant_' + id]; afect = citesAfectades()
+      retirant = false; impacte = null; dibuixa(); return
+    } catch (e) { errorAccio = e.message; retirant = false; dibuixa(); return }
   }
   demoCanvia((o) => { (o.consentiments ||= {})[id] = D.meta?.today })
   retirant = false; dibuixa()
@@ -76,7 +81,7 @@ function dibuixa() {
           <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
           <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
           ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
-          ${demoLlegeix().ae?.[id] ? '<span class="chip taronja">Esdeveniment advers pendent de revisió</span>' : ''}
+          ${tagAE(id) ? '<span class="chip taronja">Esdeveniment advers pendent de revisió</span>' : ''}
         </div>
         <div class="fila" style="gap:8px;margin-top:14px">
           <button class="btn blanc" style="min-height:40px" onclick="editant=true;avisEdicio='';dibuixa()">✎ Editar dades</button>
@@ -88,11 +93,11 @@ function dibuixa() {
 
     ${errorAccio ? `<p class="error">${esc(errorAccio)}</p>` : ''}
     ${retirant ? `<div class="avis vermell"><span class="punt vermell"></span><div style="flex:1 1 300px"><p style="font-weight:800;font-size:15px">Retirar el consentiment de ${p.id}?</p>
-      <p style="margin-top:2px;font-size:13px">S'alliberaran les seves ${d.appointments.length} cites i el motor farà una proposta que replanifica el consentiment (A01) abans de qualsevol altra prova. No canvia res fins que validis la proposta.</p></div>
+      <p style="margin-top:2px;font-size:13px">${EN_LINIA ? `S'alliberaran les seves ${d.appointments.filter((c) => c.date >= D.meta.today && c.status !== 'done').length} cites futures i deixarà de ser planificable. Queda a l'Historial.` : `S'alliberaran les seves ${d.appointments.length} cites i el motor farà una proposta que replanifica el consentiment (A01) abans de qualsevol altra prova. No canvia res fins que validis la proposta.`}</p></div>
       <button class="btn vermell" onclick="retiraConsentiment()">Sí, retirar</button><button class="btn" onclick="retirant=false;dibuixa()">Cancel·lar</button></div>` : ''}
     ${consentimentRetirat() ? `<div class="avis taronja"><span class="punt taronja"></span><div style="flex:1 1 300px"><p style="font-weight:800;font-size:15px">Consentiment retirat el ${curt(consentimentRetirat())}</p>
-      <p style="margin-top:2px;font-size:13px">Les cites s'han d'alliberar amb la proposta del motor, que replanifica A01 abans de qualsevol altra prova.${EN_LINIA ? '' : " (Amb doble clic s'obre la proposta d'exemple.)"}</p></div>
-      <a class="btn fosc" href="proposta.html?id=PR-014">Veure la proposta</a></div>` : ''}
+      <p style="margin-top:2px;font-size:13px">${EN_LINIA ? "Les cites futures s'han alliberat i el participant ja no es planifica." : "Les cites s'han d'alliberar amb la proposta del motor, que replanifica A01 abans de qualsevol altra prova. (Amb doble clic s'obre la proposta d'exemple.)"}</p></div>
+      ${EN_LINIA ? '<a class="btn fosc" href="historial.html">Veure l\'historial</a>' : '<a class="btn fosc" href="proposta.html?id=PR-014">Veure la proposta</a>'}</div>` : ''}
     ${finestres(d.windows, d.d0)}
 
     <div class="graella-2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
@@ -199,7 +204,7 @@ async function desaEdicio() {
   if (canvis.d0_min > canvis.d0_max || canvis.d0_preferred < canvis.d0_min || canvis.d0_preferred > canvis.d0_max) { avisEdicio = "El D0 preferit ha d'estar dins del rang."; dibuixa(); return }
   if (!canvis.availability.length || canvis.availability.some((a) => a.start >= a.end)) { avisEdicio = 'Revisa la disponibilitat: cal algun dia i una hora de fi posterior a la d\'inici.'; dibuixa(); return }
   let desat = 'a aquest navegador'
-  if (EN_LINIA) { try { await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { desat = 'a aquest navegador (el servidor encara no accepta editar participants)' } }
+  if (EN_LINIA) { try { await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { avisEdicio = e.message; dibuixa(); return } }
   if (desat) { try { localStorage.setItem(clauEdicio(), JSON.stringify(canvis)) } catch (e) {} }
   const canviaDisp = JSON.stringify(p.availability || []) !== JSON.stringify(canvis.availability)
   Object.assign(p, canvis)
@@ -271,7 +276,7 @@ inicia(async () => {
   if (EN_LINIA) await carrega({ ['participant_' + id]: '/participants/' + id })
   await carregaPropostes()
   d = D['participant_' + id]
-  try { const o = JSON.parse(localStorage.getItem(clauEdicio()) || 'null'); if (o && d) Object.assign(d.participant, o) } catch (e) {}
+  if (!EN_LINIA) { try { const o = JSON.parse(localStorage.getItem(clauEdicio()) || 'null'); if (o && d) Object.assign(d.participant, o) } catch (e) {} }
   afect = citesAfectades()
   lateral('estudis')
   dibuixa()

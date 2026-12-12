@@ -9,10 +9,10 @@ const API = location.port === '5173' ? '/api' : ''          // 5173 = servidor d
 const D = EN_LINIA ? {} : window.DADES
 
 // Crida a l'API. Si respon amb error, llança el missatge que ve del backend.
-async function api(metode, ruta, cos) {
+async function api(metode, ruta, cos, rol) {
   const r = await fetch(API + ruta, {
     method: metode,
-    headers: { 'X-Role': 'coord', ...(cos ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { 'X-Role': rol || 'coord', ...(cos ? { 'Content-Type': 'application/json' } : {}) },
     body: cos ? JSON.stringify(cos) : undefined,
   })
   const json = await r.json().catch(() => null)
@@ -36,13 +36,14 @@ function demoDesa(o) { try { localStorage.setItem(CLAU_DEMO, JSON.stringify(o)) 
 function demoCanvia(fn) { const o = demoLlegeix(); fn(o); demoDesa(o) }
 function demoAfegeixAlerta(a) { demoCanvia((o) => { o.alertes = [...(o.alertes || []).filter((x) => x.id !== a.id), a] }) }
 function fusionaDemo() {
+  if (EN_LINIA) return          // connectat: tot surt de la base de dades, res es barreja des del navegador
   const o = demoLlegeix()
   if (D.alerts?.items) (o.alertes || []).forEach((a) => { if (!D.alerts.items.some((x) => x.id === a.id)) D.alerts.items.push(a) })
   if (D.requests?.items) (o.sol || []).forEach((a) => { if (!D.requests.items.some((x) => x.id === a.id)) D.requests.items.push(a) })
 }
 // Cites d'un estudi fictici que comparteix recursos (E11)
 function citesFicticies() {
-  if (!demoLlegeix().estudiFictici) return []
+  if (EN_LINIA || !demoLlegeix().estudiFictici) return []   // connectat, l'estudi fictici és real (E11)
   const c = (n, d, i, f, rs, act) => ({ id: 'F-' + n, participant_id: 'F00' + n, estudi: 'ESTUDI-FICTICI', visit_id: 'S', activity_id: 'X', activity_name: act, date: d, start: i, end: f, resource_ids: rs, status: 'confirmed', location: { room: '', building: '' } })
   return [c(1, '2027-02-10', '08:00', '10:00', ['PET01', 'PET_SALA'], 'PET'), c(2, '2027-02-12', '08:00', '10:00', ['PET01', 'PET_SALA'], 'PET'), c(3, '2027-02-09', '09:00', '09:50', ['RM01', 'RM_SALA'], 'RM'), c(4, '2027-02-03', '10:00', '12:00', ['PET01', 'PET_SALA'], 'PET')]
 }
@@ -283,7 +284,7 @@ function llistaAvisos(estudi) {
   const href = (pid) => `proposta.html?id=${pid}${estudi ? '&estudi=' + encodeURIComponent(estudi) : ''}`
   const alertes = D.alerts.items.filter((a) => dEstudi(a.participant_ids)).map((a) => { const t = alerta(a.type); return {
     k: 'alerta', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
-    creat: a.created_at, afectada: dataAfectada(a.proposal_id) || a.afectada || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !dataAfectada(a.proposal_id) && !a.afectada && !!mesDeText(a.title + ' ' + a.cause), preventiva: a.type === 'preventive', id: a.id, recursos: a.resource_ids || [], estudiId: estudi || D.participants?.study_id,
+    creat: a.created_at, afectada: dataAfectada(a.proposal_id) || a.afectada || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !!a.mes_sencer || (!dataAfectada(a.proposal_id) && !a.afectada && !!mesDeText(a.title + ' ' + a.cause)), autoritzada: !!a.authorized, diesExtra: a.opened_days || [], preventiva: a.type === 'preventive', id: a.id, recursos: a.resource_ids || [], estudiId: estudi || D.participants?.study_id,
     href: a.href || (a.proposal_id ? href(a.proposal_id) : /actualitzar/i.test(a.title) ? 'agenda.html#seccions' : 'agenda.html'), accio: a.accio || (a.proposal_id ? 'Resoldre' : 'Veure'),
   } })
   const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => ({
@@ -311,6 +312,7 @@ function htmlAvisos(items, mostraEstudi) {
   const barra = `<div class="fila" style="justify-content:flex-end;gap:10px"><label class="fila" style="gap:8px;font-size:13px;font-weight:700;color:var(--text-suau)">Ordenar per
       <select onchange="FILTRE_AVISOS.ordre=this.value;dibuixa()" style="${camp}">${[['urgencia', 'Gravetat (el que més afecta primer)'], ['avis', "Data de l'avís (més recents)"], ['afectada', 'Data afectada (més properes)']].map(([v, l]) => `<option value="${v}" ${F.ordre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
   return `${barra}
+    ${F.error ? `<p class="error">${esc(F.error)}</p>` : ''}
     ${seccio('Alertes', 'alerta', 'Cap alerta oberta.')}
     ${seccio('Sol·licituds de participants', 'sol', 'Cap sol·licitud pendent.')}
     ${(() => { const l = vis.filter((x) => x.preventiva); return l.length ? `<section class="card"><p class="eyebrow">Avisos preventius · ${l.length} · no cal resoldre'ls ara</p><div style="margin-top:6px">${l.map(fila).join('')}</div></section>` : '' })()}`
@@ -328,11 +330,17 @@ function detallPreventiu(x) {
     for (let d = `${mesIso}-01`; d.slice(0, 7) === mesIso; d = sumaDies(d, 1)) { const wd = ((_d(d).getUTCDay() + 6) % 7) + 1; if (res[0].usual_weekdays.includes(wd)) h += (minutsDe(res[0].usual_end) - minutsDe(res[0].usual_start)) / 60 }
     cap = ` · capacitat habitual de ${esc(res[0].name)}: ${Math.round(h)} h`
   }
-  const aut = demoLlegeix().capacitat?.[x.id]
+  const aut = EN_LINIA ? x.autoritzada : demoLlegeix().capacitat?.[x.id]
   return `<p style="margin-top:6px;font-size:13px"><b>Recursos:</b> ${esc(noms)} · <b>Període:</b> ${mesIso ? MESOS_LLARGS[+mesIso.slice(5, 7) - 1] : '—'}${cap}</p>
     <div class="fila" style="gap:8px;margin-top:8px">
       <a class="btn" style="min-height:36px" href="agenda.html">Veure recursos</a>
       <a class="btn" style="min-height:36px" href="planificar.html?id=${esc(x.estudiId)}">Veure alternatives</a>
-      ${aut ? '<span class="chip">✓ Capacitat addicional autoritzada</span>' : `<button class="btn fosc" style="min-height:36px" onclick="autoritzaCapacitat('${x.id}')">Autoritzar capacitat addicional</button>`}</div>`
+      ${aut ? `<span class="chip">✓ Capacitat addicional autoritzada${x.diesExtra?.length ? ' · ' + x.diesExtra.map(curt).join(', ') : ''}</span>` : `<button class="btn fosc" style="min-height:36px" onclick="autoritzaCapacitat('${x.id}')">Autoritzar capacitat addicional</button>`}</div>`
 }
-function autoritzaCapacitat(id) { demoCanvia((o) => { (o.capacitat ||= {})[id] = true }); dibuixa() }
+async function autoritzaCapacitat(id) {
+  if (!EN_LINIA) { demoCanvia((o) => { (o.capacitat ||= {})[id] = true }); dibuixa(); return }
+  try { await api('POST', `/alerts/${id}/authorize-capacity`); await carrega({ alerts: '/alerts?status=open' }); dibuixa() }
+  catch (e) { FILTRE_AVISOS.error = e.message; dibuixa() }
+}
+// Esdeveniment advers pendent de revisió d'un participant (E12): surt d'una alerta oberta
+function tagAE(pid) { return EN_LINIA ? !!D.alerts?.items.some((a) => a.kind === 'adverse_event' && a.participant_ids.includes(pid)) : !!demoLlegeix().ae?.[pid] }

@@ -1,0 +1,496 @@
+"""Gestió del coordinador: moure cites, editar participants, retirar el consentiment, avisos,
+disponibilitat per secció i escenaris de la demo (E07–E12) sobre la base de dades de veritat.
+
+Tot el que fa aquest fitxer passa per la BD: cites, participants, franges, alertes, historial i notificacions.
+Les propostes de replanificació continuen fent-les el motor (backend.engine.solver) a través de planning.propose.
+"""
+from __future__ import annotations
+
+import calendar
+import copy
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+
+from backend.db import repo
+from backend.db.connection import dumps, transaction
+
+from .. import services
+from ..deps import ApiError, Role, coord_only, get_conn, not_found
+from . import resources as resources_router
+
+router = APIRouter(dependencies=[Depends(coord_only)])
+
+ACTIVE = ("proposed", "confirmed", "done")
+SECTION_LABELS = {"neurologia": "Neurologia", "neuropsicologia": "Neuropsicologia",
+                  "infermeria": "Infermeria", "imatge": "Imatge"}
+MONTHS = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre",
+          "novembre", "desembre"]
+
+
+def _m(hhmm: str) -> int:
+    return int(hhmm[:2]) * 60 + int(hhmm[3:5])
+
+
+def _log(conn, entity_type: str, entity_id: str, before, after, reason: str, participant_id: str | None = None,
+         validation: str = "approved", actor: str = "coord") -> dict:
+    entry = {"at": services.now(conn), "actor": actor, "role": actor.split(":")[0],
+             "entity": {"type": entity_type, "id": entity_id}, "before": before, "after": after,
+             "reason": reason, "validation": validation}
+    if participant_id:
+        entry["participant_id"] = participant_id
+    return repo.insert_changelog(conn, entry)
+
+
+def _month_bounds(month: str) -> tuple[str, str]:
+    y, mo = int(month[:4]), int(month[5:7])
+    return f"{month}-01", f"{month}-{calendar.monthrange(y, mo)[1]:02d}"
+
+
+def _month_after(today: str, n: int) -> str:
+    y, mo = int(today[:4]), int(today[5:7]) - 1 + n
+    return f"{y + mo // 12}-{mo % 12 + 1:02d}"
+
+
+# ============================================================================ moure una cita a mà
+class MoveIn(BaseModel):
+    date: str
+    start: str
+    end: str
+    resource_ids: list[str] | None = None
+
+
+@router.put("/appointments/{appointment_id}")
+def move_appointment(appointment_id: str, body: MoveIn, conn=Depends(get_conn)):
+    """El coordinador mou una cita. Mai es bloqueja: si trenca alguna regla, la resposta porta `warnings`."""
+    from .. import planning
+    a = repo.get_appointment(conn, appointment_id, enrich=False)
+    if not a:
+        raise not_found("la cita", appointment_id)
+    if a["status"] in ("done", "cancelled"):
+        raise ApiError(409, "appointment_closed", "Una cita feta o anul·lada no es pot moure.")
+    if body.end <= body.start:
+        raise ApiError(400, "invalid_slot", "L'hora de fi ha de ser posterior a la d'inici.")
+    keys = ("date", "start", "end", "resource_ids")
+    before = {k: a[k] for k in keys}
+    after = {"date": body.date, "start": body.start, "end": body.end,
+             "resource_ids": body.resource_ids or a["resource_ids"]}
+    if before != after:
+        d = {"action": "move", "participant_id": a["participant_id"], "visit_id": a["visit_id"],
+             "activity_id": a["activity_id"], "appointment_id": appointment_id, "before": before, "after": after}
+        warnings = planning.violations(conn, [d]) or []
+        at = services.now(conn)
+        with transaction(conn):
+            repo.update_appointment(conn, appointment_id, **after)
+            repo.insert_changelog(conn, {
+                "at": at, "actor": "coord", "role": "coord", "participant_id": a["participant_id"],
+                "entity": {"type": "appointment", "id": appointment_id}, "before": before, "after": after,
+                "reason": "Moguda a mà per coordinació", "validation": "approved"})
+            if not a["provisional"]:
+                repo.insert_notification(conn, {"to": a["participant_id"], "channel": "sms", "at": at,
+                                                "text": services._notification_text(conn, [d])})
+    else:
+        warnings = []
+    return {**repo.get_appointment(conn, appointment_id), "warnings": warnings}
+
+
+# ============================================================================ editar un participant
+class AvailIn(BaseModel):
+    weekday: int
+    start: str
+    end: str
+
+
+class ParticipantEdit(BaseModel):
+    d0_preferred: str | None = None
+    d0_min: str | None = None
+    d0_max: str | None = None
+    max_active_min_day: int | None = None
+    needs_companion_nps: bool | None = None
+    attributes: dict | None = None
+    preference: str | None = None
+    availability: list[AvailIn] | None = None
+
+
+def _outside_availability(conn, pid: str, availability: list[dict]) -> list[dict]:
+    t = repo.today(conn)
+    out = []
+    for a in repo.list_appointments(conn, participant_id=pid):
+        if a["date"] < t or a["status"] not in ("proposed", "confirmed") or a["provisional"]:
+            continue
+        wd = date.fromisoformat(a["date"]).isoweekday()
+        if not any(x["weekday"] == wd and x["start"] <= a["start"] and a["end"] <= x["end"] for x in availability):
+            out.append(a)
+    return out
+
+
+@router.put("/participants/{participant_id}")
+def edit_participant(participant_id: str, body: ParticipantEdit, conn=Depends(get_conn)):
+    p = repo.get_participant_record(conn, participant_id)
+    if not p:
+        raise not_found("el participant", participant_id)
+    new = body.model_dump(exclude_unset=True)
+    lo, hi, pref = (new.get("d0_min", p["d0_min"]), new.get("d0_max", p["d0_max"]),
+                    new.get("d0_preferred", p["d0_preferred"]))
+    if lo and hi and (lo > hi or (pref and not lo <= pref <= hi)):
+        raise ApiError(400, "invalid_d0_range", "El D0 preferit ha d'estar dins del rang.")
+    avail = new.get("availability")
+    if avail is not None and (not avail or any(a["start"] >= a["end"] for a in avail)):
+        raise ApiError(400, "invalid_availability", "Cal algun dia i una hora de fi posterior a la d'inici.")
+
+    before, after = {}, {}
+    with transaction(conn):
+        cols = {"d0_preferred": "d0_preferred", "d0_min": "d0_min", "d0_max": "d0_max",
+                "max_active_min_day": "max_active_min_day", "preference": "preference"}
+        for k, col in cols.items():
+            if k in new and new[k] != p[k]:
+                before[k], after[k] = p[k], new[k]
+                conn.execute(f"UPDATE participants SET {col} = ? WHERE id = ?", (new[k], participant_id))
+        if "needs_companion_nps" in new and bool(new["needs_companion_nps"]) != p["needs_companion_nps"]:
+            before["needs_companion_nps"], after["needs_companion_nps"] = p["needs_companion_nps"], new["needs_companion_nps"]
+            conn.execute("UPDATE participants SET needs_companion_nps = ? WHERE id = ?",
+                         (int(new["needs_companion_nps"]), participant_id))
+        if new.get("attributes") is not None:
+            merged = {**p["attributes"], **new["attributes"]}
+            if merged != p["attributes"]:
+                before["attributes"], after["attributes"] = p["attributes"], merged
+                conn.execute("UPDATE participants SET attributes_json = ? WHERE id = ?",
+                             (dumps(merged), participant_id))
+        if avail is not None and sorted(map(tuple, ([a["weekday"], a["start"], a["end"]] for a in avail))) != \
+                sorted(map(tuple, ([a["weekday"], a["start"], a["end"]] for a in p["availability"]))):
+            before["availability"], after["availability"] = p["availability"], avail
+            repo.replace_availability(conn, participant_id, avail)
+        if after:
+            _log(conn, "participant", participant_id, before, after, "Dades del participant editades",
+                 participant_id=participant_id)
+    rec = repo.get_participant_record(conn, participant_id)
+    return {"participant": rec, "changed": sorted(after),
+            "affected_appointments": _outside_availability(conn, participant_id, rec["availability"])
+            if "availability" in after else []}
+
+
+# ============================================================================ retirar el consentiment (E02)
+class WithdrawIn(BaseModel):
+    reason: str = "Retirada del consentiment"
+
+
+@router.post("/participants/{participant_id}/withdraw")
+def withdraw(participant_id: str, body: WithdrawIn = WithdrawIn(), conn=Depends(get_conn)):
+    """El participant retira el consentiment: es deixa de planificar i s'alliberen les cites futures."""
+    p = repo.get_participant_record(conn, participant_id)
+    if not p:
+        raise not_found("el participant", participant_id)
+    if p["status"] == "withdrawn":
+        raise ApiError(409, "already_withdrawn", f"{participant_id} ja ha retirat el consentiment.")
+    t = repo.today(conn)
+    released = [a for a in repo.list_appointments(conn, participant_id=participant_id)
+                if a["date"] >= t and a["status"] in ("proposed", "confirmed")]
+    at = services.now(conn)
+    with transaction(conn):
+        for a in released:
+            repo.update_appointment(conn, a["id"], status="cancelled")
+            repo.insert_changelog(conn, {
+                "at": at, "actor": "coord", "role": "coord", "participant_id": participant_id,
+                "entity": {"type": "appointment", "id": a["id"]}, "before": {"status": a["status"]},
+                "after": {"status": "cancelled"}, "reason": body.reason, "validation": "approved"})
+        repo.update_participant(conn, participant_id, status="withdrawn")
+        _log(conn, "participant", participant_id, {"status": p["status"]}, {"status": "withdrawn"}, body.reason,
+             participant_id=participant_id)
+        for r in repo.list_requests(conn, "pending", participant_id):
+            repo.update_request(conn, {**r, "status": "rejected"})
+    return {"participant": repo.get_participant_record(conn, participant_id),
+            "released_appointments": [a["id"] for a in released], "released": released}
+
+
+# ============================================================================ avisos
+class AlertIn(BaseModel):
+    type: str = "operational"
+    priority: int = 3
+    title: str
+    cause: str = ""
+    resource_ids: list[str] = []
+    participant_ids: list[str] = []
+    href: str | None = None
+    accio: str | None = None
+    afectada: str | None = None
+    kind: str | None = None
+
+
+@router.post("/alerts", status_code=201)
+def create_alert(body: AlertIn, conn=Depends(get_conn)):
+    with transaction(conn):
+        alert = repo.insert_alert(conn, {**body.model_dump(exclude_none=True), "proposal_id": None,
+                                         "created_at": services.now(conn), "status": "open"})
+    return alert
+
+
+def _alert(conn, alert_id: str) -> dict:
+    a = next((x for x in repo.list_alerts(conn) if x["id"] == alert_id), None)
+    if not a:
+        raise not_found("l'avís", alert_id)
+    return a
+
+
+@router.post("/alerts/{alert_id}/resolve")
+def resolve_alert(alert_id: str, conn=Depends(get_conn)):
+    a = _alert(conn, alert_id)
+    with transaction(conn):
+        repo.update_alert(conn, {**a, "status": "resolved"})
+    return {**a, "status": "resolved"}
+
+
+@router.post("/alerts/{alert_id}/authorize-capacity")
+def authorize_capacity(alert_id: str, conn=Depends(get_conn)):
+    """Alerta preventiva: obre franges addicionals als recursos afectats el mes indicat (cap al calendari)."""
+    a = _alert(conn, alert_id)
+    month = (a.get("afectada") or "")[:7]
+    rids = a.get("resource_ids") or []
+    if not month or not rids:
+        raise ApiError(409, "no_capacity_target", "L'avís no indica recursos ni mes.")
+    first, last = _month_bounds(month)
+    closed = {c["date"] for c in repo.closures(conn)}
+    opened = []
+    with transaction(conn):
+        d = date.fromisoformat(first)
+        while d.isoformat() <= last and len(opened) < 4:
+            iso = d.isoformat()
+            if d.isoweekday() <= 5 and iso not in closed and iso > repo.today(conn) and all(
+                    not [s for s in repo.calendar_slots(conn, iso, iso, [r]) if s["status"] == "FREE"] for r in rids):
+                for r in rids:
+                    keep = repo.calendar_slots(conn, iso, iso, [r])
+                    repo.replace_slots(conn, r, iso, keep + [
+                        {"resource_id": r, "date": iso, "start": "08:00", "end": "14:00", "status": "FREE",
+                         "reference": "CAPACITAT_ADDICIONAL"}])
+                opened.append(iso)
+            d += timedelta(days=1)
+        if not opened:
+            raise ApiError(409, "no_free_day", "No hi ha dies lliures on obrir capacitat addicional.")
+        _log(conn, "resource", rids[0], None, {"extra_days": opened, "resources": rids},
+             f"Capacitat addicional autoritzada ({month})")
+        a = {**a, "authorized": True, "opened_days": opened}
+        repo.update_alert(conn, a)
+    return {"alert": a, "opened_days": opened}
+
+
+# ============================================================================ disponibilitat per secció (E08)
+def _sections(conn) -> list[str]:
+    return sorted({r["section"] for r in repo.resources(conn) if r["section"]})
+
+
+def _section_status(conn) -> list[dict]:
+    t = repo.today(conn)
+    months = [_month_after(t, 1), _month_after(t, 2)]
+    out = []
+    for sec in _sections(conn):
+        rids = [r["id"] for r in repo.resources(conn, sec)]
+        pending = []
+        for mo in months:
+            lo, hi = _month_bounds(mo)
+            if not any(s["status"] == "FREE" for s in repo.calendar_slots(conn, lo, hi, rids)):
+                pending.append(mo)
+        log = repo.list_changelog(conn, entity_type="section", entity_id=sec)
+        last = lambda kind: next((e["at"] for e in log if e["after"].get("kind") == kind), None)  # noqa: E731
+        out.append({"section": sec, "label": SECTION_LABELS.get(sec, sec.capitalize()), "pending_months": pending,
+                    "reminder_at": last("reminder"), "escalated_at": last("escalate")})
+    return out
+
+
+@router.get("/sections/status")
+def sections_status(conn=Depends(get_conn)):
+    return {"items": _section_status(conn)}
+
+
+class NotifyIn(BaseModel):
+    kind: str   # reminder | escalate
+
+
+@router.post("/sections/{section}/notify")
+def notify_section(section: str, body: NotifyIn, conn=Depends(get_conn)):
+    st = next((s for s in _section_status(conn) if s["section"] == section), None)
+    if not st:
+        raise not_found("la secció", section)
+    if body.kind not in ("reminder", "escalate"):
+        raise ApiError(400, "invalid_kind", "kind ha de ser reminder o escalate.")
+    mesos = ", ".join(MONTHS[int(m[5:7]) - 1] for m in st["pending_months"]) or "el mes següent"
+    at = services.now(conn)
+    with transaction(conn):
+        if body.kind == "reminder":
+            repo.insert_notification(conn, {"to": f"section:{section}", "channel": "email", "at": at,
+                                            "text": f"AssaigHub: falta publicar la disponibilitat de {st['label']} ({mesos})."})
+        else:
+            repo.insert_notification(conn, {"to": "direccio", "channel": "email", "at": at,
+                                            "text": f"AssaigHub: {st['label']} no ha publicat la disponibilitat ({mesos}) malgrat el recordatori."})
+        _log(conn, "section", section, None, {"kind": body.kind, "months": st["pending_months"]},
+             "Recordatori enviat" if body.kind == "reminder" else "Escalat a direcció", validation="not_required")
+    return next(s for s in _section_status(conn) if s["section"] == section)
+
+
+# ============================================================================ escenaris de la demo (E07–E12)
+def _upcoming(conn, pred) -> dict | None:
+    t = repo.today(conn)
+    return next((a for a in repo.list_appointments(conn, t)
+                 if a["status"] in ("proposed", "confirmed") and not a["provisional"] and pred(a)), None)
+
+
+def _forecast(conn, group: str, month: str) -> dict:
+    """Demanda (cites reservades + les que encara cal col·locar) contra les hores lliures del mes."""
+    lo, hi = _month_bounds(month)
+    rids = [r["id"] for g in (group, "SALA_" + group) for r in repo.resources(conn) if r["group_id"] == g]
+    cap = sum(_m(s["end"]) - _m(s["start"]) for s in repo.calendar_slots(conn, lo, hi, rids[:1]) if s["status"] == "FREE")
+    booked = sum(_m(a["end"]) - _m(a["start"]) for a in repo.list_appointments(conn, lo, hi)
+                 if rids[0] in a["resource_ids"] and not a["provisional"])
+    pending = 0
+    for sid in repo.study_ids(conn):
+        proto = repo.get_protocol(conn, sid)
+        if not proto:
+            continue
+        acts = {x["id"]: x for x in proto["activities"] if group in x.get("resource_groups", [])}
+        first_visits = [v["id"] for v in sorted(proto["visits"], key=lambda v: v.get("order", 0))[:2]]
+        for p in repo.participant_records(conn, sid):
+            if p["status"] in ("withdrawn", "not_eligible", "finished") or not p["d0_preferred"]:
+                continue
+            tau = bool(p["attributes"].get("accepta_tau") and p["attributes"].get("elegible_tau"))
+            mine = sum(acts[x["activity"]]["duration_min"] for x in proto["soa"]
+                       if x["visit"] in first_visits and x["activity"] in acts and (x["mode"] == "X" or tau))
+            planned = any(rids[0] in a["resource_ids"] and not a["provisional"]
+                          for a in repo.list_appointments(conn, participant_id=p["id"]))
+            if p["d0_preferred"][:7] == month and not planned:
+                pending += mine
+    return {"capacity_min": cap, "booked_min": booked, "pending_min": pending, "resource_ids": rids}
+
+
+@router.post("/demo/scenarios/{scenario}")
+def demo_scenario(scenario: str, conn=Depends(get_conn)):
+    t = repo.today(conn)
+    if scenario == "E07":
+        # Una secció tanca una franja on hi ha una cita: el motor proposa com replanificar
+        appt = _upcoming(conn, lambda a: any(r.startswith("NPS") for r in a["resource_ids"]))
+        if not appt:
+            raise ApiError(409, "no_target",
+                           "Cap participant té cites de Neuropsicologia. Planifica primer algun participant.")
+        rid = next(r for r in appt["resource_ids"] if r.startswith("NPS"))
+        res = next(r for r in repo.resources(conn) if r["id"] == rid)
+        out = resources_router.edit_slots(rid, resources_router.SlotsIn(
+            date=appt["date"], slots=[resources_router.SlotIn(start="08:00", end="15:00", status="BUSY")]),
+            dry_run=False, role=Role("section", res["section"]), conn=conn)
+        return {"scenario": scenario, "appointment": appt["id"], "participant_id": appt["participant_id"],
+                "date": appt["date"], **out}
+
+    if scenario == "E08":
+        sec = "neuropsicologia"
+        mo = _month_after(t, 2)
+        lo, hi = _month_bounds(mo)
+        rids = [r["id"] for r in repo.resources(conn, sec)]
+        with transaction(conn):
+            # la secció només ha carregat la disponibilitat fins a final del mes anterior
+            conn.execute(f"DELETE FROM calendar_slots WHERE date >= '{lo}' AND resource_id IN ({','.join('?' * len(rids))})", rids)
+            _log(conn, "section", sec, None, {"kind": "unpublished", "months": [mo]},
+                 f"Disponibilitat de {MONTHS[int(mo[5:7]) - 1]} sense publicar", validation="not_required")
+            alert = repo.insert_alert(conn, {
+                "type": "info", "priority": 4, "title": f"Neuropsicologia: disponibilitat de {MONTHS[int(mo[5:7]) - 1]} sense actualitzar",
+                "cause": "La secció encara no ha publicat les franges del mes. Pots enviar-li un recordatori.",
+                "resource_ids": rids[:1], "participant_ids": [], "proposal_id": None, "created_at": services.now(conn),
+                "status": "open", "afectada": f"{mo}-01", "mes_sencer": True,
+                "kind": "calendar_outdated", "section": sec, "loaded_until": _month_bounds(_month_after(t, 1))[1], "needed_until": hi})
+        return {"scenario": scenario, "alert": alert}
+
+    if scenario == "E09":
+        # Inclusió addicional: entren 12 participants nous i el pronòstic de PET ja no hi cap
+        mo = _month_after(t, 1)
+        if any(p["attributes"].get("inclusio_addicional") for p in repo.participant_records(conn)):
+            raise ApiError(409, "already_added", "Ja s'ha afegit la inclusió addicional. Reinicia la demo per tornar-hi.")
+        study = next(s for s in repo.study_ids(conn) if repo.get_protocol(conn, s) and s != EXTERNAL_ID)
+        top = max((int(p["id"][1:]) for p in repo.participant_records(conn) if p["id"][1:].isdigit() and p["id"][0] == "P"), default=0)
+        with transaction(conn):
+            for n in range(12):
+                pid = f"P{top + n + 1:03d}"
+                d0 = f"{mo}-{15 + n:02d}"
+                repo.insert_participant(conn, {
+                    "id": pid, "study_id": study, "status": "screening", "d0_preferred": d0,
+                    "d0_min": f"{mo}-12", "d0_max": f"{mo}-28", "max_active_min_day": 240,
+                    "attributes": {"accepta_tau": True, "elegible_tau": True, "inclusio_addicional": True},
+                    "preference": None, "availability": [{"weekday": w, "start": "08:00", "end": "15:00"} for w in range(1, 6)]})
+                _log(conn, "participant", pid, None, {"status": "screening"}, "Alta de participant (inclusió addicional)",
+                     participant_id=pid)
+        f = _forecast(conn, "PET", mo)
+        demand = f["booked_min"] + f["pending_min"]
+        if demand <= f["capacity_min"]:
+            return {"scenario": scenario, "alert": None, "forecast": f,
+                    "message": f"Prevista {demand / 60:.0f} h de PET i hi ha {f['capacity_min'] / 60:.0f} h lliures."}
+        with transaction(conn):
+            alert = repo.insert_alert(conn, {
+                "type": "preventive", "priority": 5,
+                "title": f"La demanda de PET supera la capacitat de {MONTHS[int(mo[5:7]) - 1]}",
+                "cause": f"Es preveuen {demand / 60:.0f} h de PET i hi ha {f['capacity_min'] / 60:.0f} h lliures "
+                         f"(12 participants més a la selecció).",
+                "resource_ids": f["resource_ids"], "participant_ids": [], "proposal_id": None,
+                "created_at": services.now(conn), "status": "open", "afectada": f"{mo}-01", "mes_sencer": True})
+        return {"scenario": scenario, "alert": alert, "forecast": f}
+
+    if scenario == "E11":
+        return {"scenario": scenario, **_create_external_study(conn)}
+
+    if scenario == "E12":
+        pid = "P001"
+        if not repo.get_participant_record(conn, pid):
+            raise not_found("el participant", pid)
+        at = services.now(conn)
+        with transaction(conn):
+            alert = repo.insert_alert(conn, {
+                "type": "operational", "priority": 5, "kind": "adverse_event",
+                "title": f"{pid}: esdeveniment advers pendent de revisió",
+                "cause": "Hi ha un esdeveniment advers actiu en una visita completada. Cal que el professional el revisi.",
+                "resource_ids": [], "participant_ids": [pid], "proposal_id": None, "created_at": at,
+                "status": "open", "href": f"ruta.html?id={pid}", "accio": "Obrir la fitxa"})
+            _log(conn, "participant", pid, None, {"adverse_event": "pending_review"},
+                 "Esdeveniment advers pendent de revisió", participant_id=pid, validation="pending")
+        return {"scenario": scenario, "alert": alert}
+
+    raise not_found("l'escenari", scenario)
+
+
+# ------------------------------------------------------------------ E11: un altre estudi que comparteix recursos
+EXTERNAL_ID = "ESTUDI-FICTICI"
+
+
+def _create_external_study(conn) -> dict:
+    if repo.get_study(conn, EXTERNAL_ID):
+        raise ApiError(409, "already_exists", "L'estudi fictici ja existeix. Reinicia la demo per tornar-lo a crear.")
+    base = next((repo.get_protocol(conn, s) for s in repo.study_ids(conn) if repo.get_protocol(conn, s)), None)
+    if not base:
+        raise ApiError(409, "no_protocol", "Cal almenys un protocol publicat.")
+    t = repo.today(conn)
+    # cites que ocupen el PET dies on el nostre estudi voldria venir
+    wanted = [("PET", ("PET01", "PET_SALA"), "08:00", "10:00")] * 4   # només PET: la RM és molt escassa i bloquejaria l'estudi
+    slots = {}
+    for kind, rids, s, e in wanted:
+        days = sorted({x["date"] for x in repo.calendar_slots(conn, *_month_bounds(_month_after(t, 2)), [rids[0]])
+                       if x["status"] == "FREE" and x["start"] <= s and x["end"] >= e and x["date"] > t})
+        used = {(a[0], a[1]) for a in slots.values()}
+        pick = next((d for d in days if (d, rids[0]) not in used), None)
+        if pick:
+            slots[len(slots)] = (pick, rids[0], rids, s, e)
+    if not slots:
+        raise ApiError(409, "no_free_slots", "No hi ha franges lliures a PET/RM per crear l'estudi fictici.")
+    proto = copy.deepcopy(base)
+    with transaction(conn):
+        repo.create_study(conn, EXTERNAL_ID, "Estudi fictici (altre promotor)", "Promotor extern")
+        repo.publish_protocol(conn, EXTERNAL_ID, "1.0", {**proto, "name": "Estudi fictici (altre promotor)",
+                                                          "sponsor": "Promotor extern"})
+        created = []
+        for n, (day, rid, rids, s, e) in enumerate(slots.values(), 1):
+            pid = f"F{n:03d}"
+            repo.insert_participant(conn, {"id": pid, "study_id": EXTERNAL_ID, "status": "finished",   # no es replanifica: només ocupa recursos
+                                           
+                                           "d0_preferred": day, "d0_min": day, "d0_max": day, "d0": day,
+                                           "max_active_min_day": 240, "attributes": {},
+                                           "availability": [{"weekday": w, "start": "08:00", "end": "15:00"} for w in range(1, 6)]})
+            aid = repo.insert_appointment(conn, {
+                "participant_id": pid, "visit_id": "B", "activity_id": "A06" if rid.startswith("PET") else "A05",
+                "date": day, "start": s, "end": e, "resource_ids": list(rids), "status": "confirmed",
+                "provisional": False})
+            created.append({"id": aid, "participant_id": pid, "date": day, "start": s, "end": e, "resource_ids": list(rids)})
+        _log(conn, "study", EXTERNAL_ID, None, {"appointments": [c["id"] for c in created]},
+             "Entra un estudi que comparteix recursos")
+    return {"study_id": EXTERNAL_ID, "appointments": created}

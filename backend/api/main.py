@@ -20,7 +20,7 @@ from backend.db.connection import db_path
 from backend.db.seed import reset
 
 from .deps import ApiError
-from .routers import general, participants, proposals, resources, studies
+from .routers import general, gestio, participants, proposals, resources, studies
 
 
 @asynccontextmanager
@@ -63,7 +63,7 @@ async def http_error(request: Request, exc: HTTPException):
     return _error(exc.status_code, "http_error", str(exc.detail))
 
 
-for r in (general, studies, participants, resources, proposals):
+for r in (general, studies, participants, resources, proposals, gestio):
     app.include_router(r.router)
 
 
