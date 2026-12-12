@@ -205,10 +205,12 @@ class Result:
 def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, tuple[int, int]],
           profile: str = "min_days", use_resources: bool = True, occupied: list[tuple[str, int, int]] = (),
           after: dict[str, int] | None = None, time_limit: float = 20.0, hint: dict | None = None,
-          feasibility_only: bool = False) -> Result:
+          feasibility_only: bool = False, fix_days: dict | None = None, keep: set | None = None) -> Result:
     """d0_range: pid -> (dia mín, dia màx) del D0 (iguals si ja està fixat).
     occupied: (recurs, u inici, u fi) de cites que no es planifiquen ara (amb marge inclòs).
-    after: pid -> u mínima d'inici (fi de la visita anterior que no es planifica ara)."""
+    after: pid -> u mínima d'inici (fi de la visita anterior que no es planifica ara).
+    fix_days: clau -> dia obligat; keep: claus que es queden on són (hora i recursos). Per a la segona passada
+    (profile="compact"), que només reajusta les hores dins de cada dia."""
     m = cp_model.CpModel()
     rules = protocol.get("rules", [])
     acts = {a["id"]: a for a in protocol["activities"]}
@@ -235,11 +237,14 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
             wl, wh = windows[t.visit]
             lo_d, hi_d = d0_range[t.pid][0] + wl, d0_range[t.pid][1] + wh
         t.days = candidate_days(ctx, t, lo_d, hi_d, use_resources)
+        if fix_days is not None and k in fix_days:
+            t.days = [fix_days[k]] if fix_days[k] in t.days else []
+        is_fixed = t.fixed or (keep is not None and k in keep)
         if not t.days:
             return Result("infeasible", {}, {}, {"empty_task": k})
         starts = []
         for d in t.days:
-            if t.fixed:
+            if is_fixed:
                 u = d * DAY + _u(t.existing["start"])
                 starts.append([u, u])
             else:
@@ -270,7 +275,7 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
                     X[k][r] = x
                     xs.append(x)
                 m.AddExactlyOne(xs)
-            if t.fixed:
+            if is_fixed:
                 for r in t.existing["resource_ids"]:
                     if r in X[k]:
                         m.Add(X[k][r] == 1)
@@ -377,7 +382,25 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
             moved.append((weight, same.Not()))
 
     # --- objectiu
-    if not feasibility_only:
+    if profile == "compact":
+        # Segona passada: els dies ja estan triats. Per a cada participant i dia, minimitzar el temps entre
+        # l'inici de la primera prova i el final de l'última (= espera, perquè la durada de les proves és fixa).
+        # Desempat: que el bloc del dia comenci aviat.
+        spans, early = [], []
+        for pid, ts in by_pid.items():
+            per_day = defaultdict(list)
+            for t in ts:
+                per_day[t.days[0]].append(t)
+            for d, group in per_day.items():
+                first = m.NewIntVar(d * DAY, (d + 1) * DAY, f"first_{pid}_{d}")
+                m.AddMinEquality(first, [S[t.key] for t in group])
+                early.append(first - d * DAY)
+                if len(group) > 1:
+                    last = m.NewIntVar(d * DAY, (d + 1) * DAY, f"last_{pid}_{d}")
+                    m.AddMaxEquality(last, [E[t.key] for t in group])
+                    spans.append(last - first)
+        m.Minimize(sum(spans) * (DAY * max(len(early), 1) + 1) + sum(early))
+    elif not feasibility_only:
         y_count = {}
         for pid, ts in by_pid.items():
             if all(t.provisional for t in ts):
@@ -452,3 +475,28 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
                   {"value": solver.ObjectiveValue() if not feasibility_only else None,
                    "bound": solver.BestObjectiveBound() if not feasibility_only else None,
                    "wall_s": round(solver.WallTime(), 1)})
+
+
+def compact(ctx: Context, protocol: dict, tasks: list[Task], first: Result, time_limit: float = 10.0,
+            use_resources: bool = True, **kw) -> Result:
+    """Segona passada: mateixos dies i D0 que `first`; reajusta hores (i sala, si cal) per reduir l'espera.
+
+    Les cites que la primera passada deixava on eren no es toquen, així no hi ha més canvis que abans.
+    Si no troba res millor dins del temps, torna `first` tal qual."""
+    if not first.placements:
+        return first
+    fix_days = {k: ctx.idx(p["date"]) for k, p in first.placements.items()}
+    d0_range = {pid: (ctx.idx(d), ctx.idx(d)) for pid, d in first.d0.items()}
+    keep = set()
+    for t in tasks:
+        p = first.placements.get(t.key)
+        if t.existing and p and (t.existing["date"], t.existing["start"]) == (p["date"], p["start"]) and \
+                (not use_resources or sorted(t.existing["resource_ids"]) == sorted(p["resource_ids"])):
+            keep.add(t.key)
+    hint = {k: (p["u"], p["resource_ids"]) for k, p in first.placements.items()}
+    res = solve(ctx, protocol, tasks, d0_range, "compact", use_resources=use_resources, time_limit=time_limit,
+                hint=hint, fix_days=fix_days, keep=keep, **kw)
+    if res.status not in ("optimal", "feasible"):
+        return first
+    return Result(first.status, res.placements, first.d0,
+                  {**first.objective, "compact": res.status, "compact_s": res.objective.get("wall_s")})
