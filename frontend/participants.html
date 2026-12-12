@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Participants</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('estudis')
+// Pestanyes d'un estudi (Resum · Participants · Propostes · Historial)
+function pestanyes(id, actiu) {
+  const t = [['resum', 'Resum', `estudi.html?id=${id}`], ['participants', 'Participants', `participants.html?id=${id}`], ['propostes', 'Propostes', 'propostes.html'], ['historial', 'Historial', 'historial.html']]
+  return `<div class="fila" style="justify-content:space-between">${tornar('estudis.html', 'Estudis')}
+    <nav class="fila" style="gap:4px;background:#fff;border-radius:999px;padding:4px;box-shadow:var(--ombra)">
+      ${t.map(([k, l, h]) => `<a href="${h}" class="chip ${actiu === k ? 'fosc' : ''}" style="min-height:36px;padding:0 16px;${actiu === k ? '' : 'background:transparent'}">${l}</a>`).join('')}
+    </nav></div>`
+}
+
+// Participants d'un estudi: dies a l'hospital de cadascun i taula amb alertes desplegables
+const id = param('id') || D.studies.items[0].id
+const items = participantsDe(id)
+let triat = items[0]?.id
+let obert = null
+
+function planificar(ids) {
+  // Demo: el motor retornaria una proposta nova; aquí obrim la proposta d'exemple
+  window.location.href = 'proposta.html?id=PR-012'
+}
+
+function dibuixa() {
+  const max = Math.max(1, ...items.map((p) => p.days_in_hospital))
+  const min = Math.min(...items.map((p) => p.days_in_hospital))
+  const sel = items.find((p) => p.id === triat)
+  pinta(`
+    ${pestanyes(id, 'participants')}
+    ${capcalera(esc(id), 'Els <b>participants</b>', 'Tots els participants es planifiquen junts perquè ningú carregui amb la pitjor agenda.',
+      '<button class="btn fosc" onclick="planificar([])">Tornar a planificar</button>')}
+    <section class="card fila" style="align-items:stretch;gap:28px">
+      <div style="flex:999 1 520px;min-width:0">
+        <p class="eyebrow">Dies a l'hospital per participant</p>
+        <p style="margin-top:10px;font-size:24px;font-weight:300">${min === max ? `Tots hi van <b style="font-weight:800">${max} dies</b>` : `Entre <b style="font-weight:800">${min} i ${max} dies</b> per participant`}</p>
+        <div style="display:flex;align-items:flex-end;gap:12px;height:200px;margin-top:18px;border-bottom:1px solid var(--linia)">
+          ${items.map((p) => `
+            <button onclick="triat='${p.id}';dibuixa()" aria-label="${p.id}: ${p.days_in_hospital} dies" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;border:0;background:transparent;padding:0;cursor:pointer;color:var(--text)">
+              <span style="font-size:12px;font-weight:800">${p.days_in_hospital}</span>
+              <span style="width:100%;max-width:46px;border-radius:12px 12px 6px 6px;height:${(p.days_in_hospital / max) * 160}px;background:${p.id === triat ? 'var(--marino)' : 'var(--brisa)'}"></span>
+            </button>`).join('')}
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px">${items.map((p) => `<span style="flex:1;text-align:center;font-size:12px;font-weight:700">${p.id}</span>`).join('')}</div>
+        <p class="muted" style="margin-top:12px;font-size:12px">Clica una barra per ajustar l'agenda d'aquell participant.</p>
+      </div>
+      ${sel ? `<div style="flex:1 1 260px;max-width:330px;border-radius:22px;padding:22px;background:linear-gradient(140deg,#EEF1FD,#DDE3FA)">
+        <p class="eyebrow">Ajustar ${sel.id}</p>
+        <p style="margin-top:8px;font-size:24px;font-weight:800">${sel.days_in_hospital} dies a l'hospital</p>
+        <p class="muted" style="margin-top:4px;font-size:13px">D0 ${curt(sel.d0)} · rang ${curt(sel.d0_range[0])}–${curt(sel.d0_range[1])}</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+          <button class="btn fosc" style="justify-content:flex-start" onclick="planificar(['${sel.id}'])">Tornar a planificar ${sel.id}</button>
+          <a class="btn blanc" style="justify-content:flex-start" href="ruta.html?id=${sel.id}">Veure la seva ruta</a>
+        </div>
+        <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.45">El motor reorganitza la resta i en fa una proposta; res canvia fins que la valides.</p>
+      </div>` : ''}
+    </section>
+
+    <section class="card desplaca" style="padding:12px 14px 8px">
+      <table class="taula">
+        <thead><tr><th>Participant</th><th>Estat</th><th>D0</th><th>Rang D0</th><th>Visita</th><th>Propera cita</th><th>Alertes</th></tr></thead>
+        <tbody>${items.map(fila).join('')}</tbody>
+      </table>
+    </section>`)
+}
+
+function fila(p) {
+  const al = D.alerts.items.filter((a) => a.participant_ids.includes(p.id))
+  const urgent = al.some((a) => alerta(a.type).urgent)
+  const c = p.next_appointment
+  const oberta = obert === p.id
+  return `<tr>
+      <td><a href="ruta.html?id=${p.id}" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none">
+        <span style="width:34px;height:34px;border-radius:50%;background:var(--fons-suau);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--indigo)">${p.id.slice(2)}</span>${p.id}</a></td>
+      <td><span class="chip">${ESTAT_PARTICIPANT[p.status] || p.status}</span></td>
+      <td style="font-weight:600">${curt(p.d0)}</td>
+      <td class="muted">${curt(p.d0_range[0])}–${curt(p.d0_range[1])}</td>
+      <td>${p.current_visit}</td>
+      <td class="muted">${c ? `${curt(c.date)} · ${c.start} · ${esc(c.activity_name)}` : '—'}</td>
+      <td>${al.length ? `<button class="chip ${urgent ? 'vermell' : 'taronja'}" onclick="obert=${oberta ? 'null' : `'${p.id}'`};dibuixa()">${al.length} ${al.length === 1 ? 'alerta' : 'alertes'} ${oberta ? '▴' : '▾'}</button>` : '<span class="muted">—</span>'}</td>
+    </tr>
+    ${oberta ? `<tr><td colspan="7" style="padding:0 14px 14px"><div style="display:flex;flex-direction:column;gap:8px">
+      ${al.map((a) => { const t = alerta(a.type); return `<div class="avis ${t.urgent ? 'vermell' : 'taronja'}">
+        <div style="flex:1 1 320px"><p style="font-weight:800;font-size:15px">${esc(a.title)}</p><p style="margin-top:4px;font-size:13px">${esc(a.cause)}</p></div>
+        ${a.proposal_id ? `<a class="btn fosc" href="proposta.html?id=${a.proposal_id}">Resoldre</a>` : '<a class="btn blanc" href="agenda.html">Veure agenda</a>'}</div>` }).join('')}
+    </div></td></tr>` : ''}`
+}
+
+dibuixa()
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Ruta del participant</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('estudis')
+// Ruta d'un participant: finestres de les 8 visites, calendari setmanal i el que hi ha pendent
+const id = param('id') || 'P001'
+const d = D['participant_' + id]      // a les dades d'exemple només hi ha P001
+const afect = citesAfectades()
+let setmana = null
+
+function dibuixa() {
+  if (!d) { pinta(`${tornar('estudis.html', 'Estudis')}<p class="error">Encara no hi ha dades d'exemple de ${esc(id)}. Només hi ha la ruta de P001.</p>`); return }
+  const p = d.participant
+  const tau = p.attributes.accepta_tau && p.attributes.elegible_tau
+  const incidencies = d.appointments.filter((c) => afect[c.id]?.tipus === 'incident')
+  const setmanes = [...new Set(d.appointments.map((c) => dilluns(c.date)))].sort()
+  if (!setmana) setmana = setmanes[0] || dilluns(d.windows[0].from)
+  const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(setmana, i))
+  const visita = d.windows.find((w) => w.from <= sumaDies(setmana, 4) && w.to >= setmana)
+
+  pinta(`
+    ${tornar('participants.html?id=' + p.study_id, 'Participants')}
+    ${incidencies.map((c) => `<div class="avis vermell"><span class="punt vermell"></span>
+      <div style="flex:1 1 300px"><p style="font-weight:800;font-size:15px">Cita afectada: ${esc(c.activity_name)} del ${curt(c.date)}</p><p style="margin-top:2px;font-size:13px">${esc(afect[c.id].text)}</p></div>
+      <a class="btn vermell" href="proposta.html?id=${afect[c.id].proposta}">Resoldre →</a></div>`).join('')}
+
+    <section class="hero fila" style="gap:18px;padding:28px 32px">
+      <span style="width:64px;height:64px;border-radius:50%;background:var(--marino);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">${p.id}</span>
+      <div>
+        <p class="eyebrow">${esc(p.study_id)} · ${ESTAT_PARTICIPANT[p.status] || p.status}</p>
+        <h1 class="titol" style="margin-top:6px;font-size:36px">Ruta de <b>${p.id}</b></h1>
+        <div class="fila" style="gap:8px;margin-top:10px">
+          <span class="chip blanc">D0 ${curt(d.d0)} (rang ${curt(p.d0_min)}–${curt(p.d0_max)})</span>
+          <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
+          <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
+          ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
+        </div>
+      </div>
+    </section>
+
+    ${finestres(d.windows, d.d0)}
+
+    <div class="graella-2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
+      <section class="card">
+        <div class="fila" style="gap:10px">
+          <button class="btn rodo" aria-label="Setmana anterior" onclick="setmana=sumaDies(setmana,-7);dibuixa()">‹</button>
+          <div><p class="eyebrow">${visita ? visita.name : 'Entre visites'}</p><p style="margin-top:2px;font-size:18px;font-weight:800">${curt(setmana)} – ${curt(sumaDies(setmana, 4))}</p></div>
+          <button class="btn rodo" aria-label="Setmana següent" onclick="setmana=sumaDies(setmana,7);dibuixa()">›</button>
+        </div>
+        <div class="fila" style="gap:6px;margin-top:14px">
+          ${setmanes.map((m) => `<button class="chip ${m === setmana ? 'fosc' : ''}" onclick="setmana='${m}';dibuixa()">${d.appointments.find((c) => dilluns(c.date) === m).visit_id} · ${curt(m)}</button>`).join('')}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px">
+          ${dies.map((x) => {
+            const delDia = d.appointments.filter((c) => c.date === x).sort((a, b) => a.start.localeCompare(b.start))
+            return `<div style="display:flex;flex-direction:column;gap:8px;min-height:220px;border-radius:16px;padding:10px;background:#FAFBFE">
+              <p style="font-size:12px;font-weight:700;color:var(--text-suau)">${dia(x)}</p>
+              ${delDia.map(cita).join('') || '<p class="muted" style="font-size:12px;margin-top:6px">Sense cites</p>'}
+            </div>`
+          }).join('')}
+        </div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card"><p class="eyebrow">Resultats pendents</p>
+          ${d.pending_results.map((r) => `<div class="fila" style="margin-top:12px;gap:12px;flex-wrap:nowrap"><span class="punt" style="background:var(--anil)"></span>
+            <div><p style="font-weight:700;font-size:14px">Informe ${r.activity_id} · ${esc(nomActivitat(r.activity_id))}</p><p class="muted" style="margin-top:2px;font-size:12px">Disponible el ${diaHora(r.available_at)}</p></div></div>`).join('') || '<p class="buit">Cap resultat pendent.</p>'}
+        </section>
+        ${(d.requests || []).map((r) => `<section class="card"><p class="eyebrow">Sol·licitud oberta</p>
+          <p style="margin-top:12px;font-weight:700;font-size:14px">${r.type === 'cancel' ? 'Cancel·lar' : 'Canviar'} una cita</p>
+          <p class="muted" style="margin-top:4px;font-size:13px;line-height:1.5">«${esc(r.message)}»</p>
+          ${r.proposal_id ? `<a class="btn" style="margin-top:14px" href="proposta.html?id=${r.proposal_id}">Veure alternatives</a>` : ''}</section>`).join('')}
+        <section class="card"><p class="eyebrow">Historial</p>
+          ${(d.history || []).map((h) => `<div style="margin-top:12px"><p style="font-size:13px;font-weight:700">${esc(h.reason)}</p><p class="muted" style="margin-top:2px;font-size:12px">${diaHora(h.at)} · ${esc(h.actor)}</p></div>`).join('') || '<p class="buit">Sense canvis.</p>'}
+        </section>
+      </div>
+    </div>`)
+}
+
+// Una cita: vermell si una incidència l'afecta, taronja si s'ha demanat canviar-la
+function cita(c) {
+  const af = afect[c.id]
+  const cls = af ? (af.tipus === 'incident' ? 'afectada' : 'pendent') : c.provisional ? 'provisional' : c.status === 'confirmed' ? 'confirmada' : ''
+  const etiqueta = af ? (af.tipus === 'incident' ? 'Afectada · ' + af.ref : 'Canvi demanat') : c.provisional ? 'Provisional' : ESTAT_CITA[c.status]
+  const estilEtiqueta = cls === 'confirmada' ? 'background:rgba(255,255,255,.18);color:#fff;' : ''
+  return `<div class="cita ${cls}"><p class="hora">${c.start}–${c.end}</p><p class="nom">${esc(c.activity_name)}</p>
+    <p class="lloc">${esc(c.location.room)} · edifici ${c.location.building}</p>
+    <span class="chip ${af?.tipus === 'incident' ? 'vermell' : ''}" style="margin-top:8px;font-size:11px;${estilEtiqueta}">${etiqueta}</span></div>`
+}
+
+// Les visites sobre una línia de temps, amb el D0 marcat
+function finestres(w, d0) {
+  const t = (iso) => Date.parse(iso) / 864e5
+  const lo = t(w[0].from), hi = t(w[w.length - 1].to)
+  const x = (iso) => ((t(iso) - lo) / (hi - lo)) * 100
+  return `<section class="card">
+    <div class="fila" style="justify-content:space-between"><p class="eyebrow">Les visites · finestres del protocol</p>
+      <p class="muted" style="font-size:12px">${curt(w[0].from)} – ${curt(w[w.length - 1].to)} · ratllades = encara sense data</p></div>
+    <div style="position:relative;height:118px;margin-top:22px">
+      <div style="position:absolute;left:0;right:0;top:44px;height:2px;background:var(--linia)"></div>
+      ${w.map((v) => { const fet = v.status === 'scheduled' || v.status === 'completed'; return `
+        <div style="position:absolute;top:30px;left:${x(v.from)}%;width:${Math.max(x(v.to) - x(v.from), 1.6)}%">
+          <div title="${esc(v.name)}" style="height:30px;border-radius:10px;${fet ? 'background:var(--indigo)' : 'background:var(--bruma);border:1px dashed var(--anil)'}"></div>
+          <p style="margin-top:10px;font-size:13px;font-weight:800;white-space:nowrap">${v.visit_id}</p>
+          <p class="muted" style="margin-top:2px;font-size:11px;white-space:nowrap">${curt(v.from)}–${curt(v.to)}</p>
+        </div>` }).join('')}
+      <div style="position:absolute;left:${x(d0)}%;top:14px;height:62px;border-left:2px dashed var(--indigo)"></div>
+      <span class="chip" style="position:absolute;left:${x(d0)}%;top:-6px;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:2px 8px;font-size:11px">D0</span>
+    </div></section>`
+}
+
+dibuixa()
+</script>
+</body>
+</html>

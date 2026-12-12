@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Resum de l'estudi</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('estudis')
+// Pestanyes d'un estudi (Resum · Participants · Propostes · Historial)
+function pestanyes(id, actiu) {
+  const t = [['resum', 'Resum', `estudi.html?id=${id}`], ['participants', 'Participants', `participants.html?id=${id}`], ['propostes', 'Propostes', 'propostes.html'], ['historial', 'Historial', 'historial.html']]
+  return `<div class="fila" style="justify-content:space-between">${tornar('estudis.html', 'Estudis')}
+    <nav class="fila" style="gap:4px;background:#fff;border-radius:999px;padding:4px;box-shadow:var(--ombra)">
+      ${t.map(([k, l, h]) => `<a href="${h}" class="chip ${actiu === k ? 'fosc' : ''}" style="min-height:36px;padding:0 16px;${actiu === k ? '' : 'background:transparent'}">${l}</a>`).join('')}
+    </nav></div>`
+}
+
+// Resum d'un estudi: el que cal resoldre i el que ve
+const id = param('id') || D.studies.items[0].id
+const s = D.studies.items.find((x) => x.id === id)
+const ids = new Set(participantsDe(id).map((p) => p.id))
+const alertes = D.alerts.items.filter((a) => a.participant_ids.some((p) => ids.has(p)))
+const sol = D.requests.items.filter((r) => ids.has(r.participant_id))
+const cites = D.appointments_week.items.filter((c) => ids.has(c.participant_id))
+const urgents = alertes.filter((a) => alerta(a.type).urgent).length
+
+pinta(!s ? `<p class="error">No trobo l'estudi ${esc(id)}.</p>` : `
+  ${pestanyes(id, 'resum')}
+  <section class="hero fila" style="justify-content:space-between;align-items:flex-end;gap:24px">
+    <div style="max-width:680px">
+      <span class="chip blanc">Protocol v${s.protocol_version} · ${s.participants_total} participants</span>
+      <p style="margin-top:18px;font-size:18px;font-weight:700">${esc(s.name)}</p>
+      <h1 class="titol" style="margin-top:4px;font-size:44px">${urgents ? `Aquest estudi té <b>${urgents} coses</b> urgents` : 'Aquest estudi està <b>al dia</b>'}</h1>
+      <p class="muted" style="margin-top:12px;font-size:15px">${esc(s.sponsor)} · cap agenda canvia fins que validis les propostes.</p>
+    </div>
+    <a class="btn fosc" href="propostes.html">Revisar propostes →</a>
+  </section>
+  <div class="graella-2">
+    <section class="card"><p class="eyebrow">Alertes de l'estudi</p><div style="margin-top:6px">
+      ${alertes.map((a) => { const t = alerta(a.type); return `
+        <div class="llista-fila"><span class="chip ${t.chip}">${t.label}</span>
+          <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(a.title)}</p><p class="muted" style="margin-top:3px;font-size:13px">${esc(a.cause)}</p></div>
+          <a class="btn ${t.urgent ? 'vermell' : ''}" style="min-height:40px" href="${a.proposal_id ? 'proposta.html?id=' + a.proposal_id : 'agenda.html'}">${a.proposal_id ? 'Resoldre' : 'Veure'}</a></div>` }).join('') || '<p class="buit">Cap alerta oberta.</p>'}
+    </div></section>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      ${sol.map((r) => `<section class="card"><p class="eyebrow">Sol·licitud de participant</p>
+        <p style="margin-top:12px;font-weight:700;font-size:15px">${r.participant_id} · ${r.type === 'cancel' ? 'Cancel·lació' : 'Canvi de cita'}</p>
+        <p class="muted" style="margin-top:4px;font-size:14px;line-height:1.5">«${esc(r.message)}»</p>
+        <p class="muted" style="margin-top:8px;font-size:12px">La cita es manté fins que validis.</p>
+        ${r.proposal_id ? `<a class="btn fosc" style="margin-top:16px" href="proposta.html?id=${r.proposal_id}">Veure alternatives</a>` : ''}</section>`).join('')}
+      <section class="card"><p class="eyebrow">Properes activitats</p><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+        ${cites.slice(0, 5).map((c) => `<a href="ruta.html?id=${c.participant_id}" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit">
+          <div style="width:52px;text-align:center;border-radius:14px;background:var(--fons-suau);padding:8px 0;flex:none"><p style="font-size:11px;font-weight:700;color:var(--indigo)">${mes(c.date)}</p><p style="font-size:18px;font-weight:800">${numDia(c.date)}</p></div>
+          <div><p style="font-weight:700;font-size:14px">${c.participant_id} · ${esc(c.activity_name)}</p><p class="muted" style="margin-top:2px;font-size:12px">${c.start}–${c.end} · ${esc(c.location.room)}</p></div></a>`).join('') || '<p class="buit">Cap activitat els propers dies.</p>'}
+      </div></section>
+    </div>
+  </div>`)
+</script>
+</body>
+</html>

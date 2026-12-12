@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Proposta</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('propostes')
+// Detall d'una proposta: comparar alternatives, veure què canvia i validar-ne una
+const MOTIU = { initial_plan: 'Planificació', incident: 'Incidència', request: 'Sol·licitud del participant', slot_change: 'Canvi de franja' }
+const ACCIO = { move: 'ES MOU', create: 'NOVA', cancel: "S'ANUL·LA" }
+const id = param('id') || 'PR-012'
+const p = proposta(id)
+let perfil = p && p.feasible ? (p.alternatives.find((a) => a.recommended) || p.alternatives[0]).profile : null
+let estat = p ? p.status : null       // pending → approved / rejected
+let rebutjant = false
+let avis = ''
+
+function dibuixa() {
+  if (!p) { pinta(`${tornar('propostes.html', 'Propostes')}<p class="error">No trobo la proposta ${esc(id)}.</p>`); return }
+  pinta(tornar('propostes.html', 'Propostes') + (p.feasible ? viable() : inviable()))
+}
+
+function viable() {
+  const alt = p.alternatives.find((a) => a.profile === perfil)
+  const nParts = new Set(alt.diff.map((x) => x.participant_id)).size
+  const pp = alt.metrics.per_participant || []
+  const max = Math.max(1, ...pp.map((x) => x.days))
+  return `
+    <section class="hero">
+      <div class="fila" style="gap:8px"><span class="chip blanc">${MOTIU[p.reason.type]} ${p.reason.id}</span>
+        <span class="chip fosc">${{ pending: 'Pendent de validació', approved: 'Validada', rejected: 'Rebutjada' }[estat]}</span></div>
+      <h1 class="titol" style="margin-top:14px">${esc(p.reason.text)}</h1>
+      <p class="muted" style="margin-top:10px;font-size:15px">El motor proposa ${p.alternatives.length} alternatives. Cap agenda canvia fins que en validis una. · ${diaHora(p.created_at)}</p>
+    </section>
+
+    <div class="graella-3">
+      ${p.alternatives.map((a, i) => { const on = a.profile === perfil; return `
+        <button class="card" onclick="perfil='${a.profile}';dibuixa()" style="text-align:left;border:0;cursor:pointer;color:var(--text);padding:22px 24px;outline:${on ? '2px solid var(--indigo)' : '1px solid transparent'};outline-offset:-2px">
+          <div class="fila" style="justify-content:space-between"><p class="eyebrow">Alternativa ${String.fromCharCode(65 + i)}</p>
+            <span class="fila" style="gap:6px">${a.recommended ? '<span class="chip">Recomanada</span>' : ''}${on ? '<span class="chip" style="background:var(--indigo);color:#fff">Seleccionada</span>' : ''}</span></div>
+          <p style="margin:8px 0 12px;font-size:20px;font-weight:800">${esc(a.label)}</p>
+          ${metrica('Cites canviades', a.metrics.changed)}${metrica('Participants afectats', a.metrics.participants_affected)}
+          ${metrica("Dies màx. a l'hospital", a.metrics.max_days)}${metrica('Espera mitjana', a.metrics.avg_wait_min + ' min')}
+          ${metrica('Obligatòries dins de finestra', a.metrics.in_window_pct + '%')}
+        </button>` }).join('')}
+    </div>
+
+    <div class="graella-2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+      <section class="card"><p class="eyebrow">Què canvia amb «${esc(alt.label)}»</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+          ${alt.diff.map((x) => `<div class="fila" style="gap:14px">
+            ${caixa('ABANS · ' + x.participant_id, x.before, nomActivitat(x.activity_id), false)}
+            <span style="font-size:22px;color:var(--indigo)" aria-hidden="true">→</span>
+            ${caixa(ACCIO[x.action] || 'DESPRÉS', x.after, nomActivitat(x.activity_id), true)}</div>`).join('') || '<p class="buit">Aquesta alternativa no canvia cap cita.</p>'}
+        </div>
+      </section>
+      <section class="card"><p class="eyebrow">Dies a l'hospital per participant</p>
+        <p class="muted" style="margin-top:6px;font-size:13px">Màxim ${alt.metrics.max_days} · mitjana ${alt.metrics.avg_days}</p>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px">
+          ${pp.map((x) => `<div class="fila" style="gap:10px;flex-wrap:nowrap"><span style="width:40px;font-size:12px;font-weight:700">${x.participant_id}</span>
+            <span style="flex:1;height:12px;border-radius:6px;background:var(--fons)"><span style="display:block;height:100%;width:${(x.days / max) * 100}%;border-radius:6px;background:${x.days === max ? 'var(--indigo)' : 'var(--brisa)'}"></span></span>
+            <span style="width:20px;font-size:12px;font-weight:800;text-align:right">${x.days}</span></div>`).join('')}
+        </div>
+      </section>
+    </div>
+
+    ${avis}
+    ${estat === 'pending' ? `<div class="card fila" style="justify-content:space-between;padding:16px 20px">
+      <p class="muted" style="font-size:13px">${esc(alt.label)} · ${alt.metrics.changed} ${alt.metrics.changed === 1 ? 'cita canviada' : 'cites canviades'} · ${nParts} ${nParts === 1 ? 'participant avisat' : 'participants avisats'}</p>
+      <div class="fila">
+        ${rebutjant ? '<input id="motiu" aria-label="Motiu del rebuig" placeholder="Motiu del rebuig" style="min-height:44px;border-radius:999px;border:1px solid var(--bruma);padding:0 16px;font:inherit;min-width:240px">' : ''}
+        <button class="btn" onclick="rebutjar()">${rebutjant ? 'Confirmar rebuig' : 'Rebutjar'}</button>
+        <button class="btn fosc" onclick="validar()">Validar i notificar</button>
+      </div></div>` : ''}`
+}
+
+// Demo: en validar es mostren els SMS que s'enviarien (dades d'exemple)
+function validar() {
+  estat = 'approved'
+  const notes = D.proposal_approved.notifications || []
+  avis = `<div class="avis blau"><span class="punt"></span><div style="flex:1"><p style="font-weight:800">Proposta validada · agendes actualitzades</p>
+    ${notes.map((n) => `<p class="muted" style="margin-top:4px;font-size:13px">SMS a ${n.to}: ${esc(n.text)}</p>`).join('')}</div></div>`
+  dibuixa()
+}
+function rebutjar() {
+  if (!rebutjant) { rebutjant = true; dibuixa(); return }
+  const m = document.getElementById('motiu').value.trim()
+  if (!m) { alertaCamp(); return }
+  estat = 'rejected'
+  avis = `<div class="avis taronja"><p style="font-weight:800">Proposta rebutjada (${esc(m)}). Les agendes no han canviat.</p></div>`
+  dibuixa()
+}
+function alertaCamp() { const c = document.getElementById('motiu'); c.style.borderColor = 'var(--vermell)'; c.placeholder = 'Escriu el motiu abans de rebutjar'; c.focus() }
+
+function metrica(l, v) { return `<div class="fila" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--linia);font-size:13px"><span class="muted">${l}</span><b>${v}</b></div>` }
+function caixa(titol, x, nom, fosc) {
+  const st = fosc ? 'background:var(--marino);color:#fff' : 'background:var(--fons)'
+  return `<div style="flex:1 1 220px;border-radius:18px;padding:14px 18px;${st}">
+    <p style="font-size:12px;font-weight:700;color:${fosc ? 'var(--brisa)' : 'var(--text-suau)'}">${titol}</p>
+    ${x ? `<p style="margin-top:6px;font-size:15px;font-weight:700;${fosc ? '' : 'text-decoration:line-through;color:var(--text-suau)'}">${dia(x.date)} · ${x.start}–${x.end}</p>
+      <p style="margin-top:4px;font-size:12px;color:${fosc ? 'var(--bruma)' : 'var(--text-suau)'}">${esc(nom)} · ${x.resource_ids.join(' · ')}</p>` : '<p style="margin-top:6px;font-size:15px;font-weight:700">—</p>'}
+  </div>`
+}
+
+function inviable() {
+  const inf = p.infeasibility
+  return `
+    <section class="hero vermell">
+      <div class="fila" style="gap:8px"><span class="chip vermell">Sense solució · ${p.reason.id}</span><span class="chip blanc">Escalat a coordinació</span></div>
+      <h1 class="titol" style="margin-top:14px;color:#4A140E">No hi ha cap <b>agenda vàlida</b></h1>
+      <p style="margin-top:10px;font-size:15px;line-height:1.55;max-width:780px;color:var(--vermell-text)">${esc(p.reason.text)}. ${esc(inf.cause)}</p>
+    </section>
+    <div class="graella-3">
+      <section class="card"><p class="eyebrow">Què ho bloqueja</p>
+        <div class="fila" style="gap:8px;margin-top:12px">${inf.blocking.resources.map((r) => `<span class="chip vermell-suau">${r}</span>`).join('')}</div>
+        <p class="muted" style="margin-top:12px;font-size:13px">Regles implicades: ${inf.blocking.rules.join(', ')}</p></section>
+      <section class="card"><p class="eyebrow">Qui queda afectat</p>
+        <div class="fila" style="gap:6px;margin-top:12px">${inf.affected.map((a) => `<a class="chip" href="ruta.html?id=${a}">${a}</a>`).join('')}</div></section>
+      <section class="card"><p class="eyebrow">Què no farà el sistema</p>
+        ${['Ampliar finestres del protocol', 'Saltar-se proves obligatòries', 'Proposar cites que no compleixen les regles'].map((t) => `<p style="margin-top:10px;font-size:13px"><b style="color:var(--vermell)">✕</b> ${t}</p>`).join('')}</section>
+    </div>
+    <section class="card"><p class="eyebrow">Opcions per valorar</p>
+      <div class="graella-3" style="margin-top:14px">${inf.suggestions.map((s, i) => `<div style="border-radius:18px;padding:18px;background:${i === 0 ? 'var(--degradat)' : 'var(--fons)'}"><p style="font-size:16px;font-weight:800">${esc(s)}</p></div>`).join('')}</div>
+    </section>`
+}
+
+dibuixa()
+</script>
+</body>
+</html>

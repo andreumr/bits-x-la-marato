@@ -1,0 +1,25 @@
+AssaigHub · pantalles de coordinació (HTML normal)
+
+COM OBRIR-HO
+Fes doble clic a index.html. S'obre al Chrome. No cal terminal ni instal·lar res.
+
+QUÈ HI HA
+index.html          Inici: tot el que cal resoldre de tots els estudis (amb filtre per estudi)
+estudis.html        Llista d'estudis
+estudi.html         Resum d'un estudi
+participants.html   Dies a l'hospital de cada participant i taula amb alertes
+ruta.html           Ruta d'un participant (només hi ha dades de P001)
+propostes.html      Propostes per validar
+proposta.html       Detall d'una proposta (PR-012 avaria RM, PR-013 inviable, PR-014 sol·licitud)
+agenda.html         Ocupació dels recursos i botons per simular incidències
+historial.html      Historial de canvis
+
+PER CANVIAR EL DISSENY
+estils.css   Colors, tipografia, targetes, botons... Tot l'aspecte és aquí.
+comu.js      Barra lateral i funcions que fan servir totes les pàgines.
+Cada .html té al final el seu propi codi (entre <script> i </script>).
+
+LES DADES
+dades.js conté les dades d'exemple de public/mock/ (dins d'aquesta mateixa carpeta frontend).
+Si el teu company canvia aquells JSON, pot tornar a generar dades.js amb:
+    python3 actualitzar_dades.py

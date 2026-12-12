@@ -1,12 +1,119 @@
 <!doctype html>
 <html lang="ca">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AssaigHub</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Inici</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('inici')
+// Inici: el que cal resoldre a TOTS els estudis, amb filtre per estudi
+let filtre = 'tots'
+
+function dibuixa() {
+  const avui = D.meta.today
+  const estudis = D.studies.items
+  const passa = (ids) => filtre === 'tots' || ids.includes(filtre)
+  const estudisDe = (pids) => [...new Set(pids.map(estudiDe).filter(Boolean))]
+
+  // Llista única «per resoldre»: alertes obertes + sol·licituds de participants
+  const perResoldre = [
+    ...D.alerts.items.map((a) => ({
+      estudis: estudisDe(a.participant_ids), tipus: alerta(a.type), titol: a.title, text: a.cause, prioritat: a.priority,
+      href: a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure agenda',
+    })),
+    ...D.requests.items.map((r) => ({
+      estudis: estudisDe([r.participant_id]), tipus: { label: 'Sol·licitud', chip: '', punt: '' }, prioritat: 50,
+      titol: `${r.participant_id} demana ${r.type === 'cancel' ? 'cancel·lar' : 'canviar'} una cita`, text: `«${r.message}»`,
+      href: r.proposal_id ? `proposta.html?id=${r.proposal_id}` : `ruta.html?id=${r.participant_id}`, accio: 'Obrir',
+    })),
+  ].filter((x) => passa(x.estudis)).sort((a, b) => a.prioritat - b.prioritat)
+
+  const urgents = perResoldre.filter((x) => x.tipus.urgent).length
+  const cites = D.appointments_week.items.filter((c) => passa([estudiDe(c.participant_id)]))
+  const solicituds = D.requests.items.filter((r) => passa([estudiDe(r.participant_id)])).length
+
+  pinta(`
+    <section class="hero">
+      <span class="chip blanc">${majuscula(diaLlarg(avui))}</span>
+      <p style="margin-top:16px;font-size:18px">Bon dia,</p>
+      <h1 class="titol" style="margin-top:4px;font-size:44px">${perResoldre.length ? `Hi ha <b>${perResoldre.length} coses</b> per resoldre` : 'Tot <b>al dia</b>'}</h1>
+      <p class="muted" style="margin-top:12px;font-size:15px">${filtre === 'tots' ? 'Tots els estudis de la unitat. Filtra per veure només un estudi.' : 'Mostrant només ' + esc(nomEstudi(filtre)) + '.'}</p>
+      <div class="fila" style="margin-top:22px;gap:8px">
+        ${[{ id: 'tots', name: 'Tots els estudis' }, ...estudis].map((s) => `
+          <button class="chip ${filtre === s.id ? 'fosc' : 'blanc'}" style="min-height:38px;padding:0 16px;font-size:13px" onclick="filtre='${s.id}';dibuixa()">${esc(s.name)}</button>`).join('')}
+      </div>
+    </section>
+
+    <div class="graella-4">
+      ${kpi('Estudis actius', filtre === 'tots' ? estudis.length : 1, filtre === 'tots' ? 'a la unitat' : esc(nomEstudi(filtre)))}
+      ${kpi('Per resoldre ara', urgents, 'crítiques i per validar', urgents > 0)}
+      ${kpi('Propostes per validar', D.proposals_pending.items.length, 'esperant la teva decisió')}
+      ${kpi('Sol·licituds de participants', solicituds, 'esperant resposta')}
+    </div>
+
+    <div class="graella-2">
+      <section class="card">
+        <div class="fila" style="justify-content:space-between"><p class="eyebrow">Per resoldre</p><span class="muted" style="font-size:12px">ordenat per prioritat</span></div>
+        <div style="margin-top:6px">
+          ${perResoldre.map((x) => `
+            <div class="llista-fila">
+              <span class="punt ${x.tipus.punt}"></span>
+              <div style="flex:1;min-width:0">
+                <div class="fila" style="gap:6px">
+                  ${(x.estudis.length ? x.estudis.map(nomEstudi) : ['Recursos compartits']).map((n) => `<span class="chip" style="font-size:11px;padding:3px 9px">${esc(n)}</span>`).join('')}
+                  <span class="chip ${x.tipus.chip}" style="font-size:11px;padding:3px 9px">${x.tipus.label}</span>
+                </div>
+                <p style="margin-top:6px;font-weight:700;font-size:15px">${esc(x.titol)}</p>
+                <p class="muted" style="margin-top:2px;font-size:13px">${esc(x.text)}</p>
+              </div>
+              <a class="btn ${x.tipus.urgent ? 'vermell' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a>
+            </div>`).join('') || '<p class="buit">Res per resoldre.</p>'}
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Properes cites</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+          ${cites.slice(0, 7).map((c) => `
+            <a href="ruta.html?id=${c.participant_id}" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit">
+              <div style="width:52px;text-align:center;border-radius:14px;background:var(--fons-suau);padding:8px 0;flex:none">
+                <p style="font-size:11px;font-weight:700;color:var(--indigo)">${mes(c.date)}</p><p style="font-size:18px;font-weight:800">${numDia(c.date)}</p>
+              </div>
+              <div><p style="font-weight:700;font-size:14px">${c.participant_id} · ${esc(c.activity_name)}</p>
+                <p class="muted" style="margin-top:2px;font-size:12px">${c.start}–${c.end} · ${esc(c.location.room)} · ${esc(nomEstudi(estudiDe(c.participant_id)))}</p></div>
+            </a>`).join('') || '<p class="buit">Cap cita els propers dies.</p>'}
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <div class="fila" style="justify-content:space-between;padding:0 4px"><p class="eyebrow">Estudis actius</p><a href="estudis.html" style="font-size:13px;font-weight:600">Veure tots</a></div>
+      <div class="graella-3" style="margin-top:12px">
+        ${estudis.map((s) => `
+          <a href="estudi.html?id=${s.id}" class="card" style="display:block;text-decoration:none;color:inherit;${filtre === s.id ? 'outline:2px solid var(--indigo);' : ''}${filtre !== 'tots' && filtre !== s.id ? 'opacity:.55' : ''}">
+            <div class="fila" style="justify-content:space-between"><p style="font-size:18px;font-weight:800">${esc(s.name)}</p>
+              <span class="chip ${s.open_alerts ? 'vermell-suau' : ''}">${s.open_alerts ? s.open_alerts + ' alertes' : 'Al dia'}</span></div>
+            <p class="muted" style="margin-top:4px;font-size:13px">Protocol v${s.protocol_version} · ${s.participants_total} participants</p>
+          </a>`).join('')}
+      </div>
+    </section>`)
+}
+
+function kpi(label, valor, sub, vermell) {
+  return `<div class="card kpi" style="padding:20px 22px"><p class="muted" style="font-size:13px">${label}</p>
+    <p class="valor ${vermell ? 'vermell' : ''}">${valor}</p><p class="muted" style="margin-top:2px;font-size:12px">${sub}</p></div>`
+}
+
+dibuixa()
+</script>
+</body>
 </html>

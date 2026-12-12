@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Agenda i recursos</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('agenda')
+// Ocupació dels recursos compartits per dia, detall de cada franja i simulador d'incidències
+const ESCENARIS = [
+  ['E01', 'Avaria de la RM', 'PR-012'], ['E02', 'P001 cancel·la el consentiment', null], ['E03', 'PET fora de servei un dia', null],
+  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P003 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
+]
+const cal = D.resources_calendar
+let cel = null
+let missatge = ''
+
+function simular(id, prop) {
+  // Demo: només hi ha proposta d'exemple per a E01 i E06
+  if (prop) { window.location.href = 'proposta.html?id=' + prop; return }
+  missatge = `${id}: encara no hi ha proposta d'exemple per a aquest escenari. Sortirà quan el motor estigui connectat.`
+  dibuixa()
+}
+
+function color(o) {
+  if (!o) return 'background:var(--fons);color:#A0A5BF'
+  if (o.pct >= 80) return 'background:var(--marino);color:#fff'
+  if (o.pct >= 40) return 'background:var(--anil);color:var(--text)'
+  if (o.pct > 0) return 'background:var(--brisa);color:var(--text)'
+  return 'background:var(--fons-suau);color:var(--text)'
+}
+
+function dibuixa() {
+  const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(cal.from, i))
+  const r = cel && cal.resources.find((x) => x.id === cel.r)
+  const franges = r ? r.slots.filter((s) => s.date === cel.dia) : []
+  const ESTAT = { FREE: 'Lliure', BUSY: 'Ocupat (activitat externa)', RESERVED: 'Reservat' }
+  pinta(`
+    ${capcalera('Recursos compartits · tots els estudis', 'Agenda i <b>recursos</b>', "Ocupació de cada recurs per dia. Clica una cel·la per veure'n les franges.")}
+    <section class="card"><p class="eyebrow">Simular una incidència (demo)</p>
+      <div class="fila" style="gap:8px;margin-top:12px">
+        ${ESCENARIS.map(([id, t, prop]) => `<button class="btn ${id === 'E06' ? 'vermell' : ''}" style="min-height:40px" onclick="simular('${id}', ${prop ? `'${prop}'` : 'null'})">${id} · ${t}</button>`).join('')}
+      </div>
+      ${missatge ? `<p class="avis taronja" style="margin-top:12px">${esc(missatge)}</p>` : ''}
+    </section>
+    <div class="graella-2" style="grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)">
+      <section class="card desplaca">
+        <p style="font-size:17px;font-weight:800;margin-bottom:12px">Setmana del ${curt(cal.from)} al ${curt(sumaDies(cal.from, 4))}</p>
+        <table style="width:100%;border-collapse:separate;border-spacing:5px">
+          <thead><tr><th class="muted" style="text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.1em">Recurs</th>
+            ${dies.map((x) => `<th class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.1em">${dia(x)}</th>`).join('')}</tr></thead>
+          <tbody>${cal.resources.map((rec) => `<tr>
+            <td style="font-size:13px;white-space:nowrap;padding:0 8px"><b>${rec.id}</b> <span class="muted">· ${esc(rec.name)}</span></td>
+            ${dies.map((x) => { const o = rec.occupancy.find((k) => k.date === x); const on = cel && cel.r === rec.id && cel.dia === x; return `
+              <td style="padding:0"><button onclick="cel={r:'${rec.id}',dia:'${x}'};dibuixa()" style="width:100%;min-width:72px;height:44px;border:0;border-radius:12px;cursor:pointer;font-weight:700;font-size:12px;${color(o)};${on ? 'outline:3px solid var(--indigo);outline-offset:2px' : ''}">${o ? o.pct + '%' : '—'}</button></td>` }).join('')}
+          </tr>`).join('')}</tbody>
+        </table>
+        <div class="fila" style="gap:14px;padding:12px 8px 2px;font-size:12px;font-weight:600"><span>Ocupació:</span>
+          ${[['baixa', 10], ['mitjana', 40], ['alta', 80]].map(([l, v]) => `<span class="fila" style="gap:5px"><span style="width:14px;height:14px;border-radius:4px;${color({ pct: v })}"></span>${l}</span>`).join('')}
+          <span class="fila" style="gap:5px"><span style="width:14px;height:14px;border-radius:4px;${color(null)};border:1px solid var(--linia)"></span>no treballa</span></div>
+      </section>
+      <section class="card"><p class="eyebrow">${r ? `${r.id} · ${dia(cel.dia)}` : 'Detall'}</p>
+        ${!r ? "<p class=\"buit\">Clica una cel·la per veure'n les franges.</p>" : `<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          ${franges.map((s) => `<div style="border-radius:14px;padding:11px 13px;${s.status === 'RESERVED' ? 'background:var(--fons-suau)' : s.status === 'BUSY' ? 'background:#F1F3FA' : 'background:#fff;border:1px dashed var(--brisa)'}">
+            <p style="font-size:12px;font-weight:700;color:var(--indigo)">${s.start}–${s.end}</p>
+            <p style="margin-top:3px;font-size:14px;font-weight:700">${s.participant_id ? `<a href="ruta.html?id=${s.participant_id}">${s.participant_id}</a> · ${s.appointment_id}` : ESTAT[s.status]}</p></div>`).join('') || '<p class="buit">Aquest recurs no treballa aquest dia.</p>'}
+        </div>`}
+      </section>
+    </div>`)
+}
+
+dibuixa()
+</script>
+</body>
+</html>

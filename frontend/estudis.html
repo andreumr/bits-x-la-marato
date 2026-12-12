@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssaigHub · Estudis</title>
+<link rel="stylesheet" href="estils.css">
+</head>
+<body>
+<div class="app">
+  <aside class="card side" id="lateral"></aside>
+  <main class="content" id="contingut"></main>
+</div>
+<script src="dades.js"></script>
+<script src="comu.js"></script>
+<script>
+lateral('estudis')
+// Llista d'estudis de la unitat
+pinta(`
+  ${capcalera('Unitat de Memòria', 'Els <b>estudis</b>', "Cada estudi té el seu protocol versionat. Els recursos de l'hospital són compartits.",
+    '<button class="btn fosc" disabled title="Ve amb l\'assistent de protocol">+ Nou estudi</button>')}
+  <div class="graella-2" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    ${D.studies.items.map((s) => `
+      <section class="hero" style="padding:28px 30px">
+        <div class="fila" style="justify-content:space-between">
+          <span class="chip ${s.status === 'active' ? 'fosc' : ''}">${s.status === 'active' ? 'Actiu' : 'Esborrany'}</span>
+          <span class="chip blanc">Protocol v${s.protocol_version}</span>
+        </div>
+        <p style="margin-top:16px;font-size:30px;font-weight:800;letter-spacing:-.02em">${esc(s.name)}</p>
+        <p class="muted" style="margin-top:4px;font-size:14px">${esc(s.sponsor)}</p>
+        <div class="graella-3" style="margin-top:20px;gap:10px">
+          ${xifra('Participants', s.participants_total)}${xifra('Alertes obertes', s.open_alerts)}${xifra('Propera visita', s.next_visit ? curt(s.next_visit) : '—')}
+        </div>
+        <div class="fila" style="margin-top:18px">
+          <a class="btn fosc" href="estudi.html?id=${s.id}">Obrir estudi</a>
+          <a class="btn blanc" href="participants.html?id=${s.id}">Participants</a>
+        </div>
+      </section>`).join('')}
+  </div>`)
+
+function xifra(label, valor) {
+  return `<div style="background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px"><p class="muted" style="font-size:12px">${label}</p><p style="margin-top:4px;font-size:24px;font-weight:800">${valor}</p></div>`
+}
+</script>
+</body>
+</html>
