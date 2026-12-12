@@ -1,0 +1,32 @@
+{
+ "feasible": false,
+ "alternatives": [],
+ "infeasibility": {
+  "cause": "No hi ha cap franja de Equip PET del 1 de febrer al 31 de març dins de les finestres de S. PET amiloide (A06), PET tau (A07) és obligatòria i no es pot programar.",
+  "blocking": {
+   "resources": [
+    "PET01"
+   ],
+   "rules": [
+    "R02-window-S"
+   ]
+  },
+  "affected": [
+   "P001",
+   "P002",
+   "P003",
+   "P004",
+   "P005",
+   "P006",
+   "P007",
+   "P008",
+   "P009",
+   "P010"
+  ],
+  "suggestions": [
+   "Habilitar franges extraordinàries de Equip PET",
+   "Repartir les proves en més dies",
+   "Valorar un altre equip autoritzat"
+  ]
+ }
+}

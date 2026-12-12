@@ -96,6 +96,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
 - `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`.
 - `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`.
 - `metrics.per_participant` alimenta el gráfico de equidad de C4.
+- `validation` (lo añade el motor): `{ ok, violations, solver, plan }`. `ok: false` indicaría que el validador independiente encuentra infracciones nuevas; `plan: "sequential"` si se usó el plan B.
 - Si `feasible` es `false`: `alternatives: []` e `infeasibility`:
   ```json
   { "cause": "No hi ha cap franja de PET…", "blocking": { "resources": ["PET01"], "rules": ["R02"] },

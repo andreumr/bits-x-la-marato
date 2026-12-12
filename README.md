@@ -40,7 +40,9 @@ make setup        # .venv amb les dependències Python + npm install del fronten
 make dev          # API a :8000 i web a :5173
 ```
 
-Altres ordres: `make import`, `make mocks`, `make db` (crea `data/assaighub.db`), `make reset-demo` (abans de presentar), `make test`. `make help` les llista totes.
+Altres ordres: `make import`, `make mocks`, `make db` (crea `data/assaighub.db`), `make reset-demo` (abans de presentar), `make test`.
+
+Per a la demo: `make precalc` (uns 3 minuts, una vegada) i després `make demo`: la API fa servir els resultats precalculats de `data/scenarios/` i respon a l'instant. `make help` les llista totes.
 
 El frontend llegeix `public/mock/` mentre `USE_MOCK = true` a `frontend/src/api.js`; després crida la API a `/api/...` (Vite la redirigeix al port 8000).
 

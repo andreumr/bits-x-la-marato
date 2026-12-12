@@ -1,0 +1,104 @@
+"""Motor real (CP-SAT) con casos pequeños, y aplicación de incidencias."""
+import copy
+
+import pytest
+
+from backend.db.connection import connect
+from backend.db.seed import reset
+from backend.db.state import load_state
+from backend.engine import incidents
+from backend.engine.solver import propose
+from backend.engine.validator import validate
+
+from .test_validator import GOLDEN, appt
+
+PLAN = {"type": "initial_plan", "id": None, "text": "plan"}
+
+
+@pytest.fixture(scope="module")
+def base_state(tmp_path_factory):
+    path = tmp_path_factory.mktemp("s") / "s.db"
+    reset(path)
+    conn = connect(path)
+    state = load_state(conn)
+    conn.close()
+    return state
+
+
+@pytest.fixture
+def state(base_state):
+    return copy.deepcopy(base_state)
+
+
+
+
+# ------------------------------------------------------------------ planificación
+def test_joint_plan_two_participants(state):
+    core = propose(state, PLAN, participant_ids=["P001", "P002"], time_limit_s=15)
+    assert core["feasible"] and {a["profile"] for a in core["alternatives"]} == {"min_changes", "min_days", "earliest"}
+    for alt in core["alternatives"]:
+        assert alt["validation"]["ok"], alt["validation"]["violations"]
+        per = {x["participant_id"]: x for x in alt["metrics"]["per_participant"]}
+        assert "2027-02-13" <= per["P001"]["d0"] <= "2027-02-18"
+        assert "2027-02-15" <= per["P002"]["d0"] <= "2027-02-20"
+        created = [d for d in alt["diff"] if d["action"] == "create"]
+        assert {d["visit_id"] for d in created} >= {"S", "B", "W4", "W24"}
+        assert all(d["after"].get("provisional") for d in created if d["visit_id"].startswith("W"))
+        assert not any(d["activity_id"] == "A07" and d["participant_id"] == "P002" for d in created)  # sin tau
+    assert next(a for a in core["alternatives"] if a["recommended"])["profile"] == "min_days"
+
+
+def test_replan_e01_moves_only_the_rm(state):
+    state["appointments"] += [appt(*g) for g in GOLDEN]
+    state["participants"][0]["d0"] = "2027-02-15"
+    inc = {"type": "BLOCK_RESOURCE", "target_id": "RM01", "date_from": "2027-02-02", "date_to": None,
+           "start": "09:00", "end": "13:00"}
+    core = propose(state, {"type": "incident", "id": "E01", "text": "E01"}, participant_ids=["P001"],
+                   incident=inc, time_limit_s=15)
+    alt = next(a for a in core["alternatives"] if a["profile"] == "min_changes")
+    assert alt["validation"]["ok"]
+    moved = [d for d in alt["diff"] if d["action"] == "move" and not d["after"].get("provisional")]
+    assert [d["appointment_id"] for d in moved] == ["AP002"]
+    after = moved[0]["after"]
+    assert not (after["date"] == "2027-02-02" and "08:50" < after["start"] < "13:00")
+
+
+# ------------------------------------------------------------------ inviabilidad
+def test_e06_pet_blocked_is_explained(state):
+    inc = {"type": "BLOCK_GROUP", "target_id": "PET", "date_from": "2027-02-01", "date_to": "2027-03-31",
+           "start": "08:00", "end": "14:00"}
+    core = propose(state, {"type": "incident", "id": "E06", "text": "E06"}, incident=inc, time_limit_s=10)
+    assert not core["feasible"]
+    inf = core["infeasibility"]
+    assert inf["blocking"] == {"resources": ["PET01"], "rules": ["R02-window-S"]}
+    assert len(inf["affected"]) == 10 and "1 de febrer al 31 de març" in inf["cause"]
+
+
+def test_e05_availability_is_explained(state):
+    inc = {"type": "LIMIT_AVAILABILITY", "target_id": "P003",
+           "description": "Substituir disponibilitat per dimarts i divendres 08:00-12:00"}
+    core = propose(state, {"type": "incident", "id": "E05", "text": "E05"}, participant_ids=["P003"],
+                   incident=inc, time_limit_s=10)
+    assert not core["feasible"]
+    assert core["infeasibility"]["affected"] == ["P003"] and "visita B" in core["infeasibility"]["cause"]
+
+
+# ------------------------------------------------------------------ incidencias sobre el estado
+def test_block_resources_splits_free_slots(state):
+    incidents.block_resources(state, {"RM01"}, "2027-02-02", None, "09:00", "13:00")
+    rm = [(s["start"], s["end"], s["status"]) for s in state["catalog"]["calendar_slots"]
+          if s["resource_id"] == "RM01" and s["date"] == "2027-02-02"]
+    assert ("09:00", "13:00", "BUSY") in rm and ("08:00", "09:00", "FREE") in rm and ("13:00", "14:00", "FREE") in rm
+
+
+def test_parse_availability():
+    assert incidents.parse_availability("dimarts i divendres 08:00-12:00") == [
+        {"weekday": 2, "start": "08:00", "end": "12:00"}, {"weekday": 5, "start": "08:00", "end": "12:00"}]
+
+
+def test_result_delay_scoped_to_first_visit(state):
+    state["appointments"] += [appt(*g) for g in GOLDEN]
+    incidents.apply_incident(state, {"type": "RESULT_DELAY", "target_id": "P001", "reference": "A05",
+                                     "description": "Afegir 3 dies naturals"})
+    assert state["result_delay_extra"] == [{"participant_id": "P001", "activity_id": "A05", "visit_id": "S", "days": 3}]
+    assert any(v["code"] == "needs_result" for v in validate(state))

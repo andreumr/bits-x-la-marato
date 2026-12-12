@@ -97,7 +97,9 @@ def create_request(body: RequestIn, role: Role = Depends(require("participant"))
         reason = {"type": "request", "id": req["id"],
                   "text": f"{pid} demana {verb} la cita de {appt['activity_name']} del {services.human_date(appt['date'])}"}
         try:
-            core = planning.propose(conn, reason, scenario_key=f"request_{appt['id']}", participant_ids=[pid])
+            # Replanificació conjunta (com les incidències): si cal, es mouen cites d'altres participants.
+            core = planning.propose(conn, reason, scenario_key=f"request_{appt['id']}",
+                                   request={"appointment_id": appt["id"]})
         except planning.EngineUnavailable:
             return req  # queda a la safata de coordinació sense proposta
         with transaction(conn):

@@ -1,6 +1,7 @@
 """Pont entre la API i el motor.
 
 Ordre per obtenir una proposta:
+  0. amb ASSAIGHUB_PRECALC=1 (demo), el resultat precalculat de data/scenarios/<clau>.json si n'hi ha;
   1. el motor (backend.engine.solver.propose);
   2. si el motor encara no està fet, un resultat precalculat de data/scenarios/<clau>.json (pla B);
   3. si no n'hi ha, error 501 engine_unavailable.
@@ -8,6 +9,7 @@ Ordre per obtenir una proposta:
 from __future__ import annotations
 
 import json
+import os
 
 from backend.db.connection import ROOT
 from backend.db.state import copy_state, load_state
@@ -33,13 +35,28 @@ def _scenario(key: str | None) -> dict | None:
     return {k: data[k] for k in ("feasible", "alternatives", "infeasibility") if k in data}
 
 
+def _fresh(conn, core: dict) -> bool:
+    """Un precalculat només val si les cites que vol moure o anul·lar encara són on eren."""
+    from backend.db import repo
+    for alt in core.get("alternatives", []):
+        for d in alt.get("diff", []):
+            if d["action"] in ("move", "cancel"):
+                a = repo.get_appointment(conn, d["appointment_id"], enrich=False)
+                if not a or (a["date"], a["start"]) != (d["before"]["date"], d["before"]["start"]):
+                    return False
+    return True
+
+
 def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
-            incident: dict | None = None, slot_change: dict | None = None, study_id: str | None = None) -> dict:
+            incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
+            study_id: str | None = None) -> dict:
     """Nucli de la proposta: {feasible, alternatives, infeasibility}."""
+    if os.environ.get("ASSAIGHUB_PRECALC") == "1" and (core := _scenario(scenario_key)) and _fresh(conn, core):
+        return core  # demo: resultat precalculat (make precalc), si encara quadra amb les cites actuals
     state = copy_state(load_state(conn, study_id))
     try:
         core = solver.propose(state, reason, participant_ids=participant_ids, incident=incident,
-                              slot_change=slot_change)
+                              slot_change=slot_change, request=request)
     except NotImplementedError:
         core = _scenario(scenario_key)
     if core is None:

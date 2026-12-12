@@ -23,7 +23,8 @@ Regles del protocol (Nivell 3), amb l'id de la regla: window, anchor_range, anch
     order, needs_result, day_relation, condition.
 
 Extensió per a la incidència RESULT_DELAY (E04): state["result_delay_extra"] =
-    [{"participant_id": "P001", "activity_id": "A05", "days": 3}] suma dies a l'informe.
+    [{"participant_id": "P001", "activity_id": "A05", "visit_id": "S", "days": 3}] suma dies a l'informe
+    (sense visit_id, a totes les visites).
 """
 from __future__ import annotations
 
@@ -135,7 +136,8 @@ def validate(state: dict) -> list[dict]:
         if s["status"] == "FREE":
             free[(s["resource_id"], s["date"])].append((_m(s["start"]), _m(s["end"])))
     participants = {p["id"]: p for p in state["participants"]}
-    extra_delay = {(x["participant_id"], x["activity_id"]): x["days"] for x in state.get("result_delay_extra", [])}
+    extra_delay = {(x["participant_id"], x["activity_id"], x.get("visit_id")): x["days"]
+                   for x in state.get("result_delay_extra", [])}
 
     appts = [a for a in state["appointments"] if a["status"] in ACTIVE]
     out: list[dict] = []
@@ -340,7 +342,7 @@ def _check_participant(p, protocol, mine, resources, closures, free, buffer, tra
                                 out.append(_v(r["id"], "needs_result", a, f"{_label(a)} necessita l'informe de {req}, "
                                                                           f"que no està programat a {vid}."))
                             continue
-                        days = delay["days"] + extra_delay.get((p["id"], req), 0)
+                        days = delay["days"] + extra_delay.get((p["id"], req, vid), extra_delay.get((p["id"], req, None), 0))
                         ready = _dt((date.fromisoformat(src[0]["date"]) + timedelta(days=days)).isoformat(), delay["at"])
                         if _start(a) < ready:
                             out.append(_v(r["id"], "needs_result", a, f"{_label(a)} necessita l'informe de {req}, "

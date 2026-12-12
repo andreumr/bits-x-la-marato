@@ -287,6 +287,12 @@ def update_participant(conn, participant_id: str, **fields) -> None:
         conn.execute(f"UPDATE participants SET {sets} WHERE id = ?", (*fields.values(), participant_id))
 
 
+def replace_availability(conn, participant_id: str, availability: list[dict]) -> None:
+    conn.execute("DELETE FROM participant_availability WHERE participant_id = ?", (participant_id,))
+    conn.executemany("INSERT INTO participant_availability VALUES (?, ?, ?, ?)",
+                     [(participant_id, a["weekday"], a["start"], a["end"]) for a in availability])
+
+
 def _days_in_hospital(appts: list[dict]) -> int:
     return len({a["date"] for a in appts if a["status"] in ACTIVE and not a["provisional"]})
 

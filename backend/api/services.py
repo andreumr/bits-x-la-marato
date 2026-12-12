@@ -5,9 +5,11 @@ va dins d'una sola transacció.
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import date, datetime
 
 from backend.db import repo
+from backend.engine import incidents
 from backend.db.connection import transaction
 
 from . import planning
@@ -121,6 +123,10 @@ def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
                 if x.get("d0"):
                     repo.update_participant(conn, x["participant_id"], d0=x["d0"])
 
+        # la incidència passa al calendari real (avaria, tancament, nova disponibilitat)
+        if p["reason"]["type"] == "incident" and (inc := repo.get_incident(conn, p["reason"]["id"])):
+            _persist_incident(conn, inc)
+
         # canvi de franges que esperava validació (E07)
         if p.get("slot_change"):
             sc = p["slot_change"]
@@ -158,6 +164,26 @@ def reject(conn, proposal_id: str, reason: str, actor: str) -> dict:
             "reason": reason, "validation": "rejected", "proposal_id": proposal_id})
         _close_links(conn, p, "rejected")
     return p
+
+
+def _persist_incident(conn, inc: dict) -> None:
+    """Desa a la BD l'efecte durador d'una incidència validada (les cites ja les mou el diff)."""
+    if inc["type"] in ("BLOCK_RESOURCE", "BLOCK_GROUP"):
+        if inc["type"] == "BLOCK_GROUP":
+            ids = {r["id"] for r in repo.resources(conn) if r["group_id"] == inc["target_id"]}
+        else:
+            ids = {inc["target_id"]}
+        date_to = inc.get("date_to") or inc["date_from"]
+        mini = {"catalog": {"calendar_slots": repo.calendar_slots(conn, inc["date_from"], date_to, sorted(ids))}}
+        incidents.block_resources(mini, ids, inc["date_from"], date_to, inc.get("start"), inc.get("end"))
+        days = defaultdict(list)
+        for s in mini["catalog"]["calendar_slots"]:
+            days[(s["resource_id"], s["date"])].append(s)
+        for (rid, day), slots in days.items():
+            repo.replace_slots(conn, rid, day, slots)
+    elif inc["type"] == "LIMIT_AVAILABILITY":
+        avail = inc.get("availability") or incidents.parse_availability(inc.get("description") or "")
+        repo.replace_availability(conn, inc["target_id"], avail)
 
 
 def _close_links(conn, p: dict, outcome: str) -> None:

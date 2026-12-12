@@ -1,0 +1,20 @@
+{
+ "feasible": false,
+ "alternatives": [],
+ "infeasibility": {
+  "cause": "Amb la disponibilitat de P003 (dt 08:00-12:00, dv 08:00-12:00) no hi cap la visita B dins de la seva finestra (D0 entre 2027-02-25 i 2027-02-25, màxim 240 min d'activitat al dia).",
+  "blocking": {
+   "resources": [],
+   "rules": [
+    "R02-window-B"
+   ]
+  },
+  "affected": [
+   "P003"
+  ],
+  "suggestions": [
+   "Parlar amb el participant per ampliar la disponibilitat",
+   "Repartir la visita en més dies si el protocol ho permet"
+  ]
+ }
+}

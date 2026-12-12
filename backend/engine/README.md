@@ -1,19 +1,54 @@
 # Motor
 
-| Fitxer | Què fa | Estat |
-| --- | --- | --- |
-| `solver.py` | `propose(state, reason, ...)`: planificació conjunta amb CP-SAT, 3 perfils, causa si no hi ha solució | pendent |
-| `validator.py` | `validate(state)`: infraccions regla a regla, independent del solver (codis a la capçalera del fitxer) | fet |
-| `protocol_checks.py` | `check_protocol(protocol, resource_groups)`: comprovacions en publicar un protocol | fet |
+| Fitxer | Què fa |
+| --- | --- |
+| `solver.py` | `propose(state, reason, ...)`: orquestra la planificació, el diff, les mètriques, la comprovació i el diagnòstic |
+| `model.py` | model CP-SAT: col·loca tasques (participant, visita, activitat) respectant totes les regles |
+| `incidents.py` | aplica una incidència, un canvi de franges o una sol·licitud sobre una còpia de l'estat |
+| `validator.py` | `validate(state)`: infraccions regla a regla, independent del solver |
+| `protocol_checks.py` | `check_protocol(protocol, resource_groups)`: comprovacions en publicar un protocol |
+| `precalc.py` | precalcula els escenaris de la demo a `data/scenarios/` (`make precalc`) |
 
-**Entrada:** el dict de `backend.db.state.load_state(conn)` (mateixa forma que `data/generated/*.json`; el calendari només té FREE/BUSY i les reserves surten de `appointments`). El motor no toca la base de dades: la API li passa una còpia, amb la incidència o el canvi de franges ja indicats.
+## Com planifica
 
-**Sortida de `propose`:** `{feasible, alternatives, infeasibility}` amb la forma de `docs/contracte-api.md` (secció 3, Proposal). En els `diff` de tipus `create` cal `visit_id`; `appointment_id` el posa el backend en validar.
+- **Selecció i basal** (les visites fins a la de l'àncora) en ferm i de tots els participants alhora.
+- **Seguiments** com a cites provisionals: un model petit per participant, sense recursos (no els reserven).
+- **Temps:** eix absolut en blocs de 5 min des de «avui». Cada activitat té inici, dia i un recurs de cada grup
+  (intervals opcionals amb els 10 min de preparació). Les hores no `FREE` dels recursos i les hores en què el
+  participant no pot venir (disponibilitat, tancaments) són intervals fixos dins dels `NoOverlap`.
+- **Participant:** cada parell d'activitats va en un ordre o l'altre amb el buit mínim (el màxim entre descans i
+  trasllat); les regles d'ordre i l'ordre de visites fixen l'ordre.
+- **D0** és una variable dins del rang del participant (fixa si ja s'ha validat) i és el dia d'A09.
+- **Objectiu lexicogràfic per perfil:**
+  - `min_days`: pitjor agenda (màx. dies), total de dies, canvis, desviació de D0;
+  - `min_changes`: canvis (moure una cita confirmada pesa 3), màx. dies, total de dies, desviació de D0;
+  - `earliest`: màx. dies, canvis, inicis més aviat.
+- **Replanificació** (incidència, sol·licitud, canvi de franges): tots els participants junts, amb la
+  incidència aplicada a una còpia; les cites fetes o passades no es mouen.
+- **Pla B:** si la resolució conjunta no troba res a temps, es resol un participant cada vegada per ordre de D0.
+- Cada alternativa es comprova amb `validator.py` (`alternative.validation`).
 
-**Com ho fa servir la API** (`backend/api/planning.py`):
-1. crida `solver.propose`; si encara llança `NotImplementedError`, fa servir `data/scenarios/<clau>.json` (pla B); si no n'hi ha, respon `501 engine_unavailable`;
-2. abans d'aplicar una proposta validada, crida `validator.validate` abans i després del diff; si la proposta **afegeix** infraccions, respon `409 proposal_invalid` (les que ja hi havia, com activitats pendents de programar, no compten).
+## Si no hi ha solució
 
-**Incidències sobre l'estat:** el motor aplica la incidència a la còpia de l'estat abans de resoldre: franges bloquejades (E01, E03, E06) es treuen de `catalog.calendar_slots`; E05 substitueix `participants[].availability`; E04 afegeix `state["result_delay_extra"] = [{participant_id, activity_id, days}]`, que el validador ja entén.
+Diagnòstic, de més concret a més general (mai s'aplica cap relaxació):
+1. activitats sense cap dia possible: per un grup de recursos (E06) o per la disponibilitat del participant;
+2. un participant que no té solució ni tot sol (E05);
+3. cites d'altres participants fixades que ho impedeixen;
+4. relaxar un grup de recursos cada vegada (capacitat).
 
-Claus dels precalculats: `base` (planificació inicial), `E01`…`E06` (incidències), `request_<appointment_id>` (sol·licituds), `slots_<recurs>_<data>` (canvis de franges).
+## Temps (portàtil, 8 fils)
+
+Planificació inicial de 10 participants ~50 s (3 perfils × 15 s + seguiments); replanificació ~30 s;
+casos inviables < 1 s. Per a la demo: `make precalc` i `make demo` (`ASSAIGHUB_PRECALC=1`): la API fa servir
+els precalculats si encara quadren amb les cites actuals; si no, calcula en directe.
+
+## Incidències sobre l'estat
+
+- `BLOCK_RESOURCE`, `BLOCK_GROUP` (E01, E03, E06): treuen el període de les franges `FREE`.
+- `CANCEL_APPOINTMENT` (E02): el participant no pot venir a l'hora de la cita.
+- `RESULT_DELAY` (E04): `state["result_delay_extra"]`, limitat a la primera visita amb aquella activitat.
+- `LIMIT_AVAILABILITY` (E05): substitueix la disponibilitat (s'entén el text «dimarts i divendres 08:00-12:00»).
+- Sol·licitud de canvi o anul·lació (E10): el participant no pot venir aquell dia.
+
+Quan coordinació valida una proposta d'incidència, l'efecte durador (franges bloquejades, nova disponibilitat)
+passa també a la base de dades.

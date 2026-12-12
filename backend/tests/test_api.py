@@ -41,6 +41,14 @@ INFEASIBLE = {"feasible": False, "alternatives": [], "infeasibility": {
     "affected": ["P001", "P002"], "suggestions": ["Habilitar franges extraordinàries"]}}
 
 
+@pytest.fixture(autouse=True)
+def no_engine(monkeypatch):
+    """Por defecto, sin motor (rápido y determinista). El fixture engine lo sustituye por uno falso."""
+    def unavailable(*a, **kw):
+        raise NotImplementedError
+    monkeypatch.setattr(solver, "propose", unavailable)
+
+
 @pytest.fixture
 def engine(monkeypatch):
     """Motor fals: retorna el que se li posa a engine.result."""
