@@ -1,5 +1,6 @@
 """Validador: una agenda válida de P001 (selección y basal) y una mutación por regla."""
 import copy
+from datetime import date, timedelta
 
 import pytest
 
@@ -178,11 +179,37 @@ def test_participant_availability(state):
     assert ("R09", "participant_unavailable") in codes(state)
 
 
-def test_closure_and_provisional_skip_resources(state):
+def test_closure_also_for_provisional(state):
     state["appointments"].append(appt("X1", "W4", "A02", "2027-03-26", "09:00", "09:45", ["NEU01", "CON01"],
                                       provisional=True))
-    c = codes(state)
-    assert ("R09", "closure") in c and ("R07", "resource_unavailable") not in c
+    assert ("R09", "closure") in codes(state)
+
+
+def test_provisional_reserve_resources_inside_the_loaded_calendar(state):
+    """Un seguiment provisional també ocupa el recurs: dos alhora o en una franja no lliure és una infracció."""
+    g = find(state, "G07")
+    state["appointments"].append(appt("X1", "W4", g["activity_id"], g["date"], g["start"], g["end"],
+                                      g["resource_ids"], pid="P002", provisional=True))
+    c = {(v["code"], v["appointment_id"]) for v in validate(state)}
+    assert ("resource_overlap", "X1") in c or ("resource_overlap", "G07") in c
+
+
+def test_provisional_beyond_the_loaded_calendar_skip_resources(state):
+    """Després de l'última franja carregada d'un recurs no se sap si hi haurà lloc: no es comprova el recurs."""
+    last = max(s["date"] for s in state["catalog"]["calendar_slots"] if s["resource_id"] == "NEU01")
+    day = date.fromisoformat(last) + timedelta(days=7)
+    while day.isoweekday() > 5:
+        day += timedelta(days=1)
+    for x in ("X1", "X2"):  # dues alhora al mateix recurs
+        state["appointments"].append(appt(x, "W24", "A02", day.isoformat(), "09:00", "09:45", ["NEU01", "CON01"],
+                                          provisional=True))
+    mine = [v for v in validate(state) if v["appointment_id"] in ("X1", "X2")]
+    assert not [v for v in mine if v["code"] in ("resource_unavailable", "resource_overlap")]
+    # amb la mateixa cita en ferm, sí
+    for a in state["appointments"]:
+        if a["id"] in ("X1", "X2"):
+            a["provisional"] = False
+    assert {v["code"] for v in validate(state) if v["appointment_id"] in ("X1", "X2")} >= {"resource_unavailable"}
 
 
 def test_max_active_minutes(state):

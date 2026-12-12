@@ -31,7 +31,6 @@ const BUFFER = 10         // minuts de preparació d'un recurs després de cada 
 const minuts = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
 const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 const color = (pid) => COLORS[Math.max(0, items.findIndex((p) => p.id === pid)) % COLORS.length]
-const nomEstudiExtern = (x) => x === 'ESTUDI-FICTICI' ? 'estudi fictici' : nomEstudi(x)
 const nomRecurs = (r) => recursos.find((x) => x.id === r)?.name || r
 const clauPla = () => 'assaighub_pla_' + id
 const canviada = (c) => orig[c.id] && (orig[c.id].date !== c.date || orig[c.id].start !== c.start)
@@ -65,7 +64,7 @@ async function planificar(ids) {
     const primera = ap.filter((c) => c.proposta).map((c) => c.date).sort()[0]
     if (primera) { setm = dilluns(primera); await carregaCal(setm) }
     missatge = ''; confirmat = false
-    dibuixa()
+    dibuixa(); revalida()
   } catch (e) {
     dibuixa()
     pinta(`<p class="error">El motor no ha pogut planificar: ${esc(e.message)}</p>` + document.getElementById('contingut').innerHTML)
@@ -76,7 +75,7 @@ function aplicaProposta() {
   let n = 0
   altActual().diff.forEach((x) => {
     if (x.action === 'create') ap.push({ id: 'NOU-' + (++n), participant_id: x.participant_id, visit_id: x.visit_id, activity_id: x.activity_id, activity_name: nomActivitat(x.activity_id),
-      date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, status: 'proposed', proposta: true, location: { room: '', building: '' } })
+      date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, provisional: !!x.after.provisional, status: 'proposed', proposta: true, location: { room: '', building: '' } })
     else {
       const c = ap.find((q) => q.id === x.appointment_id); if (!c) return
       if (x.action === 'cancel') { prop.cancelades.push(c); ap = ap.filter((q) => q !== c) }
@@ -90,53 +89,44 @@ function descartaProposta(redibuixa = true) {
   ap.filter((c) => c.motor).forEach((c) => { Object.assign(c, orig[c.id]); delete c.motor; delete c.editat })
   ap.push(...prop.cancelades)
   prop = null; confirmat = false; missatge = ''
-  if (redibuixa) dibuixa()
+  if (redibuixa) revalida()
 }
-function canviaAlternativa(perfil) { const p = prop; descartaProposta(false); prop = p; prop.profile = perfil; prop.cancelades = []; aplicaProposta(); dibuixa() }
+function canviaAlternativa(perfil) { const p = prop; descartaProposta(false); prop = p; prop.profile = perfil; prop.cancelades = []; aplicaProposta(); revalida() }
 
-/* ---------- Avisos: tot el que no quadra (només avisen, no impedeixen moure) ---------- */
+/* ---------- Avisos: els dona el validador del backend (només avisen, no impedeixen moure) ---------- */
+// Aquí no es comprova cap regla: s'envia l'agenda que quedaria (proposta + moviments a mà) a POST /appointments/check
+// i es mostren les infraccions noves que hi troba el validador. Amb doble clic (sense API) es fan servir les de la proposta.
+let infraccions = [], validant = false, torn = 0
+function diffActual() {
+  const slot = (c) => ({ date: c.date, start: c.start, end: c.end, resource_ids: c.resource_ids, provisional: !!c.provisional })
+  const out = ap.filter((c) => c.proposta).map((c) => ({ action: 'create', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: slot(c) }))
+  ap.filter((c) => !c.proposta && (c.motor || canviada(c))).forEach((c) => out.push({ action: 'move', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: slot(c) }))
+  ;(prop?.cancelades || []).forEach((c) => out.push({ action: 'cancel', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: null }))
+  return out
+}
+async function revalida() {
+  const meu = ++torn, diff = diffActual()
+  if (!diff.length) { infraccions = []; validant = false; dibuixa(); return }
+  if (!EN_LINIA) { infraccions = prop ? (altActual().validation?.violations || []) : []; dibuixa(); return }
+  validant = true; dibuixa()
+  try {
+    const r = await api('POST', '/appointments/check', { diff })
+    if (meu !== torn) return   // ja n'hi ha una de més nova
+    infraccions = r.violations
+  } catch (e) { if (meu === torn) infraccions = [{ text: "No s'ha pogut validar l'agenda: " + e.message }] }
+  if (meu === torn) { validant = false; dibuixa() }
+}
 function avisos() {
-  const out = [], perCita = new Map()
-  const afegeix = (ids, text, setmana) => { out.push({ ids, text, setmana }); ids.forEach((i) => perCita.set(i, [...(perCita.get(i) || []), text])) }
-  const solapa = (a, b, marge = 0) => minuts(a.start) < minuts(b.end) + marge && minuts(b.start) < minuts(a.end) + marge
-  const dies = {}
-  ap.forEach((c) => (dies[c.date] ||= []).push(c))
-  Object.entries(dies).forEach(([dat, llista]) => {
-    for (let i = 0; i < llista.length; i++) for (let j = i + 1; j < llista.length; j++) {
-      const a = llista[i], b = llista[j]
-      if (a.participant_id === b.participant_id && solapa(a, b)) afegeix([a.id, b.id], `${a.participant_id} té ${a.activity_name} i ${b.activity_name} alhora (${dia(dat)}).`, dilluns(dat))
-      const comuns = a.resource_ids.filter((r) => b.resource_ids.includes(r))
-      if (comuns.length && solapa(a, b, BUFFER)) afegeix([a.id, b.id], `${nomRecurs(comuns[0])} no queda lliure entre ${a.participant_id} i ${b.participant_id} (${dia(dat)}, ${a.start} i ${b.start}).`, dilluns(dat))
-    }
+  const dels = [], perCitaNou = new Map()
+  infraccions.forEach((v) => {
+    const ids = [v.appointment_id, ...(v.related || [])].filter(Boolean)
+    const c = ap.find((q) => q.id === v.appointment_id)
+    dels.push({ ids, text: v.text, setmana: c ? dilluns(c.date) : setm })
+    ids.forEach((i) => perCitaNou.set(i, [...(perCitaNou.get(i) || []), v.text]))
   })
-  // E11 · recursos que un altre estudi ja té ocupats
-  ap.forEach((c) => externes.filter((e) => e.date === c.date && minuts(c.start) < minuts(e.end) + BUFFER && minuts(e.start) < minuts(c.end) + BUFFER).forEach((e) => {
-    const comu = c.resource_ids.find((r) => e.resource_ids.includes(r))
-    if (comu) afegeix([c.id], `${nomRecurs(comu)} ja està ocupat per un altre estudi (${e.estudi ? nomEstudiExtern(e.estudi) : 'un altre estudi'}) ${dia(c.date)} de ${e.start} a ${e.end}: afecta ${c.participant_id}.`, dilluns(c.date))
-  }))
-  ap.forEach((c) => {
-    c.resource_ids.forEach((r) => {
-      const res = recursos.find((x) => x.id === r); if (!res) return
-      const wd = ((_d(c.date).getUTCDay() + 6) % 7) + 1
-      if (!res.usual_weekdays.includes(wd) || minuts(c.start) < minuts(res.usual_start) || minuts(c.end) > minuts(res.usual_end))
-        afegeix([c.id], `${nomRecurs(r)} no treballa ${dia(c.date)} a les ${c.start}–${c.end}.`, dilluns(c.date))
-      const ocupat = (cal[dilluns(c.date)]?.resources.find((x) => x.id === r)?.slots || []).some((s) => s.status === 'BUSY' && s.date === c.date && s.start < c.end && c.start < s.end)
-      if (ocupat) afegeix([c.id], `${nomRecurs(r)} està bloquejat ${dia(c.date)} a les ${c.start}.`, dilluns(c.date))
-    })
-    const p = items.find((x) => x.id === c.participant_id)
-    const w = D.protocol?.visits?.find((v) => v.id === c.visit_id)?.window
-    if (p?.d0 && w) {
-      const lo = sumaDies(p.d0, w[0]), hi = sumaDies(p.d0, w[1])
-      if (c.date < lo || c.date > hi) afegeix([c.id], `${p.id}: ${c.visit_id} fora de finestra (${curt(lo)}–${curt(hi)}); ara és el ${curt(c.date)}.`, dilluns(c.date))
-    }
-  })
-  // Avisem del que toca la teva mà o la del motor: cites mogudes, cites noves proposades i cites reprogramades
-  const tocada = (i) => { const c = ap.find((q) => q.id === i); return c && (canviada(c) || c.proposta || c.motor) }
-  const dels = out.filter((a) => a.ids.some(tocada))
   ap.filter((c) => c.motor).forEach((c) => { const o = orig[c.id]
     dels.push({ ids: [c.id], tipus: 'motor', setmana: dilluns(c.date), text: `El motor ha reprogramat una cita que ja estava programada: ${c.participant_id} · ${c.activity_name}, de ${dia(o.date)} ${o.start} a ${dia(c.date)} ${c.start}.` }) })
   ;(prop?.cancelades || []).forEach((c) => dels.push({ ids: [], tipus: 'motor', setmana: dilluns(c.date), text: `El motor anul·la una cita que ja estava programada: ${c.participant_id} · ${c.activity_name} (${dia(c.date)} ${c.start}).` }))
-  const perCitaNou = new Map(); dels.filter((a) => a.tipus !== 'motor').forEach((a) => a.ids.forEach((i) => perCitaNou.set(i, [...(perCitaNou.get(i) || []), a.text])))
   return { llista: dels, perCita: perCitaNou }
 }
 
@@ -187,10 +177,10 @@ function dibuixa() {
     </section>
 
     <section class="card">
-      <p class="eyebrow">Avisos de la planificació · ${llista.length}</p>
+      <p class="eyebrow">Avisos del validador · ${validant ? 'comprovant…' : llista.length}</p>
       <div style="margin-top:6px">
         ${llista.map((a, i) => `<div class="llista-fila"><span class="punt ${a.tipus === 'motor' ? 'taronja' : 'vermell'}"></span><p style="flex:1;font-size:14px">${esc(a.text)}</p>
-          <button class="btn" style="min-height:36px" onclick="veure(${i})">Veure-ho</button></div>`).join('') || '<p class="buit">Tot quadra: cap recurs ocupat dues vegades, cap cita solapada, cap cita ja programada canviada.</p>'}
+          <button class="btn" style="min-height:36px" onclick="veure(${i})">Veure-ho</button></div>`).join('') || `<p class="buit">${validant ? "Comprovant l'agenda amb el validador…" : 'Tot quadra: el validador no hi troba cap problema nou i no es canvia cap cita ja programada.'}</p>`}
       </div>
       <div class="fila" style="justify-content:flex-end;margin-top:16px">
         ${hiHaCanvis ? `<span class="muted" style="font-size:13px">${prop ? `${ap.filter((c) => c.proposta).length} cites noves · ${ap.filter((c) => c.motor).length + prop.cancelades.length} de ja programades canviades pel motor · ` : ''}${canvis.length} mogudes per tu</span>` : ''}
@@ -325,7 +315,7 @@ function agafa(ev, cid) {
     c.date = destí.date; c.start = hhmm(destí.start); c.end = hhmm(destí.start + dur)
     if (c.proposta || c.motor) c.editat = true
     destacades = new Set()
-    confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
+    confirmat = false; missatge = ''; desaEsborrany(); revalida()
   }
   window.addEventListener('pointermove', mou); window.addEventListener('pointerup', deixa); window.addEventListener('pointercancel', deixa)
 }
@@ -337,11 +327,12 @@ function desaEsborrany() {
 }
 function desfes() {
   ap.forEach((c) => { if (orig[c.id]) Object.assign(c, orig[c.id]) })
-  confirmat = false; missatge = ''; desaEsborrany(); dibuixa()
+  confirmat = false; missatge = ''; desaEsborrany(); revalida()
 }
 async function confirma() {
   const canvis = ap.filter((c) => canviada(c) && !c.motor)
-  if (avisos().llista.some((a) => a.tipus !== 'motor') && !confirmat) { confirmat = true; missatge = 'Hi ha avisos a la planificació (cites solapades, recursos ocupats…). Si ho tens clar, torna a clicar «Confirmar igualment».'; dibuixa(); return }
+  if (validant) { missatge = "S'està validant l'agenda; torna-ho a provar en un moment."; dibuixa(); return }
+  if (infraccions.length && !confirmat) { confirmat = true; missatge = 'El validador hi troba problemes (cites solapades, recursos ocupats…). Si ho tens clar, torna a clicar «Confirmar igualment».'; dibuixa(); return }
   confirmat = false
   if (!EN_LINIA) {   // doble clic: tot es queda en aquesta pàgina
     if (prop) {
@@ -370,7 +361,7 @@ async function confirma() {
     missatge = `No s'han pogut desar tots els canvis: ${esc(e.message)}. Els teus ajustos queden com a esborrany en aquest navegador.`
     desaEsborrany()
   }
-  dibuixa()
+  revalida()
 }
 
 /* ---------- Setmana ---------- */
@@ -393,7 +384,7 @@ inicia(async () => {
   setm = dilluns(primera || D.meta.today)
   await carregaCal(setm)
   lateral('estudis')
-  dibuixa()
+  dibuixa(); revalida()   // un esborrany desat al navegador també es valida
 })
 
 async function carregaAp() {

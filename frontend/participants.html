@@ -55,7 +55,7 @@ function dibuixa() {
               <span style="width:100%;max-width:46px;border-radius:12px 12px 6px 6px;height:${(p.days_in_hospital / max) * 160}px;background:${p.id === triat ? 'var(--marino)' : 'var(--brisa)'}"></span>
             </button>`).join('')}
         </div>
-        <div style="display:flex;gap:12px;margin-top:8px">${items.map((p) => `<span style="flex:1;text-align:center;font-size:12px;font-weight:700">${p.id}</span>`).join('')}</div>
+        <div style="display:flex;gap:12px;margin-top:8px">${items.map((p) => `<span style="flex:1;text-align:center;font-size:12px;font-weight:700">${codiP(p)}</span>`).join('')}</div>
         <p class="muted" style="margin-top:12px;font-size:12px">Clica una barra per ajustar l'agenda d'aquell participant.</p>
       </div>
       ${sel ? `<div style="flex:1 1 260px;max-width:330px;border-radius:22px;padding:22px;background:linear-gradient(140deg,#EEF1FD,#DDE3FA)">
@@ -98,7 +98,7 @@ function fila(p) {
   const oberta = oberts.has(p.id)
  return `<tr style="cursor:pointer" onclick="if(!event.target.closest('button,a'))location.href='ruta.html?id=${p.id}'">
       <td><a href="ruta.html?id=${p.id}" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none">
-        <span style="width:34px;height:34px;border-radius:50%;background:var(--fons-suau);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--indigo)">${p.id.slice(2)}</span>${p.id}</a></td>
+        <span style="width:34px;height:34px;border-radius:50%;background:var(--fons-suau);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--indigo)">${codiP(p).slice(-3)}</span>${codiP(p)}</a></td>
       <td><span class="chip">${ESTAT_PARTICIPANT[p.status] || p.status}</span></td>
       <td style="font-weight:600">${curt(p.d0)}</td>
       <td>${p.current_visit}</td>
@@ -113,7 +113,9 @@ function fila(p) {
 }
 
 // Alta d'un participant: amb l'API es crea de veritat; amb doble clic només es veu a la pàgina
-function propersCodi() { let n = items.length + 1; while (items.some((p) => p.id === 'P' + String(n).padStart(3, '0'))) n++; return 'P' + String(n).padStart(3, '0') }
+// Cada estudi té els seus codis (P001…); l'id global pot ser «ESTUDI-P001» si un altre estudi ja fa servir el codi
+const codiP = (p) => p.code || p.id
+function propersCodi() { let n = items.length + 1; while (items.some((p) => codiP(p) === 'P' + String(n).padStart(3, '0'))) n++; return 'P' + String(n).padStart(3, '0') }
 function formAlta() {
   const avui = D.meta?.today || new Date().toISOString().slice(0, 10)
   const atributs = D.protocol?.participant_attributes || []
@@ -151,12 +153,13 @@ async function creaParticipant() {
     availability: [1, 2, 3, 4, 5].map((w) => ({ weekday: w, start: '08:00', end: '15:00' })),
   }
   if (!cos.id) { avisAlta = 'Posa un codi.'; dibuixa(); return }
-  if (items.some((p) => p.id === cos.id)) { avisAlta = `Ja existeix ${cos.id}.`; dibuixa(); return }
+  if (items.some((p) => codiP(p) === cos.id)) { avisAlta = `Aquest estudi ja té ${cos.id}.`; dibuixa(); return }
   if (cos.d0_min > cos.d0_max || cos.d0_preferred < cos.d0_min || cos.d0_preferred > cos.d0_max) { avisAlta = 'El D0 preferit ha d\'estar dins del rang.'; dibuixa(); return }
   try {
-    if (EN_LINIA) { await api('POST', `/studies/${id}/participants`, cos); await carrega({ participants: `/studies/${id}/participants` }); items = participantsDe(id) }
+    let nou = cos.id
+    if (EN_LINIA) { nou = (await api('POST', `/studies/${id}/participants`, cos)).id; await carrega({ participants: `/studies/${id}/participants` }); items = participantsDe(id) }
     else items.push({ id: cos.id, status: 'screening', d0_preferred: cos.d0_preferred, d0_range: [cos.d0_min, cos.d0_max], d0: null, current_visit: 'S', next_appointment: null, alerts: 0, days_in_hospital: 0 })
-    afegint = false; triat = cos.id; avisAlta = ''
+    afegint = false; triat = nou; avisAlta = ''
   } catch (e) { avisAlta = e.message }
   dibuixa()
 }

@@ -53,6 +53,24 @@ def _month_after(today: str, n: int) -> str:
     return f"{y + mo // 12}-{mo % 12 + 1:02d}"
 
 
+# ============================================================================ comprovar una agenda abans de desar-la
+class CheckIn(BaseModel):
+    diff: list[dict]
+
+
+@router.post("/appointments/check")
+def check_appointments(body: CheckIn, conn=Depends(get_conn)):
+    """Passa pel validador l'agenda que resultaria d'aplicar `diff` (forma de Proposal.diff) a l'actual, sense
+    desar res. Només retorna les infraccions noves. Els `create` poden portar `appointment_id` (un id provisional
+    del frontend): les infraccions el fan servir a `appointment_id` i `related`."""
+    from .. import planning
+    for d in body.diff:
+        if d.get("action") not in ("create", "move", "cancel") or (d["action"] != "cancel" and not d.get("after")):
+            raise ApiError(400, "invalid_diff", "Cada canvi ha de ser create, move o cancel, amb `after` si no és cancel.")
+    found = planning.violations(conn, body.diff) or []
+    return {"ok": not found, "violations": found}
+
+
 # ============================================================================ moure una cita a mà
 class MoveIn(BaseModel):
     date: str
@@ -113,16 +131,15 @@ class ParticipantEdit(BaseModel):
     availability: list[AvailIn] | None = None
 
 
-def _outside_availability(conn, pid: str, availability: list[dict]) -> list[dict]:
+def _outside_availability(conn, pid: str) -> list[dict]:
+    """Cites futures del participant que el validador marca fora de la seva disponibilitat (R09)."""
+    from backend.db.state import load_state
+    from backend.engine.validator import validate
     t = repo.today(conn)
-    out = []
-    for a in repo.list_appointments(conn, participant_id=pid):
-        if a["date"] < t or a["status"] not in ("proposed", "confirmed") or a["provisional"]:
-            continue
-        wd = date.fromisoformat(a["date"]).isoweekday()
-        if not any(x["weekday"] == wd and x["start"] <= a["start"] and a["end"] <= x["end"] for x in availability):
-            out.append(a)
-    return out
+    ids = {v["appointment_id"] for v in validate(load_state(conn))
+           if v["code"] == "participant_unavailable" and v.get("participant_id") == pid}
+    return [a for a in repo.list_appointments(conn, participant_id=pid)
+            if a["id"] in ids and a["date"] >= t and a["status"] in ("proposed", "confirmed")]
 
 
 @router.put("/participants/{participant_id}")
@@ -166,7 +183,7 @@ def edit_participant(participant_id: str, body: ParticipantEdit, conn=Depends(ge
                  participant_id=participant_id)
     rec = repo.get_participant_record(conn, participant_id)
     return {"participant": rec, "changed": sorted(after),
-            "affected_appointments": _outside_availability(conn, participant_id, rec["availability"])
+            "affected_appointments": _outside_availability(conn, participant_id)
             if "availability" in after else []}
 
 

@@ -94,7 +94,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
 }
 ```
 - `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`. En `initial_plan`, `reason.id` son los estudios planificados unidos con `+` (`"MEMO-LITE+NEURO-RUTA-02"`).
-- `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`.
+- `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`: los seguimientos provisionales también reservan recurso (no se solapan con nada) mientras caigan dentro del calendario cargado.
 - `metrics.per_participant` alimenta el gráfico de equidad de C4.
 - `validation` (lo añade el motor): `{ ok, violations, solver, plan }`. `ok: false` indicaría que el validador independiente encuentra infracciones nuevas; `plan: "sequential"` si se usó el plan B.
 - Si `feasible` es `false`: `alternatives: []` e `infeasibility`:
@@ -218,8 +218,8 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 
 | Llamada | Rol | Envía | Devuelve | Prio |
 | --- | --- | --- | --- | --- |
-| `GET /studies/{id}/participants` | coord | — | `{ items: [{ id, status, d0_preferred, d0_range: [min, max], d0, current_visit, next_appointment: Appointment \| null, alerts, days_in_hospital }] }` | P1 |
-| `POST /studies/{id}/participants` | coord | Participante como en `participants.json` | el participante creado | P2 |
+| `GET /studies/{id}/participants` | coord | — | `{ items: [{ id, code, status, d0_preferred, d0_range: [min, max], d0, current_visit, next_appointment: Appointment \| null, alerts, days_in_hospital }] }` | P1 |
+| `POST /studies/{id}/participants` | coord | Participante como en `participants.json`; `id` es el **código dentro del estudio** (P001…) | el participante creado, con `id` (global, el que usan las demás llamadas) y `code`. Cada estudio tiene sus códigos: si otro estudio ya usa el código, `id` pasa a ser `«ESTUDIO»-«código»` (p. ej. `MEMO-LITE-P001`). `409 participant_exists` si el estudio ya tiene ese código | P2 |
 | `POST /studies/{id}/plan` | coord | `{ "participant_ids": [...], "move_others": true }` (ids vacío = todos los activos del estudio) | `Proposal` con `reason.type = "initial_plan"` y `action: "create"`. Síncrona, máx. ~60 s; si hay resultado precalculado lo devuelve al momento. Tiene en cuenta las citas de **todos** los estudios (recursos compartidos) y, si no cabe, puede mover las de otros (`notice`) | P1 |
 | `POST /plan` | coord | `{ "study_ids": [...], "participant_ids": [...], "move_others": true }` (`study_ids` vacío = todos los estudios con protocolo publicado) | Igual, pero planifica varios estudios a la vez, cada participante con el protocolo de su estudio | P2 |
 
@@ -231,6 +231,9 @@ Errores de las dos: `404 not_found` (estudio desconocido) · `409 no_protocol` (
 | --- | --- | --- | --- | --- |
 | `GET /participants/{id}` | coord; participant (solo el suyo) | — | `{ participant, d0, windows: [{ visit_id, name, from, to, status }], appointments: [Appointment], pending_results: [{ activity_id, available_at }], requests: [Request], history: [ChangeLogEntry] }` (forma de `route_P001.json`). Al participante no se le envía `history` ni datos clínicos | P1 |
 | `POST /appointments/{id}/done` | coord | — | la cita con `status: "done"` | P2 |
+| `POST /appointments/check` | coord | `{ "diff": [diff como en Proposal] }` (los `create` pueden llevar un `appointment_id` provisional del frontend) | `{ ok, violations: [violation] }` — pasa por el **validador** la agenda que quedaría, **sin guardar nada**; solo las infracciones nuevas. Es la única fuente de avisos de C4·Planificar: el frontend no comprueba reglas | P1 |
+| `PUT /appointments/{id}` | coord | `{ date, start, end, resource_ids? }` | la cita movida + `warnings: [violation]` del validador (nunca bloquea) | P1 |
+| `PUT /participants/{id}` | coord | campos editables (`availability`, `d0_*`, …) | `{ participant, changed, affected_appointments }`: citas futuras que el validador marca fuera de la nueva disponibilidad | P2 |
 
 ### C6 · Agenda y recursos · R1 · Mi sección
 

@@ -5,8 +5,9 @@ No comparteix codi amb el solver, perquè serveixi de comprovació real. Funció
     validate(state) -> [violation, ...]        llista buida = agenda vàlida
 
 state: el de backend.db.state.load_state() (o una còpia amb una incidència aplicada).
-Comprova les cites no cancel·lades. Les provisionals (seguiments) no reserven recursos:
-no se'ls comprova franja ni solapament de recurs, però sí la resta.
+Comprova les cites no cancel·lades, provisionals (seguiments) incloses. Una cita provisional només queda fora de
+les comprovacions de recurs (franja i solapament) en els recursos que encara no tenen calendari carregat per a
+aquell dia (data posterior a la seva última franja): no es pot saber si hi haurà lloc.
 
 Cada infracció:
     {"rule": "R07" | id de la regla del protocol, "code": "resource_overlap", "participant_id": "P001",
@@ -132,9 +133,15 @@ def validate(state: dict) -> list[dict]:
     resources = {r["id"]: r for r in cat["resources"]}
     closures = {c["date"]: c["reason"] for c in cat.get("closures", [])}
     free = defaultdict(list)  # (resource, date) -> [(start, end)] en minuts
+    loaded: dict[str, str] = {}  # recurs -> última data amb franges carregades
     for s in cat["calendar_slots"]:
         if s["status"] == "FREE":
             free[(s["resource_id"], s["date"])].append((_m(s["start"]), _m(s["end"])))
+        loaded[s["resource_id"]] = max(loaded.get(s["resource_id"], ""), s["date"])
+
+    def checked(a: dict, r: str) -> bool:
+        """Es comprova la franja i el solapament d'aquest recurs per a aquesta cita?"""
+        return not a.get("provisional") or a["date"] <= loaded.get(r, "")
     participants = {p["id"]: p for p in state["participants"]}
     extra_delay = {(x["participant_id"], x["activity_id"], x.get("visit_id")): x["days"]
                    for x in state.get("result_delay_extra", [])}
@@ -155,13 +162,14 @@ def validate(state: dict) -> list[dict]:
         protocol = state["protocols"].get(p["study_id"])
         if not protocol:
             continue
-        out += _check_participant(p, protocol, mine, resources, closures, free, buffer, transfer, extra_delay)
+        out += _check_participant(p, protocol, mine, resources, closures, free, buffer, transfer, extra_delay,
+                                  checked)
 
     # ------------------------------------------------------------------ recursos compartits (R07)
     by_resource = defaultdict(list)
     for a in appts:
-        if not a.get("provisional"):
-            for r in a["resource_ids"]:
+        for r in a["resource_ids"]:
+            if checked(a, r):
                 by_resource[(r, a["date"])].append(a)
     for (rid, day), items in by_resource.items():
         items.sort(key=lambda x: x["start"])
@@ -175,7 +183,8 @@ def validate(state: dict) -> list[dict]:
     return out
 
 
-def _check_participant(p, protocol, mine, resources, closures, free, buffer, transfer, extra_delay) -> list[dict]:
+def _check_participant(p, protocol, mine, resources, closures, free, buffer, transfer, extra_delay,
+                       checked) -> list[dict]:
     out: list[dict] = []
     pid = p["id"]
     activities = {x["id"]: x for x in protocol["activities"]}
@@ -233,8 +242,8 @@ def _check_participant(p, protocol, mine, resources, closures, free, buffer, tra
         wd = date.fromisoformat(a["date"]).isoweekday()
         if not any(s <= _m(a["start"]) and _m(a["end"]) <= e for s, e in avail.get(wd, [])):
             out.append(_v("R09", "participant_unavailable", a, f"{_label(a)}: fora de la disponibilitat de {pid}."))
-        if not a.get("provisional"):
-            for r in a["resource_ids"]:
+        for r in a["resource_ids"]:
+            if checked(a, r):
                 end = _m(a["end"]) + buffer
                 if not any(s <= _m(a["start"]) and end <= e for s, e in free.get((r, a["date"]), [])):
                     out.append(_v("R07", "resource_unavailable", a,

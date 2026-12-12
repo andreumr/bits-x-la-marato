@@ -2,7 +2,7 @@
  "feasible": false,
  "alternatives": [],
  "infeasibility": {
-  "cause": "No hi ha prou capacitat d'Equip PET: entre l'1 de febrer i el 16 de març cal programar 10 × PET amiloide (A06), 4 × PET tau (A07) (unes 30,5 h amb la preparació) i no hi ha cap franja lliure. Una incidència el bloqueja de l'1 de febrer al 31 de març.",
+  "cause": "No hi ha prou capacitat d'Equip PET: entre l'1 de febrer i el 15 de març cal programar 10 × PET amiloide (A06), 4 × PET tau (A07) (unes 30,5 h amb la preparació) i no hi ha cap franja lliure. Una incidència el bloqueja de l'1 de febrer al 31 de març.",
   "blocking": {
    "resources": [
     "PET01"
@@ -24,15 +24,18 @@
    "P010"
   ],
   "suggestions": [
-   "Habilitar franges extraordinàries d'Equip PET entre l'1 de febrer i el 16 de març",
+   "Habilitar franges extraordinàries d'Equip PET entre l'1 de febrer i el 15 de març",
    "Repartir els participants en més setmanes (ampliar el rang de D0)",
    "Valorar un altre equip autoritzat"
   ],
   "check": {
    "kind": "capacity",
    "group": "PET",
+   "studies": [
+    "NEURO-RUTA-02"
+   ],
    "from": "2027-02-01",
-   "to": "2027-03-16",
+   "to": "2027-03-15",
    "tasks": 14,
    "demand_min": 1820,
    "capacity_min": 0

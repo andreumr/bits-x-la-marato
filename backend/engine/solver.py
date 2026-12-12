@@ -10,7 +10,8 @@ Passos:
   1. aplicar la incidència / el canvi de franges / la sol·licitud sobre una còpia de l'estat;
   2. selecció i basal (visites fins a la de l'àncora) en ferm, tots els participants alhora, un cop per perfil;
      si no acaba a temps, pla B seqüencial per ordre de D0;
-  3. seguiments com a cites provisionals (sense recursos), un model petit per participant;
+  3. seguiments com a cites provisionals, un model petit per participant (per ordre de D0), amb els recursos reals:
+     franges lliures, cites dels altres i seguiments dels anteriors; fora del calendari carregat, sense recursos;
   4. diff, mètriques i comprovació amb el validador independent;
   5. si no hi ha solució: diagnòstic de la causa (mai s'aplica cap relaxació).
 """
@@ -26,6 +27,7 @@ from .validator import validate, violation_key
 
 PROFILES = ["min_changes", "min_days", "earliest"]
 COMPACT_S = 4.0   # segona passada (espera), per perfil
+FOLLOWUP_S, FOLLOWUP_COMPACT_S = 5.0, 2.0  # seguiments d'un participant
 ACTIVE = ("proposed", "confirmed", "done")
 
 
@@ -155,17 +157,18 @@ class _Planner:
         self._fu_cache: dict = {}
 
     # ------------------------------------------------------------------ ocupació d'altres cites
-    def _occupied(self, ctx: Context, exclude_pids: set[str]) -> list[tuple[str, int, int]]:
-        """Recursos ocupats per cites que no es replanifiquen ara (de qualsevol estudi)."""
+    def _occupied(self, ctx: Context, exclude_pids: set[str], whole: bool = False) -> list[tuple[str, int, int]]:
+        """Recursos ocupats per cites que no es replanifiquen ara (de qualsevol estudi), seguiments provisionals
+        inclosos: també reserven recurs. whole: sense tallar a l'horitzó de ctx (per als seguiments)."""
         out = []
         for a in self.state["appointments"]:
-            if a["status"] not in ACTIVE or a.get("provisional"):
+            if a["status"] not in ACTIVE:
                 continue
             pid = a["participant_id"]
-            if pid in exclude_pids and a["visit_id"] in self.protos[pid].firm:
+            if pid in exclude_pids and (a["visit_id"] in self.protos[pid].firm or a.get("provisional")):
                 continue  # es torna a planificar ara
             d = ctx.idx(a["date"])
-            if 0 <= d < ctx.H:
+            if 0 <= d and (whole or d < ctx.H):
                 s = d * DAY + _u(a["start"])
                 e = d * DAY + _u(a["end"]) + ctx.buffer
                 out += [(r, s, e) for r in a["resource_ids"]]
@@ -216,8 +219,14 @@ class _Planner:
 
     # ------------------------------------------------------------------ seguiments provisionals
     def plan_followups(self, firm) -> dict:
+        """Seguiments de tots, un participant cada vegada per ordre de D0: cadascun veu les cites en ferm (les
+        d'ara i les dels altres) i els seguiments dels anteriors, així cap recurs queda ocupat dues vegades."""
+        buf = self.ctx.buffer
+        occupied = self._occupied(self.ctx, set(self.pids), whole=True)
+        occupied += [(r, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + buf)
+                     for p in firm.placements.values() for r in p["resource_ids"]]
         out = {}
-        for pid in self.pids:
+        for pid in sorted(self.pids, key=lambda q: (firm.d0.get(q) or "", q)):
             if not self.protos[pid].followup:
                 continue
             d0 = firm.d0.get(pid)
@@ -225,13 +234,19 @@ class _Planner:
             if not d0 or not ends:
                 continue
             last = max(ends, key=lambda p: (p["date"], p["end"]))
-            key = (pid, d0, last["date"], last["end"])
+            key = (pid, d0, last["date"], last["end"], hash(frozenset(occupied)))
             if key not in self._fu_cache:
-                self._fu_cache[key] = self._followups_for(pid, d0, last)
-            out.update(self._fu_cache[key])
+                self._fu_cache[key] = self._followups_for(pid, d0, last, occupied)
+            fu, with_resources = self._fu_cache[key]
+            out.update(fu)
+            if with_resources:
+                occupied += [(r, p["u"], p["u"] + _u(p["end"]) - _u(p["start"]) + buf)
+                             for p in fu.values() for r in p["resource_ids"]]
         return out
 
-    def _followups_for(self, pid: str, d0: str, last: dict) -> dict:
+    def _followups_for(self, pid: str, d0: str, last: dict, occupied: list) -> tuple[dict, bool]:
+        """(cites provisionals, amb recursos reals?). Primer amb recursos; si no hi caben (p. ex. cauen fora del
+        calendari carregat), sense recursos: el validador les comprova igualment dins del calendari carregat."""
         today = date.fromisoformat(self.state["today"])
         proto = self.protos[pid]
         hi = max(proto.windows.get(v, (0, 0))[1] for v in proto.followup)
@@ -239,13 +254,15 @@ class _Planner:
         tasks = build_tasks(ctx, self.protos, [pid], "followup", provisional=True)
         d = ctx.idx(d0)
         after = {pid: ctx.idx(last["date"]) * DAY + _u(last["end"])}
-        res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", use_resources=False, after=after,
-                    time_limit=10.0)
-        if res.status in ("optimal", "feasible"):
-            res = compact(ctx, self.protos, tasks, res, time_limit=5.0, use_resources=False, after=after)
-        if res.status not in ("optimal", "feasible"):
-            return {}  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
-        return {k: {**p, "provisional": True} for k, p in res.placements.items()}
+        for use_resources in (True, False):
+            kw = {"occupied": occupied} if use_resources else {}
+            res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", use_resources=use_resources,
+                        after=after, time_limit=FOLLOWUP_S, **kw)
+            if res.status in ("optimal", "feasible"):
+                res = compact(ctx, self.protos, tasks, res, time_limit=FOLLOWUP_COMPACT_S,
+                              use_resources=use_resources, after=after, **kw)
+                return {k: {**p, "provisional": True} for k, p in res.placements.items()}, use_resources
+        return {}, False  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
 
     # ------------------------------------------------------------------ diff
     def diff(self, placements: dict) -> list[dict]:

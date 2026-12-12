@@ -135,16 +135,24 @@ class ParticipantIn(BaseModel):
 
 @router.post("/studies/{study_id}/participants", status_code=201)
 def create_participant(study_id: str, body: ParticipantIn, conn=Depends(get_conn)):
+    """`id` és el codi dins de l'estudi (P001…): cada estudi té els seus. Si un altre estudi ja fa servir el
+    codi, l'id global passa a ser «ESTUDI-codi»; la resposta porta `id` (global, per a la resta de crides) i `code`."""
     _study(conn, study_id)
-    if repo.get_participant_record(conn, body.id):
-        raise ApiError(409, "participant_exists", f"Ja existeix el participant {body.id}.")
+    code = body.id.strip()
+    if not code:
+        raise ApiError(400, "invalid_code", "Cal un codi de participant.")
+    if any(p["code"] == code for p in repo.participant_records(conn, study_id)):
+        raise ApiError(409, "participant_exists", f"Aquest estudi ja té un participant {code}.")
+    pid = repo.new_participant_id(conn, study_id, code)
+    if repo.get_participant_record(conn, pid):
+        raise ApiError(409, "participant_exists", f"Ja existeix el participant {pid}.")
     with transaction(conn):
-        repo.insert_participant(conn, {**body.model_dump(), "study_id": study_id, "status": "screening"})
+        repo.insert_participant(conn, {**body.model_dump(), "id": pid, "study_id": study_id, "status": "screening"})
         repo.insert_changelog(conn, {
-            "at": services.now(conn), "actor": "coord", "role": "coord", "participant_id": body.id,
-            "entity": {"type": "participant", "id": body.id}, "before": None, "after": {"status": "screening"},
+            "at": services.now(conn), "actor": "coord", "role": "coord", "participant_id": pid,
+            "entity": {"type": "participant", "id": pid}, "before": None, "after": {"status": "screening"},
             "reason": "Alta de participant", "validation": "approved"})
-    return repo.get_participant_record(conn, body.id)
+    return repo.get_participant_record(conn, pid)
 
 
 class PlanIn(BaseModel):

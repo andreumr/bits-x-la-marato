@@ -263,3 +263,33 @@ def test_demo_reset(client, engine):
     client.post("/incidents", headers=COORD, json={"scenario": "E01"})
     assert client.post("/demo/reset", headers=COORD).json() == {"ok": True}
     assert client.get("/proposals", headers=COORD).json()["items"] == []
+
+
+# ------------------------------------------------------------------ el validador, única font dels avisos
+def test_check_appointments_reports_only_new_violations(client):
+    """POST /appointments/check valida l'agenda resultant sense desar res; els ids provisionals del frontend es
+    mantenen a les infraccions."""
+    assert client.post("/appointments/check", headers=COORD, json={"diff": []}).json() == {"ok": True, "violations": []}
+    clash = {"action": "create", "appointment_id": "NOU-1", "participant_id": "P002", "visit_id": "S",
+             "activity_id": "A05", "after": {"date": "2027-02-02", "start": "09:00", "end": "09:50",
+                                              "resource_ids": ["RM01", "RM_SALA"], "provisional": True}}
+    r = client.post("/appointments/check", headers=COORD, json={"diff": [clash]}).json()
+    assert not r["ok"]
+    assert any(v["code"] == "resource_overlap" and "NOU-1" in [v["appointment_id"], *v.get("related", [])]
+               for v in r["violations"])  # un seguiment provisional també ocupa el recurs
+    items = client.get("/appointments?from=2027-02-01&to=2027-02-28", headers=COORD).json()["items"]
+    assert next(a for a in items if a["id"] == "AP002")["date"] == "2027-02-02"  # no s'ha desat res
+    assert not any(a["id"] == "NOU-1" for a in items)
+    ok = client.post("/appointments/check", headers=COORD, json={"diff": [move_ap002()]}).json()
+    assert ok["ok"], ok["violations"]
+    bad = client.post("/appointments/check", headers=COORD, json={"diff": [{"action": "move"}]})
+    assert bad.status_code == 400
+    assert client.post("/appointments/check", headers=P001, json={"diff": []}).status_code == 403
+
+
+def test_availability_change_reports_what_the_validator_finds(client):
+    """PUT /participants/{id}: affected_appointments són les cites futures que el validador marca fora de la
+    nova disponibilitat (R09)."""
+    body = {"availability": [{"weekday": w, "start": "12:00", "end": "14:00"} for w in range(1, 6)]}
+    r = client.put("/participants/P001", headers=COORD, json=body).json()
+    assert {a["id"] for a in r["affected_appointments"]} == {"AP001", "AP002"}  # 08:15 i 09:00, abans de les 12

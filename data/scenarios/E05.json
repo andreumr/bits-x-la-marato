@@ -2,7 +2,7 @@
  "feasible": false,
  "alternatives": [],
  "infeasibility": {
-  "cause": "Amb la disponibilitat de P003 (dt 08:00-12:00, dv 08:00-12:00) no hi cap la visita B dins de la seva finestra (D0 entre 2027-02-24 i 2027-02-24, màxim 240 min d'activitat al dia).",
+  "cause": "Amb la disponibilitat de P003 (dt 08:00-12:00, dv 08:00-12:00) no hi cap la visita B dins de la seva finestra (D0 entre 2027-02-25 i 2027-02-25, màxim 240 min d'activitat al dia).",
   "blocking": {
    "resources": [],
    "rules": [

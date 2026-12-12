@@ -28,7 +28,12 @@ Pipeline: **comprovacions prèvies → motor → validador**.
   finestres, àncora, ordre de visites); els recursos són compartits i les cites de qui no es planifica ara, de
   qualsevol estudi, ocupen els recursos. Els participants d'un estudi sense protocol publicat no entren mai.
 - **Selecció i basal** (les visites fins a la de l'àncora) en ferm i de tots els participants alhora.
-- **Seguiments** com a cites provisionals: un model petit per participant, sense recursos (no els reserven).
+- **Seguiments** com a cites provisionals: un model petit per participant, per ordre de D0, **amb recursos
+  reals**: franges lliures, cites en ferm (les noves i les dels altres) i els seguiments ja col·locats dels
+  anteriors, de manera que cap recurs queda ocupat dues vegades. Si no hi caben (p. ex. cauen després de
+  l'última franja carregada d'un recurs), es col·loquen sense recursos i el validador no comprova aquells
+  recursos fins que hi hagi calendari. Les cites provisionals d'altres participants també ocupen recurs quan
+  es planifica en ferm.
 - **Temps:** eix absolut en blocs de 5 min des de «avui». Cada activitat té inici, dia i un recurs de cada grup
   (intervals opcionals amb els 10 min de preparació). Les hores no `FREE` dels recursos i les hores en què el
   participant no pot venir (disponibilitat, tancaments) són intervals fixos dins dels `NoOverlap`.
@@ -67,7 +72,7 @@ relaxació):
 
 ## Temps (portàtil, 8 fils)
 
-Planificació inicial de 10 participants ~60 s (3 perfils × (15 s + 4 s d'espera) + seguiments); replanificació
+Planificació inicial de 10 participants ~67 s (3 perfils × (15 s + 4 s d'espera) + seguiments amb recursos); replanificació
 ~30 s. Amb menys de ~15 s per perfil a la primera passada, el màxim de dies empitjora clarament (de 5 a 9);
 casos inviables < 1 s. Per a la demo: `make precalc` i `make demo` (`ASSAIGHUB_PRECALC=1`): la API fa servir
 els precalculats si encara quadren amb les cites actuals; si no, calcula en directe.

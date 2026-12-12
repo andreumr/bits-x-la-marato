@@ -37,14 +37,10 @@ async function retiraConsentiment() {
   demoCanvia((o) => { (o.consentiments ||= {})[id] = D.meta?.today })
   retirant = false; dibuixa()
 }
-// E05 · després de canviar la disponibilitat: quines cites ja no hi encaixen
-function calculaImpacte(p) {
-  const nomDia = ['', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']
-  const fora = d.appointments.filter((c) => c.status !== 'cancelled').filter((c) => {
-    const wd = ((_d(c.date).getUTCDay() + 6) % 7) + 1
-    return !(p.availability || []).some((a) => a.weekday === wd && a.start <= c.start && c.end <= a.end)
-  })
-  impacte = { total: d.appointments.length, fora }
+// E05 · després de canviar la disponibilitat: quines cites ja no hi encaixen. Ho diu el validador del backend
+// (PUT /participants/{id} → affected_appointments); aquí no es comprova res.
+function calculaImpacte(fora) {
+  impacte = { total: d.appointments.filter((c) => c.status !== 'cancelled').length, fora }
 }
 async function demanaProposta() {
   const sid = d.participant.study_id
@@ -204,12 +200,13 @@ async function desaEdicio() {
   if (canvis.d0_min > canvis.d0_max || canvis.d0_preferred < canvis.d0_min || canvis.d0_preferred > canvis.d0_max) { avisEdicio = "El D0 preferit ha d'estar dins del rang."; dibuixa(); return }
   if (!canvis.availability.length || canvis.availability.some((a) => a.start >= a.end)) { avisEdicio = 'Revisa la disponibilitat: cal algun dia i una hora de fi posterior a la d\'inici.'; dibuixa(); return }
   let desat = 'a aquest navegador'
-  if (EN_LINIA) { try { await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { avisEdicio = e.message; dibuixa(); return } }
+  let resposta = null
+  if (EN_LINIA) { try { resposta = await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { avisEdicio = e.message; dibuixa(); return } }
   if (desat) { try { localStorage.setItem(clauEdicio(), JSON.stringify(canvis)) } catch (e) {} }
   const canviaDisp = JSON.stringify(p.availability || []) !== JSON.stringify(canvis.availability)
   Object.assign(p, canvis)
   impacte = null
-  if (canviaDisp) calculaImpacte(p)
+  if (canviaDisp && resposta) calculaImpacte(resposta.affected_appointments || [])
   editant = false; avisEdicio = desat ? 'Canvis desats ' + desat + '.' : ''
   dibuixa()
 }

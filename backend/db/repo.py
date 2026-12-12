@@ -251,6 +251,18 @@ def participant_ids(conn, study_id: str | None = None) -> list[str]:
     return [r["id"] for r in _rows(conn, "SELECT id FROM participants ORDER BY id")]
 
 
+def participant_code(participant_id: str, study_id: str) -> str:
+    """Codi del participant dins del seu estudi (P001…). L'id és global: és el codi, o «ESTUDI-codi» si un
+    altre estudi ja feia servir aquest codi quan es va donar d'alta."""
+    prefix = f"{study_id}-"
+    return participant_id[len(prefix):] if participant_id.startswith(prefix) else participant_id
+
+
+def new_participant_id(conn, study_id: str, code: str) -> str:
+    taken = conn.execute("SELECT 1 FROM participants WHERE id = ?", (code,)).fetchone()
+    return f"{study_id}-{code}" if taken else code
+
+
 def participant_records(conn, study_id: str | None = None) -> list[dict]:
     """Participants amb la forma de data/generated/participants.json (+ d0 i contact)."""
     sql, params = "SELECT * FROM participants", ()
@@ -260,7 +272,8 @@ def participant_records(conn, study_id: str | None = None) -> list[dict]:
     for r in _rows(conn, "SELECT * FROM participant_availability ORDER BY participant_id, weekday, start"):
         avail.setdefault(r["participant_id"], []).append({"weekday": r["weekday"], "start": r["start"], "end": r["end"]})
     return [{
-        "id": r["id"], "study_id": r["study_id"], "d0_preferred": r["d0_preferred"], "d0_min": r["d0_min"],
+        "id": r["id"], "code": participant_code(r["id"], r["study_id"]), "study_id": r["study_id"],
+        "d0_preferred": r["d0_preferred"], "d0_min": r["d0_min"],
         "d0_max": r["d0_max"], "d0": r["d0"], "attributes": loads(r["attributes_json"]),
         "max_active_min_day": r["max_active_min_day"], "needs_companion_nps": bool(r["needs_companion_nps"]),
         "status": r["status"], "preference": r["preference"], "contact": loads(r["contact_json"]),
@@ -316,7 +329,7 @@ def list_participants(conn, study_id: str) -> list[dict]:
         nxt = upcoming[0] if upcoming else None
         current = nxt["visit_id"] if nxt else (appts[-1]["visit_id"] if appts else first_visit)
         out.append({
-            "id": p["id"], "status": p["status"], "d0_preferred": p["d0_preferred"],
+            "id": p["id"], "code": p["code"], "status": p["status"], "d0_preferred": p["d0_preferred"],
             "d0_range": [p["d0_min"], p["d0_max"]], "d0": p["d0"], "current_visit": current,
             "next_appointment": nxt,
             "alerts": sum(1 for a in open_alerts if p["id"] in a.get("participant_ids", [])),

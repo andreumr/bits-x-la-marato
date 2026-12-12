@@ -249,3 +249,25 @@ def test_notice_is_kept_and_explained_in_the_alert(client, engine):
     alert = next(a for a in client.get("/alerts?status=open", headers=COORD).json()["items"]
                  if a["proposal_id"] == prop["id"])
     assert alert["type"] == "pending_validation" and alert["cause"].startswith("No hi ha agenda per a MEMO-LITE")
+
+
+def test_each_study_has_its_own_participant_codes(client):
+    """P001 a MEMO-LITE encara que NEURO-RUTA-02 ja tingui un P001: el codi és per estudi, l'id és global."""
+    assert client.post("/studies", headers=COORD, json={"id": "MEMO-LITE", "name": "MEMO-LITE"}).status_code == 201
+    body = {k: v for k, v in memo_participant("P001", "2027-02-15", "2027-02-19").items()
+            if k in ("id", "d0_preferred", "d0_min", "d0_max", "max_active_min_day", "availability")}
+    r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json=body)
+    assert r.status_code == 201, r.json()
+    assert r.json()["id"] == "MEMO-LITE-P001" and r.json()["code"] == "P001"
+    # un codi que cap altre estudi fa servir es queda tal qual
+    r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json={**body, "id": "P050"}).json()
+    assert r["id"] == r["code"] == "P050"
+    # dins del mateix estudi, el codi no es pot repetir
+    r = client.post("/studies/MEMO-LITE/participants", headers=COORD, json=body)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "participant_exists"
+    items = client.get("/studies/MEMO-LITE/participants", headers=COORD).json()["items"]
+    assert {(p["id"], p["code"]) for p in items} == {("MEMO-LITE-P001", "P001"), ("P050", "P050")}
+    neuro = client.get("/studies/NEURO-RUTA-02/participants", headers=COORD).json()["items"]
+    assert next(p for p in neuro if p["id"] == "P001")["code"] == "P001"
+    me = client.get("/participants/MEMO-LITE-P001", headers={"X-Role": "participant:MEMO-LITE-P001"})
+    assert me.status_code == 200 and me.json()["participant"]["code"] == "P001"
