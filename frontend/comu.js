@@ -31,7 +31,9 @@ async function carrega(claus) {
 // Dades que fan servir totes les pàgines (barra lateral, noms d'estudis i activitats)
 async function carregaComuna() {
   await carrega({ meta: '/meta', studies: '/studies', proposals_pending: '/proposals?status=pending' })
-  const estudi = D.studies.items[0]?.id     // de moment la unitat només té NEURO-RUTA-02
+  // L'estudi de l'adreça (?id=...) o, si no n'hi ha, el que ja té participants (un estudi acabat de crear encara no en té)
+  const llista = D.studies.items
+  const estudi = (llista.find((s) => s.id === param('id')) || llista.find((s) => s.participants_total > 0) || llista[0])?.id
   if (estudi) await carrega({ participants: `/studies/${estudi}/participants`, protocol: `/studies/${estudi}/protocol` })
 }
 

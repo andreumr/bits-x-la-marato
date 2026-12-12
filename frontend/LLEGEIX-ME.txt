@@ -40,3 +40,8 @@ Si una pàgina nova necessita dades, al final del seu <script> hi ha d'haver:
     })
 Les dades queden a D amb el mateix nom que a dades.js (D.alerts, D.studies...).
 Els noms i les rutes de l'API són a docs/contracte-api.md.
+
+ASSISTENT DE PROTOCOL (crear un estudi nou)
+protocol.html + protocol.js   Estudis › «+ Nou estudi» o «Veure protocol». 6 passos.
+  · Amb doble clic: dades d'exemple; publicar és una simulació.
+  · Des de http://localhost:8000 (make demo): crea l'estudi, desa l'esborrany, valida i publica a l'API.
