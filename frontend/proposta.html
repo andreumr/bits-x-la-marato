@@ -60,7 +60,7 @@ function viable() {
     <div class="graella-2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
       <section class="card"><p class="eyebrow">Què canvia amb «${esc(alt.label)}»</p>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
-          ${alt.diff.map((x) => `<div class="fila" style="gap:14px">
+          ${alt.diff.filter((x) => p.reason.type === 'initial_plan' || x.action !== 'create').map((x) => `<div class="fila" style="gap:14px">
             ${caixa('ABANS · ' + x.participant_id, x.before, nomActivitat(x.activity_id), false)}
             <span style="font-size:22px;color:var(--indigo)" aria-hidden="true">→</span>
             ${caixa(ACCIO[x.action] || 'DESPRÉS', x.after, nomActivitat(x.activity_id), true)}</div>`).join('') || '<p class="buit">Aquesta alternativa no canvia cap cita.</p>'}

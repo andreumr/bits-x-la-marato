@@ -35,6 +35,9 @@ function normalitza(p) {
   ;['participant_attributes', 'visits', 'activities', 'soa', 'rules'].forEach((k) => { if (!Array.isArray(q[k])) q[k] = [] })
   return q
 }
+// Estudis publicats (actius) que es poden clonar
+const estudisPublicats = () => (D.studies?.items || []).filter((s) => s.status === 'active')
+const baseClon = () => param('base') || estudisPublicats()[0]?.id || ''
 function base() {
   const { _mock, ...p } = D.protocol || protocolBuit()
   return p
@@ -177,7 +180,10 @@ function pas1() {
       <p class="eyebrow">Com vols començar?</p>
       <div class="fila" style="gap:8px;margin-top:12px">
         <a class="btn ${param('mode') !== 'duplicar' ? 'fosc' : ''}" href="protocol.html?mode=nou" onclick="localStorage.removeItem('${CLAU}')">Començar de zero</a>
-        <a class="btn ${param('mode') === 'duplicar' ? 'fosc' : ''}" href="protocol.html?mode=duplicar">Duplicar NEURO-RUTA 02</a>
+        <select class="btn ${param('mode') === 'duplicar' ? 'fosc' : ''}" style="cursor:pointer;font:inherit" onchange="if (this.value) location.href = 'protocol.html?mode=duplicar&base=' + encodeURIComponent(this.value)" aria-label="Clonar un estudi publicat">
+          <option value="">Clonar un estudi publicat…</option>
+          ${estudisPublicats().map((s) => `<option value="${esc(s.id)}" ${param('mode') === 'duplicar' && baseClon() === s.id ? 'selected' : ''}>${esc(s.name)} · v${esc(s.protocol_version || '')}</option>`).join('')}
+        </select>
       </div>
     </section>`}
     <section class="card">
@@ -645,6 +651,7 @@ function descarrega() {
 inicia(async () => {
   await carregaComuna()
   await carrega({ resource_groups: '/resource-groups' })
+  if (EN_LINIA && param('mode') === 'duplicar' && baseClon()) await carrega({ protocol: '/studies/' + baseClon() + '/protocol' })
   lateral('estudis')
   preparaProtocol()
   dibuixa()

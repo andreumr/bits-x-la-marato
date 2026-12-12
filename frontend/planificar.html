@@ -197,6 +197,13 @@ function dibuixa() {
     </section>`)
 }
 
+// Dies diferents per setmana i participant que té l'alternativa (a partir de les cites noves que proposa)
+function diesSetmana(a) {
+  const per = {}
+  ;(a.diff || []).forEach((x) => { const t = x.after; if (!t || t.provisional || !t.date) return; ((per[x.participant_id] ||= {})[dilluns(t.date)] ||= new Set()).add(t.date) })
+  const v = Object.values(per).flatMap((s) => Object.values(s).map((d) => d.size))
+  return v.length ? { max: Math.max(...v), avg: (v.reduce((x, y) => x + y, 0) / v.length).toFixed(1) } : null
+}
 function bannerProposta() {
   const alt = altActual(), nous = ap.filter((c) => c.proposta).length
   const d0 = Object.fromEntries((alt.metrics?.per_participant || []).map((x) => [x.participant_id, x.d0]))
@@ -205,8 +212,15 @@ function bannerProposta() {
     <div class="fila" style="justify-content:space-between;gap:14px">
       <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${ap.filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
       <button class="btn" style="min-height:40px" onclick="descarta()">Descartar proposta</button></div>
-    <div class="fila" style="gap:8px;margin-top:12px">
-      ${prop.proposta.alternatives.map((a, i) => `<button class="chip ${a.profile === prop.profile ? 'fosc' : ''}" onclick="canviaAlternativa('${a.profile}')">${String.fromCharCode(65 + i)} · ${esc(a.label)}${a.recommended ? ' ★' : ''}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">
+      ${prop.proposta.alternatives.map((a, i) => {
+        const on = a.profile === prop.profile, m = a.metrics || {}, w = diesSetmana(a)
+        const f = (t, v) => `<span style="display:flex;justify-content:space-between;gap:8px"><span style="opacity:.75">${t}</span><b>${v}</b></span>`
+        return `<button onclick="canviaAlternativa('${a.profile}')" style="text-align:left;cursor:pointer;font:inherit;padding:12px 14px;border-radius:16px;border:2px solid ${on ? 'var(--indigo)' : 'var(--brisa)'};background:${on ? 'var(--marino)' : '#fff'};color:${on ? '#fff' : 'var(--text)'}">
+          <b style="font-size:14px">${String.fromCharCode(65 + i)} · ${esc(a.label)}${a.recommended ? ' ★' : ''}</b>
+          <span style="display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12px">
+            ${f('Cites ja programades canviades', m.changed ?? 0)}${f('Dies a l\'hospital per participant', `màx. ${m.max_days ?? '—'} · mitj. ${m.avg_days ?? '—'}`)}${f('Dies per setmana', w ? `màx. ${w.max} · mitj. ${w.avg}` : '—')}${f('Espera mitjana entre cites', (m.avg_wait_min ?? '—') + ' min')}${f('Dins de finestra', (m.in_window_pct ?? '—') + '%')}</span></button>`
+      }).join('')}</div>
     <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.6">D0 que quedarà fixat en confirmar: ${pids.map((q) => `<b>${q}</b> ${d0[q] ? curt(d0[q]) : '—'}`).join(' · ')}</p>
   </section>`
 }
@@ -259,11 +273,18 @@ function calendari(dies, visibles, perCita) {
 // Quan mires un recurs: ratllat on no treballa o està bloquejat
 function disponibilitat(res, dat, h0, h1) {
   const wd = ((_d(dat).getUTCDay() + 6) % 7) + 1
-  const banda = (a, b) => `<div title="No disponible" style="position:absolute;left:0;right:0;top:${(a - h0 * 60) * PX}px;height:${(b - a) * PX}px;background:repeating-linear-gradient(45deg,#E9ECF7,#E9ECF7 6px,#F4F6FC 6px,#F4F6FC 12px)"></div>`
-  if (!res.usual_weekdays.includes(wd)) return banda(h0 * 60, h1 * 60)
-  const ocupats = (cal[dilluns(dat)]?.resources.find((x) => x.id === res.id)?.slots || []).filter((s) => s.status === 'BUSY' && s.date === dat).map((s) => banda(Math.max(minuts(s.start), h0 * 60), Math.min(minuts(s.end), h1 * 60))).join('')
+  const banda = (a, b) => b > a ? `<div title="No disponible" style="position:absolute;left:0;right:0;top:${(a - h0 * 60) * PX}px;height:${(b - a) * PX}px;background:repeating-linear-gradient(45deg,#E9ECF7,#E9ECF7 6px,#F4F6FC 6px,#F4F6FC 12px)"></div>` : ''
+  const franges = cal[dilluns(dat)]?.resources.find((x) => x.id === res.id)?.slots || []
+  // Obert = horari habitual (si el dia és laborable) + franges disponibles extra que ha afegit el responsable de secció
+  const oberts = franges.filter((s) => s.status === 'FREE' && s.date === dat).map((s) => [minuts(s.start), minuts(s.end)])
+  if (res.usual_weekdays.includes(wd)) oberts.push([minuts(res.usual_start), minuts(res.usual_end)])
+  oberts.sort((p, q) => p[0] - q[0])
+  let fora = '', cursor = h0 * 60
+  oberts.forEach(([a, z]) => { fora += banda(cursor, Math.min(a, h1 * 60)); cursor = Math.max(cursor, z) })
+  fora += banda(cursor, h1 * 60)
+  const ocupats = franges.filter((s) => s.status === 'BUSY' && s.date === dat).map((s) => banda(Math.max(minuts(s.start), h0 * 60), Math.min(minuts(s.end), h1 * 60))).join('')
     + externes.filter((e) => e.date === dat && e.resource_ids.includes(res.id)).map((e) => banda(Math.max(minuts(e.start), h0 * 60), Math.min(minuts(e.end) + BUFFER, h1 * 60))).join('')
-  return banda(h0 * 60, minuts(res.usual_start)) + banda(minuts(res.usual_end), h1 * 60) + ocupats
+  return fora + ocupats
 }
 function blocs(llista, h0, perCita) {
   const ord = [...llista].sort((a, b) => minuts(a.start) - minuts(b.start) || minuts(b.end) - minuts(a.end))
