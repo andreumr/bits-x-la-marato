@@ -206,3 +206,26 @@ def test_api_capacity_block_creates_infeasible_proposal_and_critical_alert(tmp_p
         # la secció d'imatge la veu (afecta un recurs seu)
         mine = c.get("/alerts?status=open", headers={"X-Role": "section:imatge"}).json()["items"]
         assert any(x["id"] == a["id"] for x in mine)
+
+
+# ------------------------------------------------------------------ protocol contradictori (àncora fora de la finestra)
+def test_anchor_visit_window_must_include_day_zero(state):
+    import copy as _copy
+
+    from backend.engine.protocol_checks import check_protocol
+    proto = state["protocols"]["NEURO-RUTA-02"]
+    groups = [{"id": g["id"], "resources": ["x"]} for g in state["catalog"]["resource_groups"]]
+    assert not [c for c in check_protocol(proto, groups) if c["code"] == "anchor_window"]
+    bad = _copy.deepcopy(proto)
+    next(v for v in bad["visits"] if v["id"] == "B")["window"] = [2, 6]
+    for r in bad["rules"]:
+        if r["type"] == "window" and r["visit"] == "B":
+            r["min"], r["max"] = 2, 6
+    found = [c for c in check_protocol(bad, groups) if c["code"] == "anchor_window"]
+    assert found and found[0]["level"] == "error" and "no inclou el dia 0" in found[0]["text"]
+
+    state = _copy.deepcopy(state)
+    state["protocols"]["NEURO-RUTA-02"] = bad
+    inf = prechecks.check(_Planner(state, ["P001"]))
+    assert inf["check"]["kind"] == "anchor_window" and "contradictori" in inf["cause"]
+    assert "disponibilitat" not in inf["cause"] and inf["affected"] == ["P001"]  # els que es planifiquen ara

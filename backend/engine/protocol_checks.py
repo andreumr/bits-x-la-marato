@@ -64,6 +64,21 @@ def check_protocol(protocol: dict, resource_groups: list[dict]) -> list[dict]:
     if not any(r.get("type") == "anchor" for r in rules):
         checks.append(_check("error", "no_anchor", "Cap regla defineix el dia 0 (àncora).", []))
 
+    # l'activitat àncora cau al dia 0: la finestra de la seva visita ha d'incloure D0 (si no, cap participant hi cap)
+    for r in rules:
+        if r.get("type") != "anchor" or r.get("visit") not in visits:
+            continue
+        windows = [("la finestra de la visita", visits[r["visit"]].get("window"))] + [
+            (f"la regla {w['id']}", [w.get("min"), w.get("max")]) for w in rules
+            if w.get("type") == "window" and w.get("visit") == r["visit"]]
+        for what, win in windows:
+            if win and len(win) == 2 and None not in win and not win[0] <= 0 <= win[1]:
+                checks.append(_check("error", "anchor_window",
+                                     f"{r.get('activity')} de {r['visit']} defineix el D0, però {what} de {r['visit']} "
+                                     f"(D0{win[0]:+d}..D0{win[1]:+d}) no inclou el dia 0: cap participant hi cabria.",
+                                     [r["visit"], r.get("activity")]))
+                break
+
     # ventanas de visitas consecutivas
     ordered = sorted(visits.values(), key=lambda v: v.get("order", 0))
     for prev, nxt in zip(ordered, ordered[1:]):

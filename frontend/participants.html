@@ -23,9 +23,10 @@ let avisAlta = ''
 // El motor fa una proposta nova i l'obrim. Amb doble clic s'obre la proposta d'exemple.
 async function planificar(ids) {
   if (!EN_LINIA) { window.location.href = enllacProposta('PR-012', id); return }
-  pensant(ids.length ? `Tornant a planificar ${ids.join(', ')}…` : 'Planificant tots els participants junts…')
+  const titol = ids.length ? `Tornant a planificar ${ids.join(', ')}…` : 'Planificant tots els participants junts…'
+  pensant(titol)
   try {
-    const p = await api('POST', `/studies/${id}/plan`, { participant_ids: ids })
+    const p = await planificaAmbProgres(`/studies/${id}/plan`, { participant_ids: ids }, titol)
     window.location.href = enllacProposta(p.id, id)
   } catch (e) {
     dibuixa()

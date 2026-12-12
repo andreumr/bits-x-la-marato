@@ -35,26 +35,31 @@ def _scenario(key: str | None) -> dict | None:
     return {k: data[k] for k in ("feasible", "alternatives", "infeasibility", "notice") if k in data}
 
 
-def _fresh(conn, core: dict) -> bool:
-    """Un precalculat només val si les cites que vol moure o anul·lar encara són on eren, i si les que vol crear
-    encara no existeixen (si no, tornar a planificar un estudi ja planificat duplicaria cites)."""
+def stale(conn, diff: list[dict]) -> str | None:
+    """Per què un diff ja no es pot aplicar a l'agenda actual (o None si encara es pot): una cita que vol moure o
+    anul·lar ha canviat, o una que vol crear ja existeix (tornar a planificar el mateix duplicaria cites)."""
     from backend.db import repo
     have = {(a["participant_id"], a["visit_id"], a["activity_id"])
-            for a in repo.list_appointments(conn, enrich=False)}
-    for alt in core.get("alternatives", []):
-        for d in alt.get("diff", []):
-            if d["action"] == "create" and (d["participant_id"], d["visit_id"], d["activity_id"]) in have:
-                return False
-            if d["action"] in ("move", "cancel"):
-                a = repo.get_appointment(conn, d["appointment_id"], enrich=False)
-                if not a or (a["date"], a["start"]) != (d["before"]["date"], d["before"]["start"]):
-                    return False
-    return True
+            for a in repo.list_appointments(conn, enrich=False) if a["status"] != "cancelled"}
+    for d in diff:
+        if d["action"] == "create" and (d["participant_id"], d["visit_id"], d["activity_id"]) in have:
+            return (f"{d['participant_id']} ja té {d['activity_id']} a la visita {d['visit_id']}: "
+                    f"ja s'ha planificat amb una altra proposta.")
+        if d["action"] in ("move", "cancel"):
+            a = repo.get_appointment(conn, d["appointment_id"], enrich=False)
+            if not a or (a["date"], a["start"]) != (d["before"]["date"], d["before"]["start"]):
+                return f"La cita {d['appointment_id']} ha canviat des que es va fer la proposta."
+    return None
+
+
+def _fresh(conn, core: dict) -> bool:
+    """Un precalculat només val si encara es pot aplicar tal qual (vegeu stale)."""
+    return not any(stale(conn, alt.get("diff", [])) for alt in core.get("alternatives", []))
 
 
 def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
-            move_others: bool = True) -> dict:
+            move_others: bool = True, progress=None) -> dict:
     """Nucli de la proposta: {feasible, alternatives, infeasibility, warnings[, notice]}.
 
     L'estat és sempre el de tots els estudis: els recursos són compartits, i les cites de qui no es planifica ara
@@ -64,7 +69,8 @@ def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids
     state = copy_state(load_state(conn))
     try:
         core = solver.propose(state, reason, participant_ids=participant_ids, incident=incident,
-                              slot_change=slot_change, request=request, move_others=move_others)
+                              slot_change=slot_change, request=request, move_others=move_others,
+                              progress=progress)
     except NotImplementedError:
         core = _scenario(scenario_key)
     if core is None:
