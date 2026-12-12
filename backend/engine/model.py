@@ -113,6 +113,50 @@ class Context:
         return _merge(out)
 
 
+# ============================================================================ protocols
+@dataclass
+class Proto:
+    """Protocol preparat per al motor. Cada participant planifica amb el del seu estudi (multi-estudi)."""
+    study_id: str
+    raw: dict
+    acts: dict                    # id -> activitat
+    rules: list
+    windows: dict                 # visita -> (mín, màx) dies respecte de D0
+    window_rule: dict             # visita -> id de la regla de finestra
+    anchor: dict | None           # regla anchor (visita i activitat que defineixen D0)
+    visit_order: list
+    firm: list                    # visites fins a la de l'àncora: en ferm, reserven recursos
+    followup: list                # la resta: seguiments provisionals
+
+
+def prepare(protocol: dict) -> Proto:
+    rules = protocol.get("rules", [])
+    anchor = next((r for r in rules if r["type"] == "anchor"), None)
+    order = [v["id"] for v in sorted(protocol["visits"], key=lambda v: v.get("order", 0))]
+    cut = next((i for i, v in enumerate(order) if anchor and v == anchor["visit"]), len(order) - 1)
+    return Proto(study_id=protocol.get("study_id", ""), raw=protocol, acts={a["id"]: a for a in protocol["activities"]},
+                 rules=rules, windows={r["visit"]: (r["min"], r["max"]) for r in rules if r["type"] == "window"},
+                 window_rule={r["visit"]: r["id"] for r in rules if r["type"] == "window"},
+                 anchor=anchor, visit_order=order, firm=order[:cut + 1], followup=order[cut + 1:])
+
+
+def protos_for(state: dict, pids) -> dict[str, Proto]:
+    """pid -> Proto del seu estudi (un sol Proto per estudi)."""
+    by_study = {}
+    for sid, p in state["protocols"].items():
+        by_study[sid] = prepare(p)
+        by_study[sid].study_id = sid
+    study = {p["id"]: p["study_id"] for p in state["participants"]}
+    return {pid: by_study[study[pid]] for pid in pids}
+
+
+def stage_visits(proto: Proto, visits) -> list[str]:
+    """visits: "firm", "followup" o una llista explícita (es queda amb les que són del protocol)."""
+    if isinstance(visits, str):
+        return getattr(proto, visits)
+    return [v for v in visits if v in proto.visit_order]
+
+
 # ============================================================================ tasques
 @dataclass
 class Task:
@@ -147,18 +191,19 @@ def required_activities(protocol: dict, visit: str, attributes: dict) -> list[st
     return out
 
 
-def build_tasks(ctx: Context, protocol: dict, pids: list[str], visits: list[str], provisional: bool) -> list[Task]:
-    acts = {a["id"]: a for a in protocol["activities"]}
+def build_tasks(ctx: Context, protos: dict[str, Proto], pids: list[str], visits, provisional: bool) -> list[Task]:
+    """protos: pid -> Proto. visits: "firm", "followup" o llista de visites (de cada protocol)."""
     existing = {}
     for a in ctx.state["appointments"]:
-        if a["status"] in ("proposed", "confirmed", "done") and a["visit_id"] in visits:
+        if a["status"] in ("proposed", "confirmed", "done"):
             existing[(a["participant_id"], a["visit_id"], a["activity_id"])] = a
     tasks = []
     for pid in pids:
+        proto = protos[pid]
         attrs = ctx.participants[pid].get("attributes", {})
-        for v in visits:
-            for act_id in required_activities(protocol, v, attrs):
-                a = acts[act_id]
+        for v in stage_visits(proto, visits):
+            for act_id in required_activities(proto.raw, v, attrs):
+                a = proto.acts[act_id]
                 room = ctx.by_group[a["resource_groups"][-1]][0] if ctx.by_group.get(a["resource_groups"][-1]) else None
                 ex = existing.get((pid, v, act_id))
                 tasks.append(Task(
@@ -202,21 +247,17 @@ class Result:
     objective: dict
 
 
-def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, tuple[int, int]],
+def solve(ctx: Context, protos: dict[str, Proto], tasks: list[Task], d0_range: dict[str, tuple[int, int]],
           profile: str = "min_days", use_resources: bool = True, occupied: list[tuple[str, int, int]] = (),
           after: dict[str, int] | None = None, time_limit: float = 20.0, hint: dict | None = None,
           feasibility_only: bool = False, fix_days: dict | None = None, keep: set | None = None) -> Result:
-    """d0_range: pid -> (dia mín, dia màx) del D0 (iguals si ja està fixat).
+    """protos: pid -> Proto (el protocol de l'estudi de cada participant; poden ser de diversos estudis).
+    d0_range: pid -> (dia mín, dia màx) del D0 (iguals si ja està fixat).
     occupied: (recurs, u inici, u fi) de cites que no es planifiquen ara (amb marge inclòs).
     after: pid -> u mínima d'inici (fi de la visita anterior que no es planifica ara).
     fix_days: clau -> dia obligat; keep: claus que es queden on són (hora i recursos). Per a la segona passada
     (profile="compact"), que només reajusta les hores dins de cada dia."""
     m = cp_model.CpModel()
-    rules = protocol.get("rules", [])
-    acts = {a["id"]: a for a in protocol["activities"]}
-    windows = {r["visit"]: (r["min"], r["max"]) for r in rules if r["type"] == "window"}
-    anchor = next((r for r in rules if r["type"] == "anchor"), None)
-    visit_order = [v["id"] for v in sorted(protocol["visits"], key=lambda v: v.get("order", 0))]
     by_key = {t.key: t for t in tasks}
     by_pid: dict[str, list[Task]] = defaultdict(list)
     for t in tasks:
@@ -233,6 +274,7 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
     for t in tasks:
         k = t.key
         lo_d, hi_d = 0, ctx.H - 1
+        windows = protos[t.pid].windows
         if t.visit in windows and t.pid in d0_range:
             wl, wh = windows[t.visit]
             lo_d, hi_d = d0_range[t.pid][0] + wl, d0_range[t.pid][1] + wh
@@ -298,14 +340,15 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
 
     must_precede: set[tuple] = set()
     for pid, ts in by_pid.items():
-        visits_here = [v for v in visit_order if any(t.visit == v for t in ts)]
+        proto = protos[pid]
+        visits_here = [v for v in proto.visit_order if any(t.visit == v for t in ts)]
         for i, v0 in enumerate(visits_here):  # R12: visites en ordre
             for v1 in visits_here[i + 1:]:
                 for a in ts:
                     for b in ts:
                         if a.visit == v0 and b.visit == v1:
                             must_precede.add((a.key, b.key))
-        for r in rules:  # ordre dins de la visita
+        for r in proto.rules:  # ordre dins de la visita
             if r["type"] != "order":
                 continue
             scope = r.get("visits", "*")
@@ -341,26 +384,28 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
 
     # --- D0, finestres, resultats, dies
     for t in tasks:
-        if t.pid in d0 and t.visit in windows:
-            wl, wh = windows[t.visit]
+        proto = protos[t.pid]
+        if t.pid in d0 and t.visit in proto.windows:
+            wl, wh = proto.windows[t.visit]
             m.Add(DAYV[t.key] - d0[t.pid] >= wl)
             m.Add(DAYV[t.key] - d0[t.pid] <= wh)
+        anchor = proto.anchor
         if anchor and t.visit == anchor["visit"] and t.act == anchor["activity"] and t.pid in d0:
             m.Add(DAYV[t.key] == d0[t.pid])
-    for r in rules:
-        if r["type"] == "needs_result":
-            for t in tasks:
+    for t in tasks:  # regles de resultats i de dies, amb les del protocol de cada participant
+        proto = protos[t.pid]
+        for r in proto.rules:
+            if r["type"] == "needs_result":
                 if t.act != r["activity"] or (r.get("visits", "*") != "*" and t.visit not in r["visits"]):
                     continue
                 for req in r["requires"]:
                     src = by_key.get((t.pid, t.visit, req))
-                    delay = acts.get(req, {}).get("result_delay")
+                    delay = proto.acts.get(req, {}).get("result_delay")
                     if src and delay:
                         days = delay["days"] + ctx.extra_delay.get((t.pid, req, t.visit),
                                                                    ctx.extra_delay.get((t.pid, req, None), 0))
                         m.Add(S[t.key] >= (DAYV[src.key] + days) * DAY + _u(delay["at"]))
-        elif r["type"] == "day_relation":
-            for t in tasks:
+            elif r["type"] == "day_relation":
                 if t.act == r["a"] and (other := by_key.get((t.pid, t.visit, r["b"]))):
                     if r["relation"] == "same_day":
                         m.Add(DAYV[t.key] == DAYV[other.key])
@@ -477,7 +522,7 @@ def solve(ctx: Context, protocol: dict, tasks: list[Task], d0_range: dict[str, t
                    "wall_s": round(solver.WallTime(), 1)})
 
 
-def compact(ctx: Context, protocol: dict, tasks: list[Task], first: Result, time_limit: float = 10.0,
+def compact(ctx: Context, protos: dict[str, Proto], tasks: list[Task], first: Result, time_limit: float = 10.0,
             use_resources: bool = True, **kw) -> Result:
     """Segona passada: mateixos dies i D0 que `first`; reajusta hores (i sala, si cal) per reduir l'espera.
 
@@ -494,7 +539,7 @@ def compact(ctx: Context, protocol: dict, tasks: list[Task], first: Result, time
                 (not use_resources or sorted(t.existing["resource_ids"]) == sorted(p["resource_ids"])):
             keep.add(t.key)
     hint = {k: (p["u"], p["resource_ids"]) for k, p in first.placements.items()}
-    res = solve(ctx, protocol, tasks, d0_range, "compact", use_resources=use_resources, time_limit=time_limit,
+    res = solve(ctx, protos, tasks, d0_range, "compact", use_resources=use_resources, time_limit=time_limit,
                 hint=hint, fix_days=fix_days, keep=keep, **kw)
     if res.status not in ("optimal", "feasible"):
         return first

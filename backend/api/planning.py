@@ -32,14 +32,19 @@ def _scenario(key: str | None) -> dict | None:
     if not path or not path.exists():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    return {k: data[k] for k in ("feasible", "alternatives", "infeasibility") if k in data}
+    return {k: data[k] for k in ("feasible", "alternatives", "infeasibility", "notice") if k in data}
 
 
 def _fresh(conn, core: dict) -> bool:
-    """Un precalculat només val si les cites que vol moure o anul·lar encara són on eren."""
+    """Un precalculat només val si les cites que vol moure o anul·lar encara són on eren, i si les que vol crear
+    encara no existeixen (si no, tornar a planificar un estudi ja planificat duplicaria cites)."""
     from backend.db import repo
+    have = {(a["participant_id"], a["visit_id"], a["activity_id"])
+            for a in repo.list_appointments(conn, enrich=False)}
     for alt in core.get("alternatives", []):
         for d in alt.get("diff", []):
+            if d["action"] == "create" and (d["participant_id"], d["visit_id"], d["activity_id"]) in have:
+                return False
             if d["action"] in ("move", "cancel"):
                 a = repo.get_appointment(conn, d["appointment_id"], enrich=False)
                 if not a or (a["date"], a["start"]) != (d["before"]["date"], d["before"]["start"]):
@@ -49,14 +54,17 @@ def _fresh(conn, core: dict) -> bool:
 
 def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
-            study_id: str | None = None) -> dict:
-    """Nucli de la proposta: {feasible, alternatives, infeasibility}."""
+            move_others: bool = True) -> dict:
+    """Nucli de la proposta: {feasible, alternatives, infeasibility, warnings[, notice]}.
+
+    L'estat és sempre el de tots els estudis: els recursos són compartits, i les cites de qui no es planifica ara
+    els ocupen. participant_ids pot barrejar estudis (None = tots els participants actius)."""
     if os.environ.get("ASSAIGHUB_PRECALC") == "1" and (core := _scenario(scenario_key)) and _fresh(conn, core):
         return core  # demo: resultat precalculat (make precalc), si encara quadra amb les cites actuals
-    state = copy_state(load_state(conn, study_id))
+    state = copy_state(load_state(conn))
     try:
         core = solver.propose(state, reason, participant_ids=participant_ids, incident=incident,
-                              slot_change=slot_change, request=request)
+                              slot_change=slot_change, request=request, move_others=move_others)
     except NotImplementedError:
         core = _scenario(scenario_key)
     if core is None:

@@ -249,7 +249,7 @@ def test_plan_from_precalculated_scenario(client, tmp_path, monkeypatch):
     scenario = feasible([create])
     scenario["alternatives"][0]["metrics"]["per_participant"] = [{"participant_id": "P002", "days": 1,
                                                                   "wait_min": 0, "d0": "2027-02-17"}]
-    (tmp_path / "scenarios" / "base.json").write_text(json.dumps(scenario))
+    (tmp_path / "scenarios" / f"plan_{STUDY}.json").write_text(json.dumps(scenario))
 
     prop = client.post(f"/studies/{STUDY}/plan", headers=COORD, json={}).json()
     assert prop["reason"]["type"] == "initial_plan"

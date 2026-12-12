@@ -59,13 +59,13 @@ def _hores(units: int) -> str:
 def _tasks(planner):
     """Proves en ferm per planificar i la finestra de dies (lo, hi) de cadascuna."""
     ctx = planner.ctx
-    tasks = [t for t in build_tasks(ctx, planner.protocol, planner.pids, planner.firm_visits, provisional=False)
-             if not t.fixed]
+    tasks = [t for t in build_tasks(ctx, planner.protos, planner.pids, "firm", provisional=False) if not t.fixed]
     windows = {}
     for t in tasks:
         lo, hi = ctx.first_day, ctx.H - 1
-        if t.visit in planner.windows and t.pid in planner.d0_range:
-            wl, wh = planner.windows[t.visit]
+        wins = planner.protos[t.pid].windows
+        if t.visit in wins and t.pid in planner.d0_range:
+            wl, wh = wins[t.visit]
             lo, hi = max(lo, planner.d0_range[t.pid][0] + wl), min(hi, planner.d0_range[t.pid][1] + wh)
         if lo <= hi:  # una finestra buida la diagnostica el motor
             windows[t.key] = (lo, hi)
@@ -125,7 +125,7 @@ def outdated_calendars(planner, tasks, windows) -> list[dict]:
 def capacity(planner, tasks, windows, incident: dict | None = None) -> dict | None:
     ctx = planner.ctx
     occupied = defaultdict(list)  # (recurs, dia) -> [(a, b)] u dins del dia, amb marge
-    for r, s, e in planner._occupied(ctx, set(planner.pids), planner.firm_visits):
+    for r, s, e in planner._occupied(ctx, set(planner.pids)):
         d = s // DAY
         occupied[(r, d)].append((s - d * DAY, e - d * DAY))
 
@@ -166,12 +166,13 @@ def capacity(planner, tasks, windows, incident: dict | None = None) -> dict | No
 
     _, g, L, R, inside, demand, supply = worst
     group = planner.groups.get(g, g)
-    count = defaultdict(int)
+    count, name = defaultdict(int), {}
     for t in inside:
         count[t.act] += 1
-    what = ", ".join(f"{n} × {planner.acts[a]['name']} ({a})" for a, n in sorted(count.items()))
-    visits = sorted({t.visit for t in inside})
-    window_rule = {r["visit"]: r["id"] for r in planner.protocol["rules"] if r["type"] == "window"}
+        name[t.act] = planner.protos[t.pid].acts[t.act]["name"]
+    what = ", ".join(f"{n} × {name[a]} ({a})" for a, n in sorted(count.items()))
+    rules = sorted({r for t in inside if (r := planner.protos[t.pid].window_rule.get(t.visit))})
+    studies = sorted({planner.protos[t.pid].study_id for t in inside})
     have = f"només hi ha {_hores(supply)} lliures" if supply else "no hi ha cap franja lliure"
     why = ""
     if incident and incident.get("type") in ("BLOCK_GROUP", "BLOCK_RESOURCE") and incident.get("date_from") and \
@@ -182,12 +183,12 @@ def capacity(planner, tasks, windows, incident: dict | None = None) -> dict | No
         "cause": f"No hi ha prou capacitat {_de(group)}: entre {_el(ctx.iso(L))} i {_el(ctx.iso(R))} cal "
                  f"programar {what} (unes {_hores(demand)} amb la preparació) i {have}.{why}",
         "blocking": {"resources": sorted(ctx.by_group.get(g, [])),
-                     "rules": sorted({window_rule[v] for v in visits if v in window_rule})},
+                     "rules": rules},
         "affected": sorted({t.pid for t in inside}),
         "suggestions": [f"Habilitar franges extraordinàries {_de(group)} entre {_el(ctx.iso(L))} i {_el(ctx.iso(R))}",
                         "Repartir els participants en més setmanes (ampliar el rang de D0)",
                         "Valorar un altre equip autoritzat"],
-        "check": {"kind": "capacity", "group": g, "from": ctx.iso(L), "to": ctx.iso(R),
+        "check": {"kind": "capacity", "group": g, "studies": studies, "from": ctx.iso(L), "to": ctx.iso(R),
                   "tasks": len(inside), "demand_min": demand * UNIT, "capacity_min": supply * UNIT},
     }
 

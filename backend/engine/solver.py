@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from . import incidents, prechecks
-from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, solve
+from .model import DAY, LABELS, Context, build_tasks, candidate_days, compact, protos_for, solve
 from .validator import validate, violation_key
 
 PROFILES = ["min_changes", "min_days", "earliest"]
@@ -31,12 +31,15 @@ ACTIVE = ("proposed", "confirmed", "done")
 
 def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
-            time_limit_s: int = 45) -> dict:
+            time_limit_s: int = 45, move_others: bool = True) -> dict:
     """Planifica (o replanifica) i retorna les alternatives dels 3 perfils, o la causa si no hi ha solució.
 
     reason: {"type": "initial_plan" | "incident" | "request" | "slot_change", "id", "text"}
-    participant_ids: a qui planificar (None = tots els participants actius de l'estudi).
+    participant_ids: a qui planificar, de qualsevol estudi (None = tots els participants actius de tots els
+        estudis). Les cites de la resta de participants ocupen els recursos compartits i no es mouen.
     request: {"appointment_id"} per a sol·licituds de canvi o anul·lació.
+    move_others: en una planificació inicial que no cap amb les cites actuals dels altres, tornar-ho a provar
+        deixant moure les seves cites en ferm (el mínim possible); la proposta ho explica a "notice".
     """
     base = copy.deepcopy(state)
     work = copy.deepcopy(state)
@@ -47,21 +50,26 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     if request:
         incidents.apply_request(work, request["appointment_id"])
 
-    pids = participant_ids or [p["id"] for p in work["participants"]
-                               if p["status"] not in ("not_eligible", "finished", "withdrawn")]
-    study = next(p["study_id"] for p in work["participants"] if p["id"] == pids[0])
-    protocol = work["protocols"][study]
-    pids = [p for p in pids if next(x for x in work["participants"] if x["id"] == p)["study_id"] == study]
+    pids = participant_ids or _active(work)
+    initial = reason["type"] == "initial_plan"
 
-    planner = _Planner(work, protocol, pids)
+    planner = _Planner(work, pids)
     # 1. comprovacions prèvies: avisos que no aturen res (E08) i bloquejos que fan innecessari el motor (E09)
     warnings = prechecks.warnings(planner)
-    if blocked := prechecks.check(planner, incident):
-        return {"feasible": False, "alternatives": [], "infeasibility": blocked, "warnings": warnings}
+    blocked = prechecks.check(planner, incident)
     # 2. motor; 3. validador (més avall, per a cada alternativa)
-    firm = planner.plan_firm(time_limit_s, initial=reason["type"] == "initial_plan")
+    firm = None if blocked else planner.plan_firm(time_limit_s, initial=initial)
+    notice = None
+    if firm is None and initial and move_others and (others := _movable_others(work, pids)):
+        # No hi cap amb les cites dels altres fixades: provar-ho deixant-les moure, amb el mínim de canvis.
+        wide = _Planner(work, pids + others)
+        if not prechecks.check(wide, incident) and (wfirm := wide.plan_firm(time_limit_s, initial=False)):
+            notice = {"kind": "moves_other_participants", "planned": list(pids),
+                      "reason": blocked["cause"] if blocked else
+                      "Amb les cites que ja tenen els altres participants no hi ha cap agenda vàlida."}
+            planner, firm = wide, wfirm
     if firm is None:
-        return {"feasible": False, "alternatives": [], "infeasibility": planner.diagnose(incident),
+        return {"feasible": False, "alternatives": [], "infeasibility": blocked or planner.diagnose(incident),
                 "warnings": warnings}
 
     alternatives = []
@@ -80,28 +88,61 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
             "validation": {"ok": not new_violations, "violations": new_violations[:10],
                            "solver": res.status, "plan": res.objective.get("plan", "joint")},
         })
-    rec = "min_days" if reason["type"] == "initial_plan" else "min_changes"
+    rec = "min_days" if initial and not notice else "min_changes"
     for a in alternatives:
         a["recommended"] = a["profile"] == rec
     alternatives.sort(key=lambda a: PROFILES.index(a["profile"]))
-    return {"feasible": True, "alternatives": alternatives, "infeasibility": None, "warnings": warnings}
+    core = {"feasible": True, "alternatives": alternatives, "infeasibility": None, "warnings": warnings}
+    if notice:
+        core["notice"] = _notice(work, notice, next(a for a in alternatives if a["recommended"]))
+    return core
+
+
+def _active(state: dict) -> list[str]:
+    """Participants actius d'estudis amb protocol publicat (els d'un estudi encara en esborrany no es planifiquen)."""
+    return [p["id"] for p in state["participants"]
+            if p["status"] not in ("not_eligible", "finished", "withdrawn") and p["study_id"] in state["protocols"]]
+
+
+def _movable_others(state: dict, pids: list[str]) -> list[str]:
+    """Participants que no es planifiquen ara i tenen cites en ferm que encara es podrien moure."""
+    first = (date.fromisoformat(state["today"]) + timedelta(days=1)).isoformat()
+    mine, active = set(pids), set(_active(state))
+    return sorted({a["participant_id"] for a in state["appointments"]
+                   if a["participant_id"] not in mine and a["participant_id"] in active
+                   and a["status"] in ("proposed", "confirmed") and not a.get("provisional") and a["date"] >= first})
+
+
+def _notice(state: dict, notice: dict, alt: dict) -> dict:
+    """Explica que la proposta mou cites d'altres participants (i de quins estudis) per fer lloc als nous."""
+    study = {p["id"]: p["study_id"] for p in state["participants"]}
+    planned = set(notice["planned"])
+    moved = [d for d in alt["diff"] if d["participant_id"] not in planned and d["action"] in ("move", "cancel")
+             and not (d.get("before") or {}).get("provisional") and not (d.get("after") or {}).get("provisional")]
+    by_study: dict[str, set] = defaultdict(set)
+    for d in moved:
+        by_study[study[d["participant_id"]]].add(d["participant_id"])
+    new_studies = sorted({study[p] for p in planned})
+    where = "; ".join(f"{s} ({', '.join(sorted(ps))})" for s, ps in sorted(by_study.items()))
+    text = (f"No hi ha agenda per a {', '.join(new_studies)} sense moure cites ja planificades. {notice['reason']} "
+            + (f"Aquesta proposta mou {len(moved)} {'cita' if len(moved) == 1 else 'cites'} en ferm d'altres "
+               f"participants per fer-hi lloc: {where}. La resta de cites i els D0 ja validats no canvien."
+               if moved else "Aquesta proposta només mou seguiments provisionals d'altres participants."))
+    return {"kind": notice["kind"], "text": text, "planned_studies": new_studies,
+            "moved_appointments": len(moved),
+            "moved_participants": {s: sorted(ps) for s, ps in sorted(by_study.items())}}
 
 
 class _Planner:
-    def __init__(self, state: dict, protocol: dict, pids: list[str]):
-        self.state, self.protocol, self.pids = state, protocol, pids
+    def __init__(self, state: dict, pids: list[str]):
+        """pids pot barrejar participants de diversos estudis: cadascun es planifica amb el seu protocol."""
+        self.state, self.pids = state, pids
         self.participants = {p["id"]: p for p in state["participants"]}
-        visits = sorted(protocol["visits"], key=lambda v: v.get("order", 0))
-        anchor = next((r for r in protocol["rules"] if r["type"] == "anchor"), None)
-        cut = next((i for i, v in enumerate(visits) if anchor and v["id"] == anchor["visit"]), len(visits) - 1)
-        self.firm_visits = [v["id"] for v in visits[:cut + 1]]
-        self.followup_visits = [v["id"] for v in visits[cut + 1:]]
-        self.windows = {r["visit"]: (r["min"], r["max"]) for r in protocol["rules"] if r["type"] == "window"}
-        self.acts = {a["id"]: a for a in protocol["activities"]}
+        self.protos = protos_for(state, pids)  # pid -> Proto
         self.groups = {g["id"]: g["name"] for g in state["catalog"]["resource_groups"]}
         today = date.fromisoformat(state["today"])
         d0_max = max(date.fromisoformat(self.participants[p]["d0_max"]) for p in pids)
-        firm_hi = max((self.windows.get(v, (0, 0))[1] for v in self.firm_visits), default=0)
+        firm_hi = max((pr.windows.get(v, (0, 0))[1] for pr in self.protos.values() for v in pr.firm), default=0)
         self.ctx = Context(state, (d0_max - today).days + firm_hi + 2)
         self.d0_range = {}
         for pid in pids:
@@ -114,12 +155,14 @@ class _Planner:
         self._fu_cache: dict = {}
 
     # ------------------------------------------------------------------ ocupació d'altres cites
-    def _occupied(self, ctx: Context, exclude_pids: set[str], visits: list[str]) -> list[tuple[str, int, int]]:
+    def _occupied(self, ctx: Context, exclude_pids: set[str]) -> list[tuple[str, int, int]]:
+        """Recursos ocupats per cites que no es replanifiquen ara (de qualsevol estudi)."""
         out = []
         for a in self.state["appointments"]:
             if a["status"] not in ACTIVE or a.get("provisional"):
                 continue
-            if a["participant_id"] in exclude_pids and a["visit_id"] in visits:
+            pid = a["participant_id"]
+            if pid in exclude_pids and a["visit_id"] in self.protos[pid].firm:
                 continue  # es torna a planificar ara
             d = ctx.idx(a["date"])
             if 0 <= d < ctx.H:
@@ -130,14 +173,14 @@ class _Planner:
 
     # ------------------------------------------------------------------ selecció i basal
     def plan_firm(self, time_limit_s: float, initial: bool) -> dict | None:
-        tasks = build_tasks(self.ctx, self.protocol, self.pids, self.firm_visits, provisional=False)
-        occupied = self._occupied(self.ctx, set(self.pids), self.firm_visits)
+        tasks = build_tasks(self.ctx, self.protos, self.pids, "firm", provisional=False)
+        occupied = self._occupied(self.ctx, set(self.pids))
         # 1a passada: dies i hores (amb menys de ~15 s per perfil, el màxim de dies empitjora clarament).
         # 2a passada (compact, COMPACT_S més per perfil): mateixos dies, menys espera.
         per_profile = max(5.0, time_limit_s / len(PROFILES))
         results, hint = {}, None
         for profile in (["min_days", "earliest", "min_changes"] if initial else PROFILES):
-            res = solve(self.ctx, self.protocol, tasks, self.d0_range, profile, occupied=occupied,
+            res = solve(self.ctx, self.protos, tasks, self.d0_range, profile, occupied=occupied,
                         time_limit=per_profile, hint=hint)
             if res.status == "infeasible":
                 return None
@@ -146,7 +189,7 @@ class _Planner:
                 if res is None:
                     return None
             # Segona passada: mateixos dies, hores reajustades per reduir l'espera entre proves
-            res = compact(self.ctx, self.protocol, tasks, res, time_limit=COMPACT_S, occupied=occupied)
+            res = compact(self.ctx, self.protos, tasks, res, time_limit=COMPACT_S, occupied=occupied)
             results[profile] = res
             hint = {k: (p["u"], p["resource_ids"]) for k, p in res.placements.items()}
         return results
@@ -154,11 +197,11 @@ class _Planner:
     def _sequential(self, profile: str, time_limit: float):
         """Pla B: un participant cada vegada, per ordre de D0 preferit, amb els anteriors fixats."""
         order = sorted(self.pids, key=lambda p: self.participants[p]["d0_preferred"] or "")
-        occupied = self._occupied(self.ctx, set(self.pids), self.firm_visits)
+        occupied = self._occupied(self.ctx, set(self.pids))
         placements, d0 = {}, {}
         for pid in order:
-            tasks = build_tasks(self.ctx, self.protocol, [pid], self.firm_visits, provisional=False)
-            res = solve(self.ctx, self.protocol, tasks, {pid: self.d0_range[pid]}, profile, occupied=occupied,
+            tasks = build_tasks(self.ctx, self.protos, [pid], "firm", provisional=False)
+            res = solve(self.ctx, self.protos, tasks, {pid: self.d0_range[pid]}, profile, occupied=occupied,
                         time_limit=max(2.0, time_limit / len(order)))
             if res.status not in ("optimal", "feasible"):
                 return None
@@ -174,9 +217,9 @@ class _Planner:
     # ------------------------------------------------------------------ seguiments provisionals
     def plan_followups(self, firm) -> dict:
         out = {}
-        if not self.followup_visits:
-            return out
         for pid in self.pids:
+            if not self.protos[pid].followup:
+                continue
             d0 = firm.d0.get(pid)
             ends = [p for k, p in firm.placements.items() if k[0] == pid]
             if not d0 or not ends:
@@ -190,26 +233,30 @@ class _Planner:
 
     def _followups_for(self, pid: str, d0: str, last: dict) -> dict:
         today = date.fromisoformat(self.state["today"])
-        hi = max(self.windows.get(v, (0, 0))[1] for v in self.followup_visits)
+        proto = self.protos[pid]
+        hi = max(proto.windows.get(v, (0, 0))[1] for v in proto.followup)
         ctx = Context(self.state, (date.fromisoformat(d0) - today).days + hi + 2)
-        tasks = build_tasks(ctx, self.protocol, [pid], self.followup_visits, provisional=True)
+        tasks = build_tasks(ctx, self.protos, [pid], "followup", provisional=True)
         d = ctx.idx(d0)
         after = {pid: ctx.idx(last["date"]) * DAY + _u(last["end"])}
-        res = solve(ctx, self.protocol, tasks, {pid: (d, d)}, "min_changes", use_resources=False, after=after,
+        res = solve(ctx, self.protos, tasks, {pid: (d, d)}, "min_changes", use_resources=False, after=after,
                     time_limit=10.0)
         if res.status in ("optimal", "feasible"):
-            res = compact(ctx, self.protocol, tasks, res, time_limit=5.0, use_resources=False, after=after)
+            res = compact(ctx, self.protos, tasks, res, time_limit=5.0, use_resources=False, after=after)
         if res.status not in ("optimal", "feasible"):
             return {}  # sense seguiments: el validador ho marcarà, però la part en ferm segueix sent vàlida
         return {k: {**p, "provisional": True} for k, p in res.placements.items()}
 
     # ------------------------------------------------------------------ diff
     def diff(self, placements: dict) -> list[dict]:
-        visits = set(self.firm_visits) | (set(self.followup_visits) if any(k[1] in self.followup_visits
-                                                                           for k in placements) else set())
+        visits = {}  # pid -> visites que es replanifiquen (en ferm, i els seguiments si se n'han calculat)
+        for pid in self.pids:
+            pr = self.protos[pid]
+            with_fu = any(k[0] == pid and k[1] in pr.followup for k in placements)
+            visits[pid] = set(pr.firm) | (set(pr.followup) if with_fu else set())
         existing = {}
         for a in self.state["appointments"]:
-            if a["participant_id"] in self.pids and a["visit_id"] in visits and a["status"] in ACTIVE:
+            if a["participant_id"] in visits and a["visit_id"] in visits[a["participant_id"]] and a["status"] in ACTIVE:
                 existing[(a["participant_id"], a["visit_id"], a["activity_id"])] = a
         out = []
         for k, p in placements.items():
@@ -290,14 +337,16 @@ class _Planner:
     def diagnose(self, incident: dict | None) -> dict:
         """Busca què bloqueja: primer tasques sense cap dia possible, després relaxant un grup de recursos cada vegada."""
         ctx = self.ctx
-        tasks = build_tasks(ctx, self.protocol, self.pids, self.firm_visits, provisional=False)
-        window_rule = {r["visit"]: r["id"] for r in self.protocol["rules"] if r["type"] == "window"}
+        tasks = build_tasks(ctx, self.protos, self.pids, "firm", provisional=False)
+        rule_of = lambda pid, v: self.protos[pid].window_rule.get(v)  # noqa: E731
+        all_window_rules = sorted({r for pr in self.protos.values() for r in pr.window_rule.values()})
         empty_res, empty_part = defaultdict(set), defaultdict(set)
         for t in tasks:
             lo, hi = 0, ctx.H - 1
-            if t.visit in self.windows:
-                lo = self.d0_range[t.pid][0] + self.windows[t.visit][0]
-                hi = self.d0_range[t.pid][1] + self.windows[t.visit][1]
+            wins = self.protos[t.pid].windows
+            if t.visit in wins:
+                lo = self.d0_range[t.pid][0] + wins[t.visit][0]
+                hi = self.d0_range[t.pid][1] + wins[t.visit][1]
             if candidate_days(ctx, t, lo, hi, use_resources=True):
                 continue
             if not candidate_days(ctx, t, lo, hi, use_resources=False):
@@ -318,12 +367,13 @@ class _Planner:
             period = ""
             if incident and incident.get("date_from"):
                 period = f" del {_human(incident['date_from'])} al {_human(incident.get('date_to') or incident['date_from'])}"
-            names = ", ".join(f"{self.acts[a]['name']} ({a})" for a in acts)
+            name_of = {a: self.protos[p].acts[a]["name"] for p, _, a in items}
+            names = ", ".join(f"{name_of[a]} ({a})" for a in acts)
             return {
                 "cause": f"No hi ha cap franja de {self.groups.get(g, g)}{period} dins de les finestres de "
                          f"{', '.join(visits)}. {names} és obligatòria i no es pot programar.",
                 "blocking": {"resources": sorted({r for gg in groups for r in ctx.by_group.get(gg, [])}),
-                             "rules": sorted({window_rule[v] for v in visits if v in window_rule})},
+                             "rules": sorted({rule_of(p, v) for p, v, _ in items if rule_of(p, v)})},
                 "affected": sorted({p for gg in groups for p, _, _ in empty_res[gg]}),
                 "suggestions": [f"Habilitar franges extraordinàries de {self.groups.get(g, g)}",
                                 "Repartir les proves en més dies",
@@ -333,7 +383,7 @@ class _Planner:
             (pid, visit), acts = next(iter(empty_part.items()))
             return {
                 "cause": f"{pid} no pot venir cap dia de la finestra de {visit} amb la disponibilitat actual.",
-                "blocking": {"resources": [], "rules": [window_rule.get(visit, visit)]},
+                "blocking": {"resources": [], "rules": [rule_of(pid, visit) or visit]},
                 "affected": sorted({p for p, _ in empty_part}),
                 "suggestions": ["Parlar amb el participant per ampliar la disponibilitat",
                                 "Valorar un altre D0 dins del seu rang"],
@@ -342,36 +392,36 @@ class _Planner:
         # Algun participant no té solució ni tot sol (sense competir pels recursos)? Primer el de la incidència.
         target = incident.get("target_id") if incident else None
         for pid in sorted(self.pids, key=lambda p: p != target):
-            alone = build_tasks(ctx, self.protocol, [pid], self.firm_visits, provisional=False)
-            res = solve(ctx, self.protocol, alone, {pid: self.d0_range[pid]}, time_limit=3.0, feasibility_only=True)
+            alone = build_tasks(ctx, self.protos, [pid], "firm", provisional=False)
+            res = solve(ctx, self.protos, alone, {pid: self.d0_range[pid]}, time_limit=3.0, feasibility_only=True)
             if res.status != "infeasible":
                 continue
             bad = []
-            for v in self.firm_visits:
-                one = build_tasks(ctx, self.protocol, [pid], [v], provisional=False)
-                r1 = solve(ctx, self.protocol, one, {pid: self.d0_range[pid]}, time_limit=2.0, feasibility_only=True)
+            for v in self.protos[pid].firm:
+                one = build_tasks(ctx, self.protos, [pid], [v], provisional=False)
+                r1 = solve(ctx, self.protos, one, {pid: self.d0_range[pid]}, time_limit=2.0, feasibility_only=True)
                 if r1.status == "infeasible":
                     bad.append(v)
             p = self.participants[pid]
             days = ["dl", "dt", "dc", "dj", "dv", "ds", "dg"]
             avail = ", ".join(f"{days[a['weekday'] - 1]} {a['start']}-{a['end']}" for a in p["availability"])
-            where = f"la visita {', '.join(bad)}" if bad else f"les visites {', '.join(self.firm_visits)}"
+            where = f"la visita {', '.join(bad)}" if bad else f"les visites {', '.join(self.protos[pid].firm)}"
             lo, hi = self.d0_range[pid]
             return {
                 "cause": f"Amb la disponibilitat de {pid} ({avail}) no hi cap {where} dins de la seva finestra "
                          f"(D0 entre {ctx.iso(lo)} i {ctx.iso(hi)}, màxim {p.get('max_active_min_day')} min "
                          f"d'activitat al dia).",
-                "blocking": {"resources": [], "rules": [window_rule[v] for v in (bad or self.firm_visits)
-                                                        if v in window_rule]},
+                "blocking": {"resources": [], "rules": [rule_of(pid, v) for v in (bad or self.protos[pid].firm)
+                                                        if rule_of(pid, v)]},
                 "affected": [pid],
                 "suggestions": ["Parlar amb el participant per ampliar la disponibilitat",
                                 "Repartir la visita en més dies si el protocol ho permet"],
             }
 
         # Les cites d'altres participants (que no es replanifiquen ara) ocupen el que caldria?
-        occupied = self._occupied(ctx, set(self.pids), self.firm_visits)
+        occupied = self._occupied(ctx, set(self.pids))
         if occupied:
-            res = solve(ctx, self.protocol, tasks, self.d0_range, time_limit=8.0, feasibility_only=True)
+            res = solve(ctx, self.protos, tasks, self.d0_range, time_limit=8.0, feasibility_only=True)
             if res.status in ("optimal", "feasible"):
                 return {
                     "cause": "Hi hauria agenda si es poguessin moure cites d'altres participants, però en aquesta "
@@ -391,15 +441,15 @@ class _Planner:
                 relaxed["catalog"]["calendar_slots"] += [{"resource_id": r, "date": ctx.iso(d), "start": "07:00",
                                                           "end": "21:00", "status": "FREE", "reference": None} for r in ids]
             rctx = Context(relaxed, ctx.H)
-            rtasks = build_tasks(rctx, self.protocol, self.pids, self.firm_visits, provisional=False)
-            res = solve(rctx, self.protocol, rtasks, self.d0_range, occupied=self._occupied(rctx, set(self.pids), self.firm_visits),
+            rtasks = build_tasks(rctx, self.protos, self.pids, "firm", provisional=False)
+            res = solve(rctx, self.protos, rtasks, self.d0_range, occupied=self._occupied(rctx, set(self.pids)),
                         time_limit=8.0, feasibility_only=True)
             if res.status in ("optimal", "feasible"):
                 users = sorted({t.pid for t in tasks if g in t.groups})
                 return {
                     "cause": f"Les franges de {self.groups.get(g, g)} no són suficients per a tots els participants "
                              f"dins de les seves finestres.",
-                    "blocking": {"resources": sorted(ids), "rules": sorted(set(window_rule.values()))},
+                    "blocking": {"resources": sorted(ids), "rules": all_window_rules},
                     "affected": users,
                     "suggestions": [f"Habilitar franges extraordinàries de {self.groups.get(g, g)}",
                                     "Repartir les proves en més dies"],

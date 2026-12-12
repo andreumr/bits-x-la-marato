@@ -1,0 +1,38 @@
+{
+  "study_id": "MEMO-LITE",
+  "name": "MEMO-LITE",
+  "sponsor": "Promotor fictici",
+  "version": "1.0",
+  "status": "published",
+  "anchor": {"name": "D0", "defined_by": {"visit": "B", "activity": "M03"}},
+  "participant_attributes": [],
+  "visits": [
+    {"id": "S", "name": "Selecció", "order": 1, "window": [-14, -1], "anchor": "D0"},
+    {"id": "B", "name": "Basal", "order": 2, "window": [0, 0], "anchor": "D0"},
+    {"id": "W12", "name": "Setmana 12", "order": 3, "window": [77, 91], "anchor": "D0"}
+  ],
+  "activities": [
+    {"id": "M01", "name": "Consentiment informat", "duration_min": 30, "resource_groups": ["NEU", "CONS"],
+     "service": "Neurologia", "rest_after_min": 0, "result_delay": null, "note": "Abans de qualsevol activitat"},
+    {"id": "M02", "name": "PET amiloide", "duration_min": 120, "resource_groups": ["PET", "SALA_PET"],
+     "service": "Imatge", "rest_after_min": 0, "result_delay": {"days": 1, "at": "08:00"},
+     "note": "Comparteix el PET amb NEURO-RUTA 02"},
+    {"id": "M03", "name": "Visita neurològica", "duration_min": 45, "resource_groups": ["NEU", "CONS"],
+     "service": "Neurologia", "rest_after_min": 0, "result_delay": null, "note": "A la basal defineix el D0"}
+  ],
+  "soa": [
+    {"visit": "S", "activity": "M01", "mode": "X"},
+    {"visit": "S", "activity": "M02", "mode": "X"},
+    {"visit": "B", "activity": "M03", "mode": "X"},
+    {"visit": "W12", "activity": "M03", "mode": "X"}
+  ],
+  "rules": [
+    {"id": "ML-anchor", "type": "anchor", "visit": "B", "activity": "M03", "text": "M03 de la basal defineix el D0"},
+    {"id": "ML-window-S", "type": "window", "visit": "S", "min": -14, "max": -1, "anchor": "D0", "text": "S entre D0-14 i D0-1"},
+    {"id": "ML-window-B", "type": "window", "visit": "B", "min": 0, "max": 0, "anchor": "D0", "text": "B el dia D0"},
+    {"id": "ML-window-W12", "type": "window", "visit": "W12", "min": 77, "max": 91, "anchor": "D0", "text": "W12 entre D0+77 i D0+91"},
+    {"id": "ML-order", "type": "order", "before": "M01", "after": "*", "scope": "same_visit", "visits": ["S"],
+     "text": "Consentiment abans de qualsevol altra activitat"}
+  ],
+  "preferences": ["earliest", "min_days", "min_changes"]
+}

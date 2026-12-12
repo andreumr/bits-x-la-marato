@@ -35,7 +35,8 @@ def create_proposal(conn, reason: dict, core: dict, extra: dict | None = None) -
     proposal = repo.insert_proposal(conn, {
         "created_at": at, "reason": reason, "status": "pending",
         "feasible": core["feasible"], "alternatives": core["alternatives"],
-        "infeasibility": core.get("infeasibility"), "resolved": None, **(extra or {}),
+        "infeasibility": core.get("infeasibility"), "notice": core.get("notice"), "resolved": None,
+        **(extra or {}),
     })
     inf = proposal["infeasibility"] or {}
     blocking = inf.get("blocking") or {}
@@ -48,7 +49,7 @@ def create_proposal(conn, reason: dict, core: dict, extra: dict | None = None) -
         "type": "pending_validation" if proposal["feasible"] else "critical",
         "priority": 2 if proposal["feasible"] else 1,
         "title": ("Proposta pendent de validar: " if proposal["feasible"] else "Sense agenda vàlida: ") + reason["text"],
-        "cause": inf.get("cause") or reason["text"],
+        "cause": inf.get("cause") or (proposal.get("notice") or {}).get("text") or reason["text"],
         "resource_ids": resources, "participant_ids": affected,
         "proposal_id": proposal["id"], "created_at": at, "status": "open",
     })

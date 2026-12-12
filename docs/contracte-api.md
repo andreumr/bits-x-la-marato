@@ -93,7 +93,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
   "resolved": null
 }
 ```
-- `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`.
+- `reason.type`: `initial_plan` · `incident` · `request` · `slot_change`. En `initial_plan`, `reason.id` son los estudios planificados unidos con `+` (`"MEMO-LITE+NEURO-RUTA-02"`).
 - `diff[].action`: `create` (`before: null`; `appointment_id` lo asigna el backend al validar) · `move` · `cancel` (`after: null`). `after` puede llevar `provisional: true`.
 - `metrics.per_participant` alimenta el gráfico de equidad de C4.
 - `validation` (lo añade el motor): `{ ok, violations, solver, plan }`. `ok: false` indicaría que el validador independiente encuentra infracciones nuevas; `plan: "sequential"` si se usó el plan B.
@@ -103,8 +103,15 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
     "affected": ["P001", "P002"], "suggestions": ["Habilitar franges extraordinàries de PET"] }
   ```
   Si la detecta la comprobación previa de capacidad (E09, sin ejecutar el motor), lleva además `check`:
-  `{ "kind": "capacity", "group": "PET", "from": "…", "to": "…", "tasks": 14, "demand_min": 1820, "capacity_min": 0 }`.
+  `{ "kind": "capacity", "group": "PET", "studies": ["NEURO-RUTA-02"], "from": "…", "to": "…", "tasks": 14, "demand_min": 1820, "capacity_min": 0 }`.
   Se trata igual que cualquier propuesta inviable: alerta `critical` con la misma `cause`.
+- `notice` (opcional, multiestudio · E11): un plan inicial que no cabe con las citas en firme de los demás participantes (de cualquier estudio) se vuelve a intentar dejándolas mover, con el mínimo de cambios. Si así hay agenda, la propuesta es viable, recomienda `min_changes` y lo explica:
+  ```json
+  { "kind": "moves_other_participants",
+    "text": "No hi ha agenda per a MEMO-LITE sense moure cites ja planificades. No hi ha prou capacitat d'Equip PET: … Aquesta proposta mou 1 cita en ferm d'altres participants per fer-hi lloc: NEURO-RUTA-02 (P001). La resta de cites i els D0 ja validats no canvien.",
+    "planned_studies": ["MEMO-LITE"], "moved_appointments": 1, "moved_participants": { "NEURO-RUTA-02": ["P001"] } }
+  ```
+  Su `text` es la `cause` de la alerta `pending_validation`. Las citas movidas de los otros van en el mismo `diff` (`action: "move"`). Con `move_others: false` se devuelve la inviabilidad tal cual.
 - `resolved` (cuando ya no está pendiente): `{ "at": "…", "by": "coord", "profile": "min_changes", "reason": null }`.
 
 ### Alert (alerta)
@@ -213,7 +220,10 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 | --- | --- | --- | --- | --- |
 | `GET /studies/{id}/participants` | coord | — | `{ items: [{ id, status, d0_preferred, d0_range: [min, max], d0, current_visit, next_appointment: Appointment \| null, alerts, days_in_hospital }] }` | P1 |
 | `POST /studies/{id}/participants` | coord | Participante como en `participants.json` | el participante creado | P2 |
-| `POST /studies/{id}/plan` | coord | `{ "participant_ids": [...] }` (vacío = todos) | `Proposal` con `reason.type = "initial_plan"` y `action: "create"`. Síncrona, máx. ~60 s; si hay resultado precalculado lo devuelve al momento | P1 |
+| `POST /studies/{id}/plan` | coord | `{ "participant_ids": [...], "move_others": true }` (ids vacío = todos los activos del estudio) | `Proposal` con `reason.type = "initial_plan"` y `action: "create"`. Síncrona, máx. ~60 s; si hay resultado precalculado lo devuelve al momento. Tiene en cuenta las citas de **todos** los estudios (recursos compartidos) y, si no cabe, puede mover las de otros (`notice`) | P1 |
+| `POST /plan` | coord | `{ "study_ids": [...], "participant_ids": [...], "move_others": true }` (`study_ids` vacío = todos los estudios con protocolo publicado) | Igual, pero planifica varios estudios a la vez, cada participante con el protocolo de su estudio | P2 |
+
+Errores de las dos: `404 not_found` (estudio desconocido) · `409 no_protocol` (estudio sin protocolo publicado) · `400 invalid_participants` con `details: { "ids": [...] }` (ids que no son participantes activos de esos estudios) · `409 no_participants`. Los participantes de un estudio en borrador no se planifican nunca, tampoco en las replanificaciones por incidencia.
 
 ### C5 · Ficha del participante · P1 · Mis citas
 
@@ -271,7 +281,7 @@ El protocolo es **el mismo JSON** que `protocols/neuro-ruta-02_v2.1.json`. El as
 ## 7. Decisiones tomadas
 
 1. Códigos en inglés en la API (sección 4); el texto visible sale de `ca.json`.
-2. `POST /plan` es síncrono, con límite de tiempo y resultados precalculados.
+2. Planificar (`POST /studies/{id}/plan`, `POST /plan`) es síncrono, con límite de tiempo y resultados precalculados (`data/scenarios/plan_<estudios>.json`).
 3. «Confirmar cita» se aplica al momento; cancelar y cambiar pasan por propuesta.
 4. Los textos de causa y sugerencias los redacta el backend en catalán.
 5. Toda incidencia crea una propuesta, aunque sea con `diff: []`.

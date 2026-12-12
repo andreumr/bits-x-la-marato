@@ -33,7 +33,7 @@ def state(base_state):
 
 def check(state):
     pids = [p["id"] for p in state["participants"]]
-    return prechecks.check(_Planner(state, next(iter(state["protocols"].values())), pids))
+    return prechecks.check(_Planner(state, pids))
 
 
 def cut_calendar(state, resource_id, after):
@@ -84,7 +84,7 @@ def test_appointments_that_stay_reduce_capacity(state):
         state["appointments"].append({"id": f"X{n}", "participant_id": "P010", "visit_id": "S", "activity_id": "A06",
                                       "date": d, "start": "07:00", "end": "21:00", "status": "confirmed",
                                       "resource_ids": ["PET01"], "provisional": False})
-    planner = _Planner(state, next(iter(state["protocols"].values())), [p for p in pids if p != "P010"])
+    planner = _Planner(state, [p for p in pids if p != "P010"])
     r = prechecks.check(planner)
     assert r and r["check"]["kind"] == "capacity" and r["check"]["capacity_min"] == 0
 
@@ -92,7 +92,7 @@ def test_appointments_that_stay_reduce_capacity(state):
 # ------------------------------------------------------------------ E08 · calendari sense actualitzar (només avís)
 def warnings(state):
     pids = [p["id"] for p in state["participants"]]
-    return prechecks.warnings(_Planner(state, next(iter(state["protocols"].values())), pids))
+    return prechecks.warnings(_Planner(state, pids))
 
 
 def test_demo_data_has_no_warnings(state):

@@ -2,7 +2,7 @@
 
     python -m backend.engine.precalc        (o: make precalc)
 
-1. base de dades nova; 2. planificació conjunta -> base.json; 3. es valida el perfil recomanat;
+1. base de dades nova; 2. planificació conjunta -> plan_NEURO-RUTA-02.json; 3. es valida el perfil recomanat;
 4. cada incidència E01…E06 sobre aquest estat -> E0x.json (són independents);
 5. es valida E01 (perfil recomanat), com al guió;
 6. sol·licitud de canvi de P001 sobre AP001 (E10) -> request_AP001.json.
@@ -44,7 +44,7 @@ def main() -> None:
 
     t = time.time()
     plan = c.post("/studies/NEURO-RUTA-02/plan", headers=coord, json={}).json()
-    save("base", plan, time.time() - t)
+    save("plan_NEURO-RUTA-02", plan, time.time() - t)
     rec = next(a["profile"] for a in plan["alternatives"] if a["recommended"])
     r = c.post(f"/proposals/{plan['id']}/approve", headers=coord, json={"profile": rec})
     r.raise_for_status()

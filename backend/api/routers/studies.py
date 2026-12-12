@@ -149,14 +149,54 @@ def create_participant(study_id: str, body: ParticipantIn, conn=Depends(get_conn
 
 class PlanIn(BaseModel):
     participant_ids: list[str] = []
+    move_others: bool = True  # si no hi cap, provar-ho movent el mínim de cites d'altres participants
+
+
+class MultiPlanIn(PlanIn):
+    study_ids: list[str] = []  # buit = tots els estudis amb protocol publicat
+
+
+INACTIVE = ("not_eligible", "finished", "withdrawn")
+
+
+def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: bool) -> dict:
+    """Planificació conjunta (selecció i basal) dels participants d'un o diversos estudis.
+
+    Tots en un sol model, cadascun amb el protocol del seu estudi; els recursos són compartits i les cites dels
+    participants que no es planifiquen ara (d'aquests o d'altres estudis) els ocupen."""
+    for sid in study_ids:
+        _study(conn, sid)
+        if not repo.get_protocol(conn, sid):
+            raise ApiError(409, "no_protocol", f"L'estudi {sid} encara no té cap protocol publicat.")
+    records = {p["id"]: p for p in repo.participant_records(conn)}
+    if participant_ids:
+        wrong = [p for p in participant_ids if p not in records or records[p]["study_id"] not in study_ids]
+        if wrong:
+            raise ApiError(400, "invalid_participants",
+                           f"Aquests participants no són dels estudis indicats: {', '.join(wrong)}.", {"ids": wrong})
+        ids = participant_ids
+    else:
+        ids = [p for p, r in records.items() if r["study_id"] in study_ids and r["status"] not in INACTIVE]
+    if not ids:
+        raise ApiError(409, "no_participants", "No hi ha cap participant actiu per planificar.")
+    names = ", ".join(study_ids)
+    reason = {"type": "initial_plan", "id": "+".join(study_ids),
+              "text": f"Planificació conjunta de selecció i basal: {names} ({len(ids)} participants)"
+              if len(study_ids) > 1 else f"Planificació conjunta de selecció i basal ({len(ids)} participants)"}
+    core = planning.propose(conn, reason, scenario_key="plan_" + "+".join(sorted(study_ids)), participant_ids=ids,
+                            move_others=move_others)
+    with transaction(conn):
+        return services.create_proposal(conn, reason, core)
 
 
 @router.post("/studies/{study_id}/plan")
 def plan(study_id: str, body: PlanIn = PlanIn(), conn=Depends(get_conn)):
-    _study(conn, study_id)
-    ids = body.participant_ids or repo.participant_ids(conn, study_id)
-    reason = {"type": "initial_plan", "id": None,
-              "text": f"Planificació conjunta de selecció i basal ({len(ids)} participants)"}
-    core = planning.propose(conn, reason, scenario_key="base", participant_ids=ids, study_id=study_id)
-    with transaction(conn):
-        return services.create_proposal(conn, reason, core)
+    """Un estudi, respectant les cites que ja tenen els altres estudis."""
+    return _plan(conn, [study_id], body.participant_ids, body.move_others)
+
+
+@router.post("/plan")
+def plan_studies(body: MultiPlanIn = MultiPlanIn(), conn=Depends(get_conn)):
+    """Diversos estudis alhora (multi-estudi), en un sol model."""
+    study_ids = body.study_ids or [sid for sid in repo.study_ids(conn) if repo.get_protocol(conn, sid)]
+    return _plan(conn, sorted(set(study_ids)), body.participant_ids, body.move_others)

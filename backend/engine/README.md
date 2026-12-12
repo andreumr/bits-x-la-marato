@@ -24,6 +24,9 @@ Pipeline: **comprovacions prèvies → motor → validador**.
     treballa. La planificació continua; `propose` retorna `warnings` i la API en fa alertes `info` sense proposta.
 - **Motor** (CP-SAT, a sota) i **validador** per a cada alternativa.
 
+- **Multiestudi:** cada participant es planifica amb el protocol del seu estudi (`model.Proto`: activitats, regles,
+  finestres, àncora, ordre de visites); els recursos són compartits i les cites de qui no es planifica ara, de
+  qualsevol estudi, ocupen els recursos. Els participants d'un estudi sense protocol publicat no entren mai.
 - **Selecció i basal** (les visites fins a la de l'àncora) en ferm i de tots els participants alhora.
 - **Seguiments** com a cites provisionals: un model petit per participant, sense recursos (no els reserven).
 - **Temps:** eix absolut en blocs de 5 min des de «avui». Cada activitat té inici, dia i un recurs de cada grup
@@ -45,6 +48,10 @@ Pipeline: **comprovacions prèvies → motor → validador**.
   tots els dies de S i B); la major part del que queda és obligatori (descansos del protocol i trasllats).
 - **Replanificació** (incidència, sol·licitud, canvi de franges): tots els participants junts, amb la
   incidència aplicada a una còpia; les cites fetes o passades no es mouen.
+- **Moure els altres (E11):** si un pla inicial no té solució amb les cites en ferm dels altres participants
+  fixades (o la comprovació de capacitat el bloqueja), es torna a resoldre amb aquests participants inclosos
+  i el perfil `min_changes`: es mouen el mínim de cites seves, sense canviar els D0 ja validats. La proposta porta
+  `notice` amb el motiu (la causa de la inviabilitat) i qui es mou, per estudi. `move_others=False` ho desactiva.
 - **Pla B:** si la resolució conjunta no troba res a temps, es resol un participant cada vegada per ordre de D0.
 - Cada alternativa es comprova amb `validator.py` (`alternative.validation`).
 
