@@ -48,6 +48,7 @@ async function veure(i) {
 let prop = null      // { id, profile, proposta, cancelades: [] }
 
 async function planificar(ids) {
+  rebutjaAlServidor('Substituïda per una proposta nova a Planificar')
   descartaProposta(false)
   const titol = ids.length ? `Planificant ${ids.join(', ')}…` : 'Planificant tots els participants junts…'
   pensant(titol)
@@ -84,6 +85,12 @@ function aplicaProposta() {
     }
   })
 }
+// La proposta queda guardada al backend (pendent, amb el seu avís) fins que es valida o es rebutja: quan aquí es
+// descarta o se'n demana una altra, es rebutja també allà perquè no quedin avisos penjats.
+function rebutjaAlServidor(motiu) {
+  if (EN_LINIA && prop?.id) api('POST', `/proposals/${prop.id}/reject`, { reason: motiu }).catch(() => {})
+}
+function descarta() { rebutjaAlServidor('Descartada a Planificar'); descartaProposta() }
 function descartaProposta(redibuixa = true) {
   if (!prop) return
   ap = ap.filter((c) => !c.proposta)
@@ -197,7 +204,7 @@ function bannerProposta() {
   return `<section class="card" style="border:2px dashed var(--indigo);padding:18px 22px">
     <div class="fila" style="justify-content:space-between;gap:14px">
       <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${ap.filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
-      <button class="btn" style="min-height:40px" onclick="descartaProposta()">Descartar proposta</button></div>
+      <button class="btn" style="min-height:40px" onclick="descarta()">Descartar proposta</button></div>
     <div class="fila" style="gap:8px;margin-top:12px">
       ${prop.proposta.alternatives.map((a, i) => `<button class="chip ${a.profile === prop.profile ? 'fosc' : ''}" onclick="canviaAlternativa('${a.profile}')">${String.fromCharCode(65 + i)} · ${esc(a.label)}${a.recommended ? ' ★' : ''}</button>`).join('')}</div>
     <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.6">D0 que quedarà fixat en confirmar: ${pids.map((q) => `<b>${q}</b> ${d0[q] ? curt(d0[q]) : '—'}`).join(' · ')}</p>

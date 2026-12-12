@@ -189,9 +189,10 @@ def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: b
     if not ids:
         raise ApiError(409, "no_participants", "No hi ha cap participant actiu per planificar.")
     names = ", ".join(study_ids)
+    n = f"{len(ids)} participant" + ("s" if len(ids) != 1 else "")
     reason = {"type": "initial_plan", "id": "+".join(study_ids),
-              "text": f"Planificació conjunta de selecció i basal: {names} ({len(ids)} participants)"
-              if len(study_ids) > 1 else f"Planificació conjunta de selecció i basal ({len(ids)} participants)"}
+              "text": f"Planificació conjunta de selecció i basal: {names} ({n})"
+              if len(study_ids) > 1 else f"Planificació conjunta de selecció i basal ({n})"}
     key = "plan_" + "+".join(sorted(study_ids))
 
     def work(c, progress=None) -> dict:

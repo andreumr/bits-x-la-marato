@@ -273,7 +273,7 @@ Errores de las dos: `404 not_found` (estudio desconocido) · `409 no_protocol` (
 | Llamada | Rol | Envía | Devuelve | Prio |
 | --- | --- | --- | --- | --- |
 | `GET /proposals/{id}` | coord | — | `Proposal` completa | P1 |
-| `POST /proposals/{id}/approve` | coord | `{ "profile": "min_changes" }` | `{ proposal: Proposal (approved), notifications: [Notification], changelog: [ChangeLogEntry] }` · `409` si ya no está pendiente | P1 |
+| `POST /proposals/{id}/approve` | coord | `{ "profile": "min_changes" }` | `{ proposal: Proposal (approved), notifications: [Notification], changelog: [ChangeLogEntry] }` · `409` si ya no está pendiente · `409 proposal_stale` si ya no se puede aplicar (una cita que mueve ha cambiado o una que crea ya existe). Al validar, las **otras** propuestas pendientes que ya no se pueden aplicar se rechazan solas (`resolved.by: "system"`, `resolved.reason: "Obsoleta després de validar PR-…: …"`) y se cierra su alerta | P1 |
 | `POST /proposals/{id}/reject` | coord | `{ "reason": "…" }` | `Proposal` (rejected) | P1 |
 
 ### Solicitudes (E10)

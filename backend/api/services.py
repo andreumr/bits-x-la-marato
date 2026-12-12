@@ -115,13 +115,9 @@ def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
     if not alt:
         raise ApiError(400, "profile_not_found", f"La proposta no té l'alternativa {profile}.")
 
-    # La proposta es va calcular sobre un estat: si alguna cita ha canviat després, ja no és vàlida.
-    for d in alt["diff"]:
-        if d["action"] in ("move", "cancel"):
-            cur = repo.get_appointment(conn, d["appointment_id"], enrich=False)
-            if not cur or (cur["date"], cur["start"]) != (d["before"]["date"], d["before"]["start"]):
-                raise ApiError(409, "proposal_stale",
-                               f"La cita {d['appointment_id']} ha canviat des que es va fer la proposta.")
+    # La proposta es va calcular sobre un estat: si alguna cita ha canviat després (o ja s'ha creat), ja no val.
+    if why := planning.stale(conn, alt["diff"]):
+        raise ApiError(409, "proposal_stale", why)
     bad = planning.violations(conn, alt["diff"])
     if bad:
         raise ApiError(409, "proposal_invalid", "L'agenda resultant incompleix alguna regla.", bad)
@@ -173,6 +169,7 @@ def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
             "before": {"status": "pending"}, "after": {"status": "approved", "profile": profile},
             "reason": p["reason"]["text"], "validation": "approved", "proposal_id": proposal_id}))
         _close_links(conn, p, "resolved")
+        _retire_obsolete(conn, p, at)
 
         for pid, changes in by_participant.items():
             notes.append(repo.insert_notification(conn, {
@@ -197,6 +194,27 @@ def reject(conn, proposal_id: str, reason: str, actor: str) -> dict:
             "reason": reason, "validation": "rejected", "proposal_id": proposal_id})
         _close_links(conn, p, "rejected")
     return p
+
+
+def _retire_obsolete(conn, approved: dict, at: str) -> None:
+    """Les altres propostes pendents que, després de validar-ne una, ja no es poden aplicar (p. ex. una planificació
+    anterior dels mateixos participants) es tanquen com a rebutjades, amb el motiu, i se'n tanca l'alerta."""
+    for item in repo.list_proposals(conn, "pending"):
+        other = repo.get_proposal(conn, item["id"])
+        if not other or other["id"] == approved["id"] or not other["feasible"]:
+            continue
+        reasons = [planning.stale(conn, a["diff"]) for a in other["alternatives"]]
+        if not reasons or not all(reasons):
+            continue  # alguna alternativa encara es pot aplicar: la decideix la coordinació
+        why = f"Obsoleta després de validar {approved['id']}: {reasons[0]}"
+        other["status"] = "rejected"
+        other["resolved"] = {"at": at, "by": "system", "profile": None, "reason": why}
+        repo.update_proposal(conn, other)
+        repo.insert_changelog(conn, {
+            "at": at, "actor": "system", "role": "system", "entity": {"type": "proposal", "id": other["id"]},
+            "before": {"status": "pending"}, "after": {"status": "rejected"},
+            "reason": why, "validation": "rejected", "proposal_id": other["id"]})
+        _close_links(conn, other, "rejected")
 
 
 def _persist_incident(conn, inc: dict) -> None:

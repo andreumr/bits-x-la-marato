@@ -184,9 +184,17 @@ def test_stale_proposal_is_refused(client, engine):
     p1 = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
     engine.result = feasible([move_ap002("2027-02-05", "09:00", "09:50")])
     p2 = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
-    client.post(f"/proposals/{p1['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    # si una cita es mou a mà (sense validar cap proposta), la proposta que la volia moure ja no s'hi pot aplicar
+    client.put("/appointments/AP002", headers=COORD, json={"date": "2027-02-04", "start": "10:30", "end": "11:20"})
     r = client.post(f"/proposals/{p2['id']}/approve", headers=COORD, json={"profile": "min_changes"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "proposal_stale"
+    # i en validar-ne una altra, les que ja no es poden aplicar es tanquen soles
+    client.post(f"/proposals/{p1['id']}/reject", headers=COORD, json={"reason": "no"})
+    client.put("/appointments/AP002", headers=COORD, json={"date": "2027-02-02", "start": "09:00", "end": "09:50"})
+    engine.result = feasible([move_ap002()])
+    p3 = client.post("/incidents", headers=COORD, json={"scenario": "E01"}).json()["proposal"]
+    assert client.post(f"/proposals/{p3['id']}/approve", headers=COORD, json={"profile": "min_changes"}).status_code == 200
+    assert client.get(f"/proposals/{p2['id']}", headers=COORD).json()["status"] == "rejected"
 
 
 def test_invalid_proposal_is_refused(client, engine):
@@ -293,3 +301,39 @@ def test_availability_change_reports_what_the_validator_finds(client):
     body = {"availability": [{"weekday": w, "start": "12:00", "end": "14:00"} for w in range(1, 6)]}
     r = client.put("/participants/P001", headers=COORD, json=body).json()
     assert {a["id"] for a in r["affected_appointments"]} == {"AP001", "AP002"}  # 08:15 i 09:00, abans de les 12
+
+
+# ------------------------------------------------------------------ propostes que queden obsoletes
+def test_approving_retires_pending_proposals_that_no_longer_apply(client, engine):
+    """Dues propostes sobre la mateixa cita (p. ex. tornar a proposar a Planificar): en validar-ne una, l'altra ja no
+    es pot aplicar i es tanca sola, amb el seu avís; i validar-la dona 409."""
+    first = client.post(f"/studies/{STUDY}/plan", headers=COORD, json={"participant_ids": ["P001"]}).json()
+    second = client.post(f"/studies/{STUDY}/plan", headers=COORD, json={"participant_ids": ["P001"]}).json()
+    assert first["reason"]["text"].endswith("(1 participant)")
+    pending = lambda: {a["proposal_id"] for a in client.get("/alerts?status=open", headers=COORD).json()["items"]
+                       if a["type"] == "pending_validation"}
+    assert {first["id"], second["id"]} <= pending()
+
+    r = client.post(f"/proposals/{second['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert r.status_code == 200, r.json()
+    old = client.get(f"/proposals/{first['id']}", headers=COORD).json()
+    assert old["status"] == "rejected" and old["resolved"]["by"] == "system"
+    assert old["resolved"]["reason"].startswith(f"Obsoleta després de validar {second['id']}")
+    assert not {first["id"], second["id"]} & pending()
+
+    # una proposta que encara es pot aplicar (d'una altra cita) no es toca
+    engine.result = feasible([move_ap002(date="2027-02-04", start="12:00", end="12:50")
+                              | {"before": {"date": "2027-02-04", "start": "10:30", "end": "11:20",
+                                            "resource_ids": ["RM01", "RM_SALA"]}}])
+    third = client.post(f"/studies/{STUDY}/plan", headers=COORD, json={"participant_ids": ["P001"]}).json()
+    assert client.get(f"/proposals/{third['id']}", headers=COORD).json()["status"] == "pending"
+
+
+def test_stale_detects_duplicated_creates(client):
+    from backend.db.connection import connect
+    conn = connect()
+    dup = {"action": "create", "participant_id": "P001", "visit_id": "S", "activity_id": "A01",
+           "after": {"date": "2027-02-10", "start": "09:00", "end": "09:30", "resource_ids": []}}
+    assert "ja té A01" in planning.stale(conn, [dup])
+    assert planning.stale(conn, [{**dup, "activity_id": "A02"}]) is None
+    conn.close()
