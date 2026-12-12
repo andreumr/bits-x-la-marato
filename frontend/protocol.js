@@ -328,6 +328,7 @@ function pas3() {
           <label style="font-size:12px;font-weight:700;color:var(--text-suau);display:flex;flex-direction:column;gap:4px">Descans després (min)<input type="number" min="0" step="5" value="${a.rest_after_min || 0}" onchange="prot.activities[${i}].rest_after_min=+this.value;dibuixa()" style="${camp}"></label>
           <label style="font-size:12px;font-weight:700;color:var(--text-suau);display:flex;flex-direction:column;gap:4px">Resultat (dies després)<input type="number" min="0" placeholder="sense" value="${a.result_delay ? a.result_delay.days : ''}" onchange="prot.activities[${i}].result_delay=this.value===''?null:{days:+this.value,at:'08:00'};dibuixa()" style="${camp}"></label>
         </div>
+        ${avisResultat(prot.activities[i])}
         <p style="margin-top:14px;font-size:12px;font-weight:700;color:var(--text-suau)">Recursos que necessita alhora</p>
         ${[['Equips de persones', grups().filter(esEquip)], ['Sales i equips tecnològics', grups().filter((g) => !esEquip(g))]].map(([titol, gs]) => `
           <p class="muted" style="margin-top:10px;font-size:12px">${titol}</p>
@@ -508,6 +509,24 @@ function afegeixRegla() {
   dibuixa()
 }
 function treuRegla(id) { prot.rules = prot.rules.filter((r) => r.id !== id); dibuixa() }
+// E04 · en editar un protocol ja publicat, si canvia el temps de resultat d'una activitat s'avisa de l'impacte
+function canvisResultat() {
+  if (param('mode') !== 'editar') return []
+  return prot.activities.map((a) => ({ a, antic: D.protocol?.activities.find((x) => x.id === a.id)?.result_delay?.days ?? null, nou: a.result_delay?.days ?? null })).filter((x) => x.antic !== x.nou && D.protocol?.activities.some((y) => y.id === x.a.id))
+}
+function avisResultat(a) {
+  const c = canvisResultat().find((x) => x.a.id === a.id); if (!c) return ''
+  const n = D.participants?.items.length || 0
+  return `<p class="avis taronja" style="margin-top:12px;font-size:13px;line-height:1.5">El resultat de ${esc(a.id)} passa de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies. ${n} ${n === 1 ? 'participant pot tenir' : 'participants poden tenir'} cites posteriors que s'hauran de replanificar: en publicar el protocol et sortirà un avís a Avisos.</p>`
+}
+function avisCanviResultat() {
+  const canvis = canvisResultat(); if (!canvis.length) return
+  demoAfegeixAlerta({ id: 'DM-E04', type: 'conflict', priority: 2, title: `Canvi de protocol: resultat de ${canvis.map((c) => c.a.id).join(', ')}`,
+    cause: canvis.map((c) => `${c.a.name}: de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies`).join(' · ') + '. Cal revisar les cites que depenen d\'aquest resultat.',
+    resource_ids: [], participant_ids: (D.participants?.items || []).map((p) => p.id), proposal_id: null, created_at: (D.meta?.today || '2027-01-31') + 'T09:20', status: 'open',
+    href: 'planificar.html?id=' + prot.study_id, accio: 'Replanificar' })
+}
+
 // Exemple: una activitat que surt a totes les visites i encara no és l'última → proposar-ho
 function suggeriments() {
   const s = []
@@ -588,6 +607,7 @@ async function guardaEsborrany() {
   guarda(); avisPas = "Esborrany guardat en aquest navegador. A Estudis hi sortirà com a esborrany; a l'Inici no."; dibuixa()
 }
 async function publica() {
+  avisCanviResultat()
   if (!EN_LINIA) { publicat = { version: prot.version }; prot.status = 'published'; try { localStorage.removeItem(clauDesat()) } catch (e) { /* res */ } dibuixa(); return }
   if (!(await desaServidor(true))) return
   enviant = true; dibuixa()

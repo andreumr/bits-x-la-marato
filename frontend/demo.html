@@ -17,11 +17,14 @@
 // Eines només per a la demo: no formen part del producte
 const ESCENARIS = [
   ['E01', 'Avaria de la RM', 'PR-012'], ['E02', 'P001 cancel·la el consentiment', null], ['E03', 'PET fora de servei un dia', null],
-  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P003 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
+  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P001 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
 ]
 let missatge = ''
 
 async function simular(id, prop) {
+  // E02, E04 i E05 es proven des de la pantalla on es fan (i allà truquen al motor si està connectat)
+  const destins = { E02: 'ruta.html?id=P001', E04: `protocol.html?mode=editar&id=${estudiActiu()}`, E05: 'ruta.html?id=P001' }
+  if (destins[id]) { window.location.href = destins[id]; return }
   if (EN_LINIA) {
     // El motor replanifica amb la incidència i obrim la proposta que en surt
     pensant(`Simulant ${id} i buscant alternatives…`)
@@ -42,15 +45,56 @@ async function simular(id, prop) {
 
 
 
+const estudiActiu = () => D.studies.items.find((s) => s.status === 'active')?.id || D.studies.items[0].id
+const ara = () => (D.meta?.today || '2027-01-31') + 'T09:10'
+
+// Escenaris de gestió (E07–E12): s'afegeixen als avisos o obren la pantalla on es veuen
+const GESTIO = [
+  ['E07', 'Neuropsicologia canvia una disponibilitat futura', 'Genera un avís al gestor'],
+  ['E08', 'Disponibilitat del mes següent sense actualitzar', 'Mostra l\'estat per secció i el recordatori'],
+  ['E09', 'La demanda de PET supera la capacitat', 'Mostra l\'alerta preventiva'],
+  ['E10', 'P001 demana canviar una cita', 'Crea la sol·licitud'],
+  ['E11', 'Entra un estudi fictici que comparteix recursos', 'Afegeix les seves cites i obre Planificar'],
+  ['E12', 'Visita completada amb un esdeveniment advers actiu', 'Genera un avís i marca la fitxa de P001'],
+]
+
+async function gestio(id) {
+  const est = estudiActiu()
+  if (id === 'E07') demoAfegeixAlerta({ id: 'DM-E07', type: 'conflict', priority: 2, title: 'Neuropsicologia ha canviat la disponibilitat del dt 9 feb', cause: 'La secció ha tancat 08:00–12:00. Afecta la cita proposada de P003 (Avaluació neuropsicològica). No s\'ha confirmat cap conflicte: cal replanificar.', resource_ids: ['NPS01'], participant_ids: ['P003'], proposal_id: null, created_at: ara(), status: 'open', afectada: '2027-02-09', href: `planificar.html?id=${est}`, accio: 'Replanificar' })
+  if (id === 'E08') { window.location.href = 'agenda.html#seccions'; return }
+  if (id === 'E09') { window.location.href = 'avisos.html'; return }
+  if (id === 'E10') {
+    if (EN_LINIA) { try { await api('POST', '/requests', { participant_id: 'P001', appointment_id: 'AP001', type: 'change', message: 'No puc venir dilluns al matí, podria ser un altre dia?' }) } catch (e) { missatge = `E10: ${e.message}`; dibuixa(); return } }
+    window.location.href = 'avisos.html'; return
+  }
+  if (id === 'E11') { demoCanvia((o) => { o.estudiFictici = true }); window.location.href = `planificar.html?id=${est}`; return }
+  if (id === 'E12') {
+    demoCanvia((o) => { (o.ae ||= {}).P001 = true })
+    demoAfegeixAlerta({ id: 'DM-E12', type: 'operational', priority: 5, title: 'P001: esdeveniment advers pendent de revisió', cause: "Visita de demostració completada amb AE01 actiu. AE02, tancat, es conserva a l'historial.", resource_ids: [], participant_ids: ['P001'], proposal_id: null, created_at: ara(), status: 'open', href: 'ruta.html?id=P001', accio: 'Obrir la fitxa' })
+  }
+  window.location.href = 'avisos.html'
+}
+function reinicia() {
+  try { ['assaighub_demo', 'assaighub_part_P001', 'assaighub_part_P003'].forEach((k) => localStorage.removeItem(k)) } catch (e) { /* res */ }
+  missatge = 'Demo reiniciada: sense esdeveniments de demo.'; dibuixa()
+}
+
 function dibuixa() {
   pinta(`
-    ${capcalera('Només per a la demo', 'Simular una <b>incidència</b>', "Llança un escenari perquè el motor replanifiqui i obre la proposta que en surt. Serveix per ensenyar com reacciona el sistema.")}
-    <section class="card">
-      <div class="fila" style="gap:8px">
+    ${capcalera('Només per a la demo', 'Simular un <b>escenari</b>', "Llança els imprevistos de la prova perquè es vegi com reacciona el sistema. No formen part del producte.")}
+    <section class="card"><p class="eyebrow">Imprevistos que replanifica el motor (E01–E06)</p>
+      <div class="fila" style="gap:8px;margin-top:12px">
         ${ESCENARIS.map(([id, t, prop]) => `<button class="btn ${id === 'E06' ? 'vermell' : ''}" style="min-height:40px" onclick="simular('${id}', ${prop ? `'${prop}'` : 'null'})">${id} · ${t}</button>`).join('')}
       </div>
+      <p class="muted" style="margin-top:14px;font-size:12px">E02, E04 i E05 t'obren la pantalla on es fan. ${EN_LINIA ? "Connectat a l'API: el motor calcula de veritat (pot trigar fins a un minut)." : "Obert amb doble clic: només hi ha proposta d'exemple per a E01 i E06."}</p>
+    </section>
+    <section class="card"><p class="eyebrow">Gestió i modularitat (E07–E12)</p>
+      <div style="display:flex;flex-direction:column;margin-top:6px">
+        ${GESTIO.map(([id, t, d]) => `<div class="llista-fila"><span class="chip">${id}</span><div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${t}</p><p class="muted" style="margin-top:2px;font-size:13px">${d}</p></div>
+          <button class="btn fosc" style="min-height:40px" onclick="gestio('${id}')">Simular</button></div>`).join('')}
+      </div>
+      <div class="fila" style="margin-top:14px"><button class="btn" onclick="reinicia()">Reiniciar la demo</button><span class="muted" style="font-size:12px">Esborra els avisos i les dades de demo d'aquest navegador.</span></div>
       ${missatge ? `<p class="avis taronja" style="margin-top:12px">${esc(missatge)}</p>` : ''}
-      <p class="muted" style="margin-top:14px;font-size:12px">${EN_LINIA ? 'Connectat a l\'API: el motor calcula de veritat (pot trigar fins a un minut).' : 'Obert amb doble clic: només hi ha proposta d\'exemple per a E01 i E06.'}</p>
     </section>`)
 }
 

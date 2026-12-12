@@ -31,6 +31,7 @@ function dibuixa() {
 inicia(async () => {
   await carregaComuna()
   id = param('id')
+  await carrega({ resources: '/resources' })
   await carregaPropostes()
   lateral(id ? 'estudis' : 'avisos')
   dibuixa()

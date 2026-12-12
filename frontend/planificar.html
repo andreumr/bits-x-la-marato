@@ -17,7 +17,7 @@
 /* Planificar un estudi.
    El motor proposa una planificació conjunta; la coordinació la pot moure tota a mà, arrossegant les cites
    pel calendari setmanal. Els avisos (recursos ocupats, fora de finestra…) no bloquegen: només t'avisen. */
-let id, items, ap = [], orig = {}
+let id, items, ap = [], orig = {}, externes = []   // externes: cites d'altres estudis que comparteixen recursos
 let setm = null, filtre = null, pestanya = 'participants', recursos = [], cal = {}
 let missatge = '', confirmat = false
 let triats = null     // participants sense cites marcats per planificar
@@ -31,6 +31,7 @@ const BUFFER = 10         // minuts de preparació d'un recurs després de cada 
 const minuts = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
 const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 const color = (pid) => COLORS[Math.max(0, items.findIndex((p) => p.id === pid)) % COLORS.length]
+const nomEstudiExtern = (x) => x === 'ESTUDI-FICTICI' ? 'estudi fictici' : nomEstudi(x)
 const nomRecurs = (r) => recursos.find((x) => x.id === r)?.name || r
 const clauPla = () => 'assaighub_pla_' + id
 const canviada = (c) => orig[c.id] && (orig[c.id].date !== c.date || orig[c.id].start !== c.start)
@@ -108,6 +109,11 @@ function avisos() {
       if (comuns.length && solapa(a, b, BUFFER)) afegeix([a.id, b.id], `${nomRecurs(comuns[0])} no queda lliure entre ${a.participant_id} i ${b.participant_id} (${dia(dat)}, ${a.start} i ${b.start}).`, dilluns(dat))
     }
   })
+  // E11 · recursos que un altre estudi ja té ocupats
+  ap.forEach((c) => externes.filter((e) => e.date === c.date && minuts(c.start) < minuts(e.end) + BUFFER && minuts(e.start) < minuts(c.end) + BUFFER).forEach((e) => {
+    const comu = c.resource_ids.find((r) => e.resource_ids.includes(r))
+    if (comu) afegeix([c.id], `${nomRecurs(comu)} ja està ocupat per un altre estudi (${e.estudi ? nomEstudiExtern(e.estudi) : 'un altre estudi'}) ${dia(c.date)} de ${e.start} a ${e.end}: afecta ${c.participant_id}.`, dilluns(c.date))
+  }))
   ap.forEach((c) => {
     c.resource_ids.forEach((r) => {
       const res = recursos.find((x) => x.id === r); if (!res) return
@@ -258,6 +264,7 @@ function disponibilitat(res, dat, h0, h1) {
   const banda = (a, b) => `<div title="No disponible" style="position:absolute;left:0;right:0;top:${(a - h0 * 60) * PX}px;height:${(b - a) * PX}px;background:repeating-linear-gradient(45deg,#E9ECF7,#E9ECF7 6px,#F4F6FC 6px,#F4F6FC 12px)"></div>`
   if (!res.usual_weekdays.includes(wd)) return banda(h0 * 60, h1 * 60)
   const ocupats = (cal[dilluns(dat)]?.resources.find((x) => x.id === res.id)?.slots || []).filter((s) => s.status === 'BUSY' && s.date === dat).map((s) => banda(Math.max(minuts(s.start), h0 * 60), Math.min(minuts(s.end), h1 * 60))).join('')
+    + externes.filter((e) => e.date === dat && e.resource_ids.includes(res.id)).map((e) => banda(Math.max(minuts(e.start), h0 * 60), Math.min(minuts(e.end) + BUFFER, h1 * 60))).join('')
   return banda(h0 * 60, minuts(res.usual_start)) + banda(minuts(res.usual_end), h1 * 60) + ocupats
 }
 function blocs(llista, h0, perCita) {
@@ -393,6 +400,7 @@ async function carregaAp() {
   await carrega({ appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
   items = participantsDe(id)
   const ids = new Set(items.map((p) => p.id))
+  externes = [...citesFicticies(), ...(EN_LINIA ? (D.appointments_all.items || []).filter((c) => !ids.has(c.participant_id) && c.status !== 'cancelled') : [])]
   const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
   const vist = new Set()
   ap = brut.filter((c) => ids.has(c.participant_id) && c.status !== 'cancelled' && !vist.has(c.id) && vist.add(c.id)).map((c) => ({ ...c }))

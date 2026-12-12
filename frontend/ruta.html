@@ -19,6 +19,34 @@ const id = param('id') || 'P001'
 let d, afect      // a les dades d'exemple (doble clic) només hi ha P001
 let setmana = null
 let editant = false, avisEdicio = ''
+let retirant = false, impacte = null, errorAccio = ''
+const consentimentRetirat = () => demoLlegeix().consentiments?.[id]
+
+// E02 · retirar el consentiment: s'alliberen les cites i el motor replanifica A01 abans de qualsevol altra prova
+async function retiraConsentiment() {
+  errorAccio = ''
+  if (EN_LINIA) {
+    try { const r = await api('POST', '/incidents', { scenario: 'E02', participant_id: id }); window.location.href = 'proposta.html?id=' + r.proposal.id; return }
+    catch (e) { errorAccio = e.message; retirant = false; dibuixa(); return }
+  }
+  demoCanvia((o) => { (o.consentiments ||= {})[id] = D.meta?.today })
+  retirant = false; dibuixa()
+}
+// E05 · després de canviar la disponibilitat: quines cites ja no hi encaixen
+function calculaImpacte(p) {
+  const nomDia = ['', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']
+  const fora = d.appointments.filter((c) => c.status !== 'cancelled').filter((c) => {
+    const wd = ((_d(c.date).getUTCDay() + 6) % 7) + 1
+    return !(p.availability || []).some((a) => a.weekday === wd && a.start <= c.start && c.end <= a.end)
+  })
+  impacte = { total: d.appointments.length, fora }
+}
+async function demanaProposta() {
+  const sid = d.participant.study_id
+  if (!EN_LINIA) { window.location.href = 'proposta.html?id=PR-014'; return }
+  try { const p = await api('POST', `/studies/${sid}/plan`, { participant_ids: [id] }); window.location.href = 'proposta.html?id=' + p.id }
+  catch (e) { errorAccio = e.message; dibuixa() }
+}
 function vesSetmana(n) { setmana = sumaDies(setmana, n); dibuixa() }
 function vesAvui() { setmana = dillunsAvui(); dibuixa() }
 const clauEdicio = () => 'assaighub_part_' + id
@@ -48,14 +76,23 @@ function dibuixa() {
           <span class="chip blanc">PET tau: ${tau ? 'sí' : 'no'}</span>
           <span class="chip blanc">Màx. ${p.max_active_min_day} min/dia</span>
           ${p.needs_companion_nps ? '<span class="chip blanc">Amb acompanyant</span>' : ''}
+          ${demoLlegeix().ae?.[id] ? '<span class="chip taronja">Esdeveniment advers pendent de revisió</span>' : ''}
         </div>
         <div class="fila" style="gap:8px;margin-top:14px">
           <button class="btn blanc" style="min-height:40px" onclick="editant=true;avisEdicio='';dibuixa()">✎ Editar dades</button>
+          ${consentimentRetirat() ? '' : `<button class="btn blanc" style="min-height:40px;color:var(--vermell)" onclick="retirant=true;dibuixa()">Retirar consentiment</button>`}
           ${!d.d0 ? `<a class="btn fosc" style="min-height:40px" href="planificar.html?id=${esc(p.study_id)}">Planificar-lo →</a>` : ''}
         </div>
       </div>
     </section>
 
+    ${errorAccio ? `<p class="error">${esc(errorAccio)}</p>` : ''}
+    ${retirant ? `<div class="avis vermell"><span class="punt vermell"></span><div style="flex:1 1 300px"><p style="font-weight:800;font-size:15px">Retirar el consentiment de ${p.id}?</p>
+      <p style="margin-top:2px;font-size:13px">S'alliberaran les seves ${d.appointments.length} cites i el motor farà una proposta que replanifica el consentiment (A01) abans de qualsevol altra prova. No canvia res fins que validis la proposta.</p></div>
+      <button class="btn vermell" onclick="retiraConsentiment()">Sí, retirar</button><button class="btn" onclick="retirant=false;dibuixa()">Cancel·lar</button></div>` : ''}
+    ${consentimentRetirat() ? `<div class="avis taronja"><span class="punt taronja"></span><div style="flex:1 1 300px"><p style="font-weight:800;font-size:15px">Consentiment retirat el ${curt(consentimentRetirat())}</p>
+      <p style="margin-top:2px;font-size:13px">Les cites s'han d'alliberar amb la proposta del motor, que replanifica A01 abans de qualsevol altra prova.${EN_LINIA ? '' : " (Amb doble clic s'obre la proposta d'exemple.)"}</p></div>
+      <a class="btn fosc" href="proposta.html?id=PR-014">Veure la proposta</a></div>` : ''}
     ${finestres(d.windows, d.d0)}
 
     <div class="graella-2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
@@ -69,6 +106,7 @@ function dibuixa() {
       </section>
 
       <div style="display:flex;flex-direction:column;gap:16px">
+        ${impacte && !editant ? impacteHtml() : ''}
         ${editant ? formEdicio(p) : dadesPersonals(p)}
         <section class="card"><p class="eyebrow">Resultats pendents</p>
           ${d.pending_results.map((r) => `<div class="fila" style="margin-top:12px;gap:12px;flex-wrap:nowrap"><span class="punt" style="background:var(--anil)"></span>
@@ -163,9 +201,22 @@ async function desaEdicio() {
   let desat = 'a aquest navegador'
   if (EN_LINIA) { try { await api('PUT', '/participants/' + id, canvis); desat = '' } catch (e) { desat = 'a aquest navegador (el servidor encara no accepta editar participants)' } }
   if (desat) { try { localStorage.setItem(clauEdicio(), JSON.stringify(canvis)) } catch (e) {} }
+  const canviaDisp = JSON.stringify(p.availability || []) !== JSON.stringify(canvis.availability)
   Object.assign(p, canvis)
+  impacte = null
+  if (canviaDisp) calculaImpacte(p)
   editant = false; avisEdicio = desat ? 'Canvis desats ' + desat + '.' : ''
   dibuixa()
+}
+
+function impacteHtml() {
+  const f = impacte.fora
+  if (!f.length) return `<div class="avis blau"><span class="punt"></span><div style="flex:1"><p style="font-weight:800;font-size:14px">Les ${impacte.total} cites encara encaixen</p><p class="muted" style="margin-top:2px;font-size:13px">Amb la nova disponibilitat no cal replanificar res.</p></div></div>`
+  return `<section class="card" style="border:2px solid var(--taronja)"><p class="eyebrow">Impacte del canvi de disponibilitat</p>
+    <p style="margin-top:8px;font-size:15px;font-weight:700">${f.length} de ${impacte.total} cites ja no encaixen</p>
+    <div style="margin-top:8px">${f.slice(0, 6).map((c) => `<p class="muted" style="font-size:13px;padding:3px 0">${dia(c.date)} ${c.start}–${c.end} · ${esc(c.activity_name)}</p>`).join('')}${f.length > 6 ? `<p class="muted" style="font-size:13px">…i ${f.length - 6} més</p>` : ''}</div>
+    <button class="btn fosc" style="margin-top:12px;width:100%" onclick="demanaProposta()">Demanar una proposta al motor</button>
+    <p class="muted" style="margin-top:8px;font-size:12px;line-height:1.5">Si amb aquesta disponibilitat no hi ha cap agenda possible, el motor t'ho dirà i t'explicarà la causa. No canvia cap cita fins que validis.</p></section>`
 }
 
 // Fitxa del participant (només la veu coordinació): dades personals i condicions per planificar

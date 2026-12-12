@@ -22,10 +22,29 @@ async function api(metode, ruta, cos) {
 
 // Omple D: { nom: ruta }. Amb doble clic les dades ja hi són (dades.js) i no fa res.
 async function carrega(claus) {
-  if (!EN_LINIA) return
+  if (!EN_LINIA) { fusionaDemo(); return }
   const parells = Object.entries(claus)
   const valors = await Promise.all(parells.map(([, ruta]) => api('GET', ruta)))
   parells.forEach(([nom], i) => { D[nom] = valors[i] })
+  fusionaDemo()
+}
+
+/* ---------- Esdeveniments de la demo (E07–E12): es guarden al navegador i s'afegeixen als avisos ---------- */
+const CLAU_DEMO = 'assaighub_demo'
+function demoLlegeix() { try { return JSON.parse(localStorage.getItem(CLAU_DEMO)) || {} } catch (e) { return {} } }
+function demoDesa(o) { try { localStorage.setItem(CLAU_DEMO, JSON.stringify(o)) } catch (e) { /* res */ } }
+function demoCanvia(fn) { const o = demoLlegeix(); fn(o); demoDesa(o) }
+function demoAfegeixAlerta(a) { demoCanvia((o) => { o.alertes = [...(o.alertes || []).filter((x) => x.id !== a.id), a] }) }
+function fusionaDemo() {
+  const o = demoLlegeix()
+  if (D.alerts?.items) (o.alertes || []).forEach((a) => { if (!D.alerts.items.some((x) => x.id === a.id)) D.alerts.items.push(a) })
+  if (D.requests?.items) (o.sol || []).forEach((a) => { if (!D.requests.items.some((x) => x.id === a.id)) D.requests.items.push(a) })
+}
+// Cites d'un estudi fictici que comparteix recursos (E11)
+function citesFicticies() {
+  if (!demoLlegeix().estudiFictici) return []
+  const c = (n, d, i, f, rs, act) => ({ id: 'F-' + n, participant_id: 'F00' + n, estudi: 'ESTUDI-FICTICI', visit_id: 'S', activity_id: 'X', activity_name: act, date: d, start: i, end: f, resource_ids: rs, status: 'confirmed', location: { room: '', building: '' } })
+  return [c(1, '2027-02-10', '08:00', '10:00', ['PET01', 'PET_SALA'], 'PET'), c(2, '2027-02-12', '08:00', '10:00', ['PET01', 'PET_SALA'], 'PET'), c(3, '2027-02-09', '09:00', '09:50', ['RM01', 'RM_SALA'], 'RM'), c(4, '2027-02-03', '10:00', '12:00', ['PET01', 'PET_SALA'], 'PET')]
 }
 
 // Dades que fan servir totes les pàgines (barra lateral, noms d'estudis i activitats)
@@ -264,7 +283,8 @@ function llistaAvisos(estudi) {
   const href = (pid) => `proposta.html?id=${pid}${estudi ? '&estudi=' + encodeURIComponent(estudi) : ''}`
   const alertes = D.alerts.items.filter((a) => dEstudi(a.participant_ids)).map((a) => { const t = alerta(a.type); return {
     k: 'alerta', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
-    creat: a.created_at, afectada: dataAfectada(a.proposal_id) || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !dataAfectada(a.proposal_id) && !!mesDeText(a.title + ' ' + a.cause), preventiva: a.type === 'preventive', href: a.proposal_id ? href(a.proposal_id) : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure',
+    creat: a.created_at, afectada: dataAfectada(a.proposal_id) || a.afectada || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !dataAfectada(a.proposal_id) && !a.afectada && !!mesDeText(a.title + ' ' + a.cause), preventiva: a.type === 'preventive', id: a.id, recursos: a.resource_ids || [], estudiId: estudi || D.participants?.study_id,
+    href: a.href || (a.proposal_id ? href(a.proposal_id) : /actualitzar/i.test(a.title) ? 'agenda.html#seccions' : 'agenda.html'), accio: a.accio || (a.proposal_id ? 'Resoldre' : 'Veure'),
   } })
   const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => ({
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
@@ -284,8 +304,9 @@ function htmlAvisos(items, mostraEstudi) {
   const fila = (x) => `<div class="llista-fila"><span class="chip ${x.tipus.chip}">${x.tipus.label}</span>
       <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(x.titol)}${mostraEstudi && x.estudi ? ` <span class="muted" style="font-weight:600;font-size:12px">· ${esc(nomEstudi(x.estudi))}</span>` : ''}</p>
         <p class="muted" style="margin-top:3px;font-size:13px">${esc(x.text)}</p>
+        ${x.preventiva ? detallPreventiu(x) : ''}
         <p class="muted" style="margin-top:4px;font-size:12px">Avís: ${diaHora(x.creat)} · Afecta: ${x.afectada ? (x.mesSencer ? MESOS_LLARGS[+x.afectada.slice(5, 7) - 1] : curt(x.afectada)) : '—'}</p></div>
-      <a class="btn ${x.urgent ? 'vermell' : x.k === 'sol' ? 'fosc' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a></div>`
+      ${x.preventiva ? '' : `<a class="btn ${x.urgent ? 'vermell' : x.k === 'sol' ? 'fosc' : ''}" style="min-height:40px" href="${x.href}">${x.accio}</a>`}</div>`
   const seccio = (t, k, buit) => { const l = vis.filter((x) => x.k === k && !x.preventiva); return `<section class="card"><p class="eyebrow">${t} · ${l.length}</p><div style="margin-top:6px">${l.map(fila).join('') || `<p class="buit">${buit}</p>`}</div></section>` }
   const barra = `<div class="fila" style="justify-content:flex-end;gap:10px"><label class="fila" style="gap:8px;font-size:13px;font-weight:700;color:var(--text-suau)">Ordenar per
       <select onchange="FILTRE_AVISOS.ordre=this.value;dibuixa()" style="${camp}">${[['urgencia', 'Gravetat (el que més afecta primer)'], ['avis', "Data de l'avís (més recents)"], ['afectada', 'Data afectada (més properes)']].map(([v, l]) => `<option value="${v}" ${F.ordre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
@@ -294,3 +315,24 @@ function htmlAvisos(items, mostraEstudi) {
     ${seccio('Sol·licituds de participants', 'sol', 'Cap sol·licitud pendent.')}
     ${(() => { const l = vis.filter((x) => x.preventiva); return l.length ? `<section class="card"><p class="eyebrow">Avisos preventius · ${l.length} · no cal resoldre'ls ara</p><div style="margin-top:6px">${l.map(fila).join('')}</div></section>` : '' })()}`
 }
+
+
+// E09 · alerta preventiva: recursos i període afectats, capacitat habitual i què es pot fer
+function detallPreventiu(x) {
+  const res = (D.resources?.items || []).filter((r) => x.recursos.includes(r.id))
+  const noms = (res.length ? res.map((r) => r.name) : x.recursos).join(', ')
+  const mesIso = x.afectada ? x.afectada.slice(0, 7) : null
+  let cap = ''
+  if (res[0] && mesIso) {
+    let h = 0
+    for (let d = `${mesIso}-01`; d.slice(0, 7) === mesIso; d = sumaDies(d, 1)) { const wd = ((_d(d).getUTCDay() + 6) % 7) + 1; if (res[0].usual_weekdays.includes(wd)) h += (minutsDe(res[0].usual_end) - minutsDe(res[0].usual_start)) / 60 }
+    cap = ` · capacitat habitual de ${esc(res[0].name)}: ${Math.round(h)} h`
+  }
+  const aut = demoLlegeix().capacitat?.[x.id]
+  return `<p style="margin-top:6px;font-size:13px"><b>Recursos:</b> ${esc(noms)} · <b>Període:</b> ${mesIso ? MESOS_LLARGS[+mesIso.slice(5, 7) - 1] : '—'}${cap}</p>
+    <div class="fila" style="gap:8px;margin-top:8px">
+      <a class="btn" style="min-height:36px" href="agenda.html">Veure recursos</a>
+      <a class="btn" style="min-height:36px" href="planificar.html?id=${esc(x.estudiId)}">Veure alternatives</a>
+      ${aut ? '<span class="chip">✓ Capacitat addicional autoritzada</span>' : `<button class="btn fosc" style="min-height:36px" onclick="autoritzaCapacitat('${x.id}')">Autoritzar capacitat addicional</button>`}</div>`
+}
+function autoritzaCapacitat(id) { demoCanvia((o) => { (o.capacitat ||= {})[id] = true }); dibuixa() }
