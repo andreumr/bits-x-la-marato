@@ -117,7 +117,7 @@ function dibuixa() {
         ${(d.requests || []).filter((r) => r.type !== 'question').map((r) => `<section class="card"><p class="eyebrow">Sol·licitud oberta</p>
           <p style="margin-top:12px;font-weight:700;font-size:14px">${r.type === 'cancel' ? 'Cancel·lar' : 'Canviar'} una cita</p>
           <p class="muted" style="margin-top:4px;font-size:13px;line-height:1.5">«${esc(r.message)}»</p>
-          ${r.proposal_id ? `<a class="btn" style="margin-top:14px" href="proposta.html?id=${r.proposal_id}">Veure alternatives</a>` : ''}</section>`).join('')}
+          <a class="btn" style="margin-top:14px" href="${r.proposal_id ? `proposta.html?id=${r.proposal_id}` : `proposta.html?calc=req:${r.id}`}">Veure alternatives</a></section>`).join('')}
       </div>
     </div>`)
 }

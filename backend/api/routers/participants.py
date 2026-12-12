@@ -91,21 +91,8 @@ def create_request(body: RequestIn, role: Role = Depends(require("participant"))
         repo.insert_notification(conn, {"to": "coord", "channel": "email", "at": at,
                                         "text": f"Nova sol·licitud de {pid} ({body.type}): {body.message}"})
 
-    if body.type in ("change", "cancel"):
-        # La cita no canvia: es crea una proposta pendent, si el motor (o un precalculat) la pot fer.
-        verb = "canviar" if body.type == "change" else "anul·lar"
-        reason = {"type": "request", "id": req["id"],
-                  "text": f"{pid} demana {verb} la cita de {appt['activity_name']} del {services.human_date(appt['date'])}"}
-        try:
-            # Replanificació conjunta (com les incidències): si cal, es mouen cites d'altres participants.
-            core = planning.propose(conn, reason, scenario_key=f"request_{appt['id']}",
-                                   request={"appointment_id": appt["id"]})
-        except planning.EngineUnavailable:
-            return req  # queda a la safata de coordinació sense proposta
-        with transaction(conn):
-            proposal = services.create_proposal(conn, reason, core)
-            req = {**req, "proposal_id": proposal["id"]}
-            repo.update_request(conn, req)
+    # Change/cancel: la cita no canvia i la sol·licitud arriba a coordinació a l'instant. Les alternatives les
+    # calcula el motor quan coordinació obre la sol·licitud (POST /requests/{id}/propose), no aquí.
     return req
 
 

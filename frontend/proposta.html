@@ -183,6 +183,14 @@ function inviable() {
 
 inicia(async () => {
   await carregaComuna()
+  // Sol·licitud encara sense proposta (d'un participant o d'un responsable de secció): el motor la calcula ara, que coordinació l'obre
+  if (param('calc') && EN_LINIA) {
+    const [tipus, cid] = param('calc').split(':')
+    try {
+      const pr = await planificaAmbProgres(tipus === 'req' ? `/requests/${cid}/propose` : `/alerts/${cid}/propose`, {}, 'Calculant les alternatives…')
+      location.replace('proposta.html?id=' + pr.id + (param('estudi') ? '&estudi=' + encodeURIComponent(param('estudi')) : '')); return
+    } catch (e) { pinta(`<p class="error">No s'han pogut calcular les alternatives: ${esc(e.message)}</p><a class="btn" href="avisos.html">Tornar a Avisos</a>`); return }
+  }
   id = id || D.proposals_pending.items[0]?.id
   if (EN_LINIA && id) await carrega({ ['proposal_' + id]: '/proposals/' + id })
   p = proposta(id)

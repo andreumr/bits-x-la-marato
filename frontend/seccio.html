@@ -278,7 +278,7 @@ function panellCanvis() {
       : '<div class="avis blau" style="padding:12px 16px"><span style="font-size:14px">No afecta cap cita planificada: es desarà directament i coordinació rebrà un avís informatiu.</span></div>'}</div>
     <label style="display:block;margin-top:16px;font-size:13px;font-weight:700">Motiu del canvi <span style="color:var(--vermell)">*</span>
       <textarea id="motiu" placeholder="Per exemple: manteniment de l'equip, reunió de servei…" oninput="motiu=this.value;actualitzaBoto()" style="width:100%;min-height:72px;margin-top:6px;padding:12px;border-radius:14px;border:1px solid ${valid ? 'var(--brisa)' : 'var(--taronja)'};font:inherit;font-size:14px">${esc(motiu)}</textarea></label>
-    <div class="fila" style="gap:10px;margin-top:14px"><button id="desa" class="btn fosc" ${valid && !calculant && !desant ? '' : 'disabled'} onclick="desa()">${desant ? 'Desant…' : af.length ? 'Enviar a validació' : 'Desar els canvis'}</button>${desant ? '<span class="muted" style="font-size:13px">El motor prepara la proposta per a coordinació: pot trigar fins a un minut. No tanquis la pàgina.</span>' : ''}
+    <div class="fila" style="gap:10px;margin-top:14px"><button id="desa" class="btn fosc" ${valid && !calculant && !desant ? '' : 'disabled'} onclick="desa()">${desant ? 'Desant…' : af.length ? 'Enviar a validació' : 'Desar els canvis'}</button>${desant ? '<span class="muted" style="font-size:13px">Enviant a coordinació…</span>' : ''}
       <button class="btn" onclick="descarta()">Descartar</button>${valid ? '' : '<span class="muted" style="font-size:12px">Escriu el motiu per poder desar.</span>'}</div></section>`
 }
 function actualitzaBoto() { const b = document.getElementById('desa'); if (b) b.disabled = !(motiu.trim().length >= 3 && !calculant && !desant) }
@@ -289,7 +289,7 @@ async function desa() {
   try {
     for (const { rid, data } of canvis()) nous.push(await apiRol('PUT', `/resources/${rid}/slots`, { date: data, slots: franjesFinals(rid, data, motiu), reason: motiu.trim() }))
     const prop = nous.filter((r) => !r.saved)
-    resultat = prop.length ? `Canvi enviat a coordinació (${prop.map((p) => esc(p.proposal_id)).join(', ')}) perquè afecta cites planificades. No s'aplica fins que el validi.` : 'Canvis desats.'
+    resultat = prop.length ? `Sol·licitud enviada a coordinació perquè afecta cites planificades. No s'aplica fins que la validi.` : 'Canvis desats.'
     esborrany = {}; impactes = {}; motiu = ''; cal = {}
     await carregaCal(dl); aplanaCites(); await carregaGeneral()
   } catch (e) { resultat = `No s'ha pogut desar: ${esc(e.message)}` }

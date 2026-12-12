@@ -160,6 +160,10 @@ def approve(conn, proposal_id: str, profile: str, actor: str) -> dict:
             sc = p["slot_change"]
             repo.replace_slots(conn, sc["resource_id"], sc["date"], sc["slots"])
             close_stale_calendar_alerts(conn)
+            # Ja l'ha validat coordinació: no cal cap avís informatiu d'aquest mateix canvi
+            for al in repo.list_alerts(conn, "open"):
+                if al.get("kind") in ("slot_change", "slot_request") and al.get("afectada") == sc["date"] and sc["resource_id"] in al.get("resource_ids", []):
+                    repo.update_alert(conn, {**al, "status": "resolved"})
 
         p["status"] = "approved"
         p["resolved"] = {"at": at, "by": actor, "profile": profile, "reason": None}

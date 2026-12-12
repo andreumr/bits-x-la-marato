@@ -99,6 +99,20 @@ def edit_slots(resource_id: str, body: SlotsIn, dry_run: bool = False,
     # Afecta cites: el canvi queda pendent fins que coordinació validi la proposta.
     reason = {"type": "slot_change", "id": resource_id,
               "text": f"Canvi de franges de {res['name']} el {services.human_date(body.date)}" + (f" · Motiu: {body.reason.strip()}" if body.reason.strip() else "")}
+    if role.kind == "section":
+        # El responsable no espera el motor: la sol·licitud arriba a coordinació a l'instant i les alternatives
+        # es calculen quan coordinació l'obre (POST /alerts/{id}/propose).
+        motiu = body.reason.strip() or "sense motiu"
+        title = f"{res['section'].capitalize()} demana modificar les franges de {res['name']} el {services.human_date(body.date)}"
+        with transaction(conn):
+            alert = repo.insert_alert(conn, {
+                "type": "pending_validation", "priority": 2, "kind": "slot_request", "section": role.id, "title": title,
+                "cause": f"Motiu: {motiu}. Afecta {len(affected)} {'cita planificada' if len(affected) == 1 else 'cites planificades'}.",
+                "resource_ids": [resource_id], "participant_ids": sorted({a["participant_id"] for a in affected}),
+                "proposal_id": None, "created_at": at, "status": "open", "afectada": body.date,
+                "slot_change": change, "reason": reason, "accio": "Veure alternatives"})
+            repo.insert_notification(conn, {"to": "coord", "channel": "app", "at": at, "text": f"{title}. Motiu: {motiu}"})
+        return {"saved": False, "proposal_id": None, "request_id": alert["id"]}
     core = planning.propose(conn, reason, scenario_key=f"slots_{resource_id}_{body.date}", slot_change=change)
     with transaction(conn):
         proposal = services.create_proposal(conn, reason, core, extra={"slot_change": change})

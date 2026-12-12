@@ -392,9 +392,10 @@ function llistaAvisos(estudi) {
   const alertes = D.alerts.items.filter((a) => dEstudi(a.participant_ids)).map((a) => { const t = alerta(a.type); return {
     k: 'alerta', id: a.id, info: a.kind === 'slot_change', estudi: estudiDe(a.participant_ids.find((p) => ids.has(p)) || ''), tipus: t, urgent: !!t.urgent, titol: a.title, text: a.cause, prioritat: a.priority,
     creat: a.created_at, afectada: dataAfectada(a.proposal_id) || a.afectada || ((m) => m && m + '-01')(mesDeText(a.title + ' ' + a.cause)), mesSencer: !!a.mes_sencer || (!dataAfectada(a.proposal_id) && !a.afectada && !!mesDeText(a.title + ' ' + a.cause)), autoritzada: !!a.authorized, diesExtra: a.opened_days || [], preventiva: a.type === 'preventive', id: a.id, recursos: a.resource_ids || [], estudiId: estudi || D.participants?.study_id,
-    href: a.href || (a.proposal_id ? href(a.proposal_id) : /actualitzar/i.test(a.title) ? 'agenda.html#seccions' : 'agenda.html'), accio: a.accio || (a.proposal_id ? 'Resoldre' : 'Veure'),
+    href: a.href || (a.kind === 'slot_request' ? 'proposta.html?calc=alert:' + a.id : a.proposal_id ? href(a.proposal_id) : /actualitzar/i.test(a.title) ? 'agenda.html#seccions' : 'agenda.html'), accio: a.accio || (a.proposal_id ? 'Resoldre' : 'Veure'),
   } })
-  const sol = D.requests.items.filter((r) => dEstudi([r.participant_id])).map((r) => r.type === 'question' ? ({
+  // Una sol·licitud que ja té proposta surt com a alerta (Per validar): aquí només les que encara no s'han obert
+  const sol = D.requests.items.filter((r) => dEstudi([r.participant_id]) && (r.type === 'question' || !r.proposal_id)).map((r) => r.type === 'question' ? ({
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
     titol: 'Missatge del participant', text: `«${r.message}»`, creat: r.created_at, afectada: null,
     href: 'ruta.html?id=' + r.participant_id + '#xat', accio: 'Respondre',
@@ -402,7 +403,7 @@ function llistaAvisos(estudi) {
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
     titol: r.type === 'cancel' ? 'Cancel·lació de cita' : 'Canvi de cita', text: `«${r.message}» · la cita es manté fins que validis.`,
     creat: r.created_at, afectada: dataAfectada(r.proposal_id, r.appointment_id),
-    href: r.proposal_id ? href(r.proposal_id) : 'ruta.html?id=' + r.participant_id, accio: r.proposal_id ? 'Veure alternatives' : 'Obrir',
+    href: r.proposal_id ? href(r.proposal_id) : 'proposta.html?calc=req:' + r.id, accio: 'Veure alternatives',
   }))
   return [...alertes, ...sol]
 }

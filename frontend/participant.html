@@ -77,7 +77,7 @@ function accions(a, petit) {
     return `<section class="card" style="border:1.5px solid var(--brisa)"><p style="font-size:20px;font-weight:700">${canvi ? 'Necessites un altre dia?' : 'No podràs venir?'}</p>
       <p class="muted" style="font-size:15px;margin:6px 0 12px">Explica'ns breument el motiu. L'equip ho revisarà; la teva cita es manté fins que ho validi.</p>
       <textarea id="msg" placeholder="Per exemple: aquell dia no puc venir…" oninput="text=this.value">${esc(text)}</textarea>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn fosc gran" ${treballant ? 'disabled' : ''} onclick="envia('${canvi ? 'change' : 'cancel'}', '${a.id}')">${treballant ? 'Enviant… (uns segons)' : 'Enviar sol·licitud'}</button><button class="btn blanc gran" onclick="mode='';dibuixa()">Enrere</button></div></section>`
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn fosc gran" ${treballant ? 'disabled' : ''} onclick="envia('${canvi ? 'change' : 'cancel'}', '${a.id}')">${treballant ? 'Enviant…' : 'Enviar sol·licitud'}</button><button class="btn blanc gran" onclick="mode='';dibuixa()">Enrere</button></div></section>`
   }
   if (petit) {
     const b = 'flex:1;min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap'

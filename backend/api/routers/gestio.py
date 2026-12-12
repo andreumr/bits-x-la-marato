@@ -11,12 +11,13 @@ import copy
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.db import repo
 from backend.db.connection import dumps, transaction
 
-from .. import services
+from .. import jobs, planning, services
 from ..deps import ApiError, Role, coord_only, get_conn, not_found, require
 from . import resources as resources_router
 
@@ -359,6 +360,71 @@ def get_messages(participant_id: str, role: Role = Depends(require("coord", "par
     if not repo.get_participant_record(conn, participant_id):
         raise not_found("el participant", participant_id)
     return {"items": _xat(conn, participant_id)}
+
+
+# ------------------------------------------------------------------ alternatives a demanda
+# Les sol·licituds (d'un participant o d'un responsable de secció) arriben a coordinació a l'instant, sense motor.
+# El motor només treballa quan coordinació les obre i demana veure les alternatives.
+def _ja_calculada(p: dict) -> JSONResponse:
+    return JSONResponse(status_code=200, content={"id": "-", "kind": "proposal", "label": "", "status": "done", "proposal": p})
+
+
+def _executa(kind: str, reason: dict, work, run_async: bool, conn):
+    if not run_async:
+        return work(conn)
+    return JSONResponse(status_code=202, content=jobs.start(kind, reason["text"], work).snapshot())
+
+
+@router_xat.post("/requests/{request_id}/propose")
+def propose_request(request_id: str, run_async: bool = Query(False, alias="async"),
+                    role: Role = Depends(require("coord")), conn=Depends(get_conn)):
+    """Calcula les alternatives d'una sol·licitud de canvi o anul·lació d'un participant."""
+    r = repo.get_request(conn, request_id)
+    if not r:
+        raise not_found("la sol·licitud", request_id)
+    if r.get("proposal_id") and (p := repo.get_proposal(conn, r["proposal_id"])) and p["status"] == "pending":
+        return _ja_calculada(p)
+    if r["status"] != "pending" or r["type"] not in ("change", "cancel"):
+        raise ApiError(409, "request_closed", "Aquesta sol·licitud ja no té res per calcular.")
+    appt = repo.get_appointment(conn, r.get("appointment_id") or "")
+    if not appt or appt["status"] == "cancelled":
+        raise ApiError(409, "appointment_cancelled", "La cita d'aquesta sol·licitud ja no existeix.")
+    verb = "canviar" if r["type"] == "change" else "anul·lar"
+    reason = {"type": "request", "id": r["id"],
+              "text": f"{r['participant_id']} demana {verb} la cita de {appt['activity_name']} del {services.human_date(appt['date'])}"}
+
+    def work(c, progress=None):
+        core = planning.propose(c, reason, scenario_key=f"request_{appt['id']}", request={"appointment_id": appt["id"]}, progress=progress)
+        with transaction(c):
+            proposal = services.create_proposal(c, reason, core)
+            repo.update_request(c, {**repo.get_request(c, request_id), "proposal_id": proposal["id"]})
+            return proposal
+
+    return _executa("request", reason, work, run_async, conn)
+
+
+@router_xat.post("/alerts/{alert_id}/propose")
+def propose_alert(alert_id: str, run_async: bool = Query(False, alias="async"),
+                  role: Role = Depends(require("coord")), conn=Depends(get_conn)):
+    """Calcula les alternatives d'una sol·licitud de canvi de franges d'un responsable de secció."""
+    a = repo.list_alerts(conn)
+    a = next((x for x in a if x["id"] == alert_id), None)
+    if not a:
+        raise not_found("l'avís", alert_id)
+    if a.get("proposal_id") and (p := repo.get_proposal(conn, a["proposal_id"])) and p["status"] == "pending":
+        return _ja_calculada(p)
+    if a.get("kind") != "slot_request" or a["status"] != "open":
+        raise ApiError(409, "alert_closed", "Aquest avís ja no té res per calcular.")
+    change, reason = a["slot_change"], a["reason"]
+
+    def work(c, progress=None):
+        core = planning.propose(c, reason, scenario_key=f"slots_{change['resource_id']}_{change['date']}", slot_change=change, progress=progress)
+        with transaction(c):
+            proposal = services.create_proposal(c, reason, core, extra={"slot_change": change})
+            repo.update_alert(c, {**a, "status": "resolved", "proposal_id": proposal["id"]})
+            return proposal
+
+    return _executa("slots", reason, work, run_async, conn)
 
 
 class MissatgeIn(BaseModel):

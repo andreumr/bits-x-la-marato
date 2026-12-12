@@ -27,21 +27,21 @@ function dibuixa() {
   const perResoldre = [
     ...D.alerts.items.map((a) => ({
       estudis: estudisDe(a.participant_ids), tipus: alerta(a.type), titol: a.title, text: a.cause, prioritat: a.priority,
-      href: a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.proposal_id ? 'Resoldre' : 'Veure agenda',
+      href: a.kind === 'slot_request' ? `proposta.html?calc=alert:${a.id}` : a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.kind === 'slot_request' ? 'Veure alternatives' : a.proposal_id ? 'Resoldre' : 'Veure agenda',
     })),
-    ...D.requests.items.map((r) => r.type === 'question' ? ({
+    ...D.requests.items.filter((r) => r.type === 'question' || !r.proposal_id).map((r) => r.type === 'question' ? ({
       estudis: estudisDe([r.participant_id]), tipus: { label: 'Missatge', chip: '', punt: '' }, prioritat: 50,
       titol: `${r.participant_id} t'ha escrit`, text: `«${r.message}»`, href: `ruta.html?id=${r.participant_id}#xat`, accio: 'Respondre',
     }) : ({
       estudis: estudisDe([r.participant_id]), tipus: { label: 'Sol·licitud', chip: '', punt: '' }, prioritat: 50,
       titol: `${r.participant_id} demana ${r.type === 'cancel' ? 'cancel·lar' : 'canviar'} una cita`, text: `«${r.message}»`,
-      href: r.proposal_id ? `proposta.html?id=${r.proposal_id}` : `ruta.html?id=${r.participant_id}`, accio: 'Obrir',
+      href: `proposta.html?calc=req:${r.id}`, accio: 'Veure alternatives',
     })),
   ].filter((x) => passa(x.estudis)).sort((a, b) => a.prioritat - b.prioritat)
 
   const urgents = perResoldre.filter((x) => x.tipus.urgent).length
   const cites = D.appointments_week.items.filter((c) => passa([estudiDe(c.participant_id)]))
-  const solicituds = D.requests.items.filter((r) => passa([estudiDe(r.participant_id)])).length
+  const solicituds = D.requests.items.filter((r) => (r.type === 'question' || !r.proposal_id) && passa([estudiDe(r.participant_id)])).length
 
   pinta(`
     <section class="hero">

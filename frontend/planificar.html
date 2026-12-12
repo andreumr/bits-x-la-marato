@@ -19,6 +19,9 @@
    pel calendari setmanal. Els avisos (recursos ocupats, fora de finestra…) no bloquegen: només t'avisen. */
 let id, items, ap = [], orig = {}, externes = []   // externes: cites d'altres estudis que comparteixen recursos
 let setm = null, filtre = null, pestanya = 'participants', recursos = [], cal = {}
+let seleccio = null          // cita escollida a «Què canvia»: només d'aquesta es veu el fantasma
+let altres = 'no'            // cites d'altres estudis al calendari: 'no' | 'canvis' (només les que el motor mou) | 'totes'
+let pidEstudi = {}           // participant d'un altre estudi → id de l'estudi
 let missatge = '', confirmat = false
 let triats = null     // participants sense cites marcats per planificar
 function alternaTriat(p) { triats.has(p) ? triats.delete(p) : triats.add(p); dibuixa() }
@@ -33,8 +36,25 @@ const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m
 const color = (pid) => COLORS[Math.max(0, items.findIndex((p) => p.id === pid)) % COLORS.length]
 const nomRecurs = (r) => recursos.find((x) => x.id === r)?.name || r
 const clauPla = () => 'assaighub_pla_' + id
+const COL_EST = ['#6C6F8F', '#B44F7C', '#5E7A2E', '#A8801A', '#2C7FB8']
+const esExtern = (c) => !items.some((p) => p.id === c.participant_id)
+const estudiDeCita = (c) => c.estudi || pidEstudi[c.participant_id] || ''
+const colorDe = (c) => esExtern(c) ? COL_EST[Math.max(0, [...new Set([...Object.values(pidEstudi), ...externes.map((e) => e.estudi).filter(Boolean)])].indexOf(estudiDeCita(c))) % COL_EST.length] : color(c.participant_id)
+const origDe = (c) => orig[c.id] || c._orig       // on era la cita abans que la mogués el motor o jo
+const mogudaDe = (c) => c.motor || canviada(c)
+const veuAltres = () => altres !== 'no'
+const externesVisibles = () => !veuAltres() ? [] : altres === 'totes' ? externes : externes.filter((c) => c.motor)
+// Només es dibuixa la silueta d'origen de la cita escollida a «Què canvia» (incloent-hi si el motor l'anul·la)
+function fantasmes() {
+  if (!seleccio) return []
+  const c = [...ap, ...externes, ...(prop?.cancelades || [])].find((x) => x.id === seleccio)
+  if (!c) return []
+  const o = origDe(c) || c, anulada = !!(prop?.cancelades || []).includes(c)
+  if (!anulada && !(mogudaDe(c) && (o.date !== c.date || o.start !== c.start))) return []
+  return [{ c, o: { date: o.date, start: o.start, end: o.end }, anulada }]
+}
 const canviada = (c) => orig[c.id] && (orig[c.id].date !== c.date || orig[c.id].start !== c.start)
-const rangHores = () => ({ h0: Math.min(8, ...ap.map((c) => Math.floor(minuts(c.start) / 60))), h1: Math.max(15, ...ap.map((c) => Math.ceil(minuts(c.end) / 60))) })
+const rangHores = () => { const t = [...ap, ...externesVisibles()], o = fantasmes().map((f) => f.o); return { h0: Math.min(8, ...t.map((c) => Math.floor(minuts(c.start) / 60)), ...o.map((c) => Math.floor(minuts(c.start) / 60))), h1: Math.max(15, ...t.map((c) => Math.ceil(minuts(c.end) / 60)), ...o.map((c) => Math.ceil(minuts(c.end) / 60))) } }
 
 /* ---------- Motor ---------- */
 // El motor proposa i la proposta es posa sobre el calendari (cites noves a ratlles, sense validar). No es guarda res fins a «Confirmar els canvis».
@@ -66,6 +86,7 @@ async function planificar(ids) {
     const primera = ap.filter((c) => c.proposta).map((c) => c.date).sort()[0]
     if (primera) { setm = dilluns(primera); await carregaCal(setm) }
     missatge = ''; confirmat = false
+    if (externes.some((c) => c.motor) || prop.cancelades.some((c) => c.extern)) altres = 'canvis'
     dibuixa(); revalida()
   } catch (e) {
     dibuixa()
@@ -101,7 +122,7 @@ function descartaProposta(redibuixa = true) {
   ap.filter((c) => c.motor).forEach((c) => { Object.assign(c, orig[c.id]); delete c.motor; delete c.editat })
   externes.filter((c) => c._orig).forEach((c) => { Object.assign(c, c._orig); delete c._orig; delete c.motor })
   prop.cancelades.forEach((c) => { if (c._orig) { Object.assign(c, c._orig); delete c._orig } (c.extern ? externes : ap).push(c); delete c.extern })
-  prop = null; confirmat = false; missatge = ''
+  prop = null; confirmat = false; missatge = ''; seleccio = null
   if (redibuixa) revalida()
 }
 function canviaAlternativa(perfil) { const p = prop; descartaProposta(false); prop = p; prop.profile = perfil; prop.cancelades = []; aplicaProposta(); revalida() }
@@ -154,7 +175,7 @@ function dibuixa() {
   const canvis = ap.filter((c) => canviada(c) && !c.motor)
   const hiHaCanvis = canvis.length || prop
   const dies = [0, 1, 2, 3, 4].map((i) => sumaDies(setm, i))
-  const visibles = ap.filter((c) => dies.includes(c.date) && (!filtre || c.participant_id === filtre || c.resource_ids.includes(filtre)))
+  const visibles = [...ap, ...externesVisibles()].filter((c) => dies.includes(c.date) && (!filtre || c.participant_id === filtre || c.resource_ids.includes(filtre)))
 
   pinta(`
     ${pestanyesEstudi(id, 'planificar')}
@@ -173,6 +194,7 @@ function dibuixa() {
 
     ${prop ? bannerProposta() : ''}
     ${prop ? htmlSenseProgramar(altActual().unscheduled) : ''}
+    ${prop ? panellCanvis() : ''}
     <section class="card" id="calendari-pla" style="padding:20px 22px;scroll-margin-top:16px">
       <style>@keyframes pulsa{0%,100%{outline-color:#FFC400}50%{outline-color:transparent}}</style>
       <div class="fila" style="justify-content:space-between;gap:14px">
@@ -211,6 +233,17 @@ function diesSetmana(a) {
   const v = Object.values(per).flatMap((s) => Object.values(s).map((d) => d.size))
   return v.length ? { max: Math.max(...v), avg: (v.reduce((x, y) => x + y, 0) / v.length).toFixed(1) } : null
 }
+// Què passa amb les cites d'altres estudis: quantes es mouen i de qui, perquè es vegi sense anar al seu panell
+function resumExtern() {
+  const llista = [...externes.filter((c) => c.motor), ...(prop?.cancelades || []).filter((c) => c.extern)]
+  if (!llista.length) return ''
+  const per = {}
+  llista.forEach((c) => { const e = estudiDeCita(c) || '—'; ((per[e] ||= new Set())).add(c.participant_id) })
+  const primera = llista.map((c) => origDe(c)?.date || c.date).sort()[0]
+  return `<div class="avis taronja" style="margin-top:12px"><span class="punt taronja"></span><div style="flex:1"><p style="font-weight:800;font-size:14px">${llista.length} cites d'altres estudis es mouen per encaixar aquesta proposta</p>
+    <p class="muted" style="margin-top:2px;font-size:13px">${Object.entries(per).map(([e, ps]) => `${esc(nomEstudi(e))}: ${ps.size} ${ps.size === 1 ? 'participant' : 'participants'}`).join(' · ')}. Només es fan si confirmes.</p></div>
+    <button class="btn" style="min-height:36px" onclick="altres='canvis';vesSetmana(0, dilluns('${primera}'))">Veure-les</button></div>`
+}
 function bannerProposta() {
   const alt = altActual(), nous = ap.filter((c) => c.proposta).length
   const d0 = Object.fromEntries((alt.metrics?.per_participant || []).map((x) => [x.participant_id, x.d0]))
@@ -219,6 +252,7 @@ function bannerProposta() {
     <div class="fila" style="justify-content:space-between;gap:14px">
       <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${[...ap, ...externes].filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
       <button class="btn" style="min-height:40px" onclick="descarta()">Descartar proposta</button></div>
+    ${resumExtern()}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">
       ${prop.proposta.alternatives.map((a, i) => {
         const on = a.profile === prop.profile, m = a.metrics || {}, w = diesSetmana(a)
@@ -248,9 +282,18 @@ function barra(sense, visibles) {
       return fila(r.id, '#8E9BE8', r.name, total ? `<span style="font-size:12px;color:${lliure < 60 ? 'var(--vermell)' : 'var(--text-suau)'}">${fmtHores(lliure)} lliures</span>` : '<span class="muted" style="font-size:12px">sense horari</span>')
     }).join('')
   }
+  const alt = (k, t) => `<button class="chip ${altres === k ? 'fosc' : ''}" style="flex:1;justify-content:center;min-height:30px;font-size:11px;padding:0 6px" onclick="altres='${k}';if('${k}'==='no'&&externes.some((c)=>c.participant_id===filtre))filtre=null;dibuixa()">${t}</button>`
+  const nExt = externes.filter((c) => c.motor).length + (prop?.cancelades || []).filter((c) => c.extern).length
+  const estudisExt = {}
+  if (veuAltres() && pestanya === 'participants') externes.forEach((c) => { const e = estudiDeCita(c) || '—', pid = c.participant_id; if (altres === 'canvis' && !c.motor) return; ((estudisExt[e] ||= {})[pid] ||= { n: 0, mou: 0 }).n++; if (c.motor) estudisExt[e][pid].mou++ })
+  ;(prop?.cancelades || []).filter((c) => c.extern && veuAltres() && pestanya === 'participants').forEach((c) => { const e = estudiDeCita(c) || '—'; const r = ((estudisExt[e] ||= {})[c.participant_id] ||= { n: 0, mou: 0 }); r.n++; r.mou++ })
+  const llistaExt = Object.entries(estudisExt).map(([e, ps]) => `<p class="eyebrow" style="margin:12px 4px 2px">${esc(nomEstudi(e))}</p>` + Object.entries(ps).sort((a, b) => b[1].mou - a[1].mou || a[0].localeCompare(b[0])).map(([pid, r]) =>
+    fila(pid, colorDe({ participant_id: pid, estudi: e }), pid, r.mou ? `<span class="chip taronja" style="font-size:10px;padding:2px 8px">${r.mou} ${r.mou === 1 ? 'cita moguda' : 'cites mogudes'}</span>` : `<span class="muted" style="font-size:12px">${r.n} cites</span>`)).join('')).join('')
   return `<div>
     <div class="fila" style="gap:6px;flex-wrap:nowrap">${pest('participants', 'Participants')}${pest('recursos', 'Recursos')}</div>
-    <div style="display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:560px;overflow:auto">${llista}</div>
+    <p class="muted" style="margin:10px 2px 4px;font-size:11px;font-weight:700">Cites d'altres estudis${nExt ? ` · <span style="color:var(--taronja-text,#B05A00)">${nExt} mogudes</span>` : ''}</p>
+    <div class="fila" style="gap:4px;flex-wrap:nowrap">${alt('no', 'Ocultes')}${alt('canvis', 'Afectades')}${alt('totes', 'Totes')}</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:560px;overflow:auto">${llista}${llistaExt}</div>
     ${filtre ? `<button class="btn" style="margin-top:10px;min-height:36px;width:100%" onclick="filtre=null;dibuixa()">Veure tots</button>` : ''}
   </div>`
 }
@@ -273,9 +316,59 @@ function calendari(dies, visibles, perCita) {
     ${dies.map((x) => `<div data-dia="${x}" style="position:relative;height:${alt}px;border-radius:14px;background:#FAFBFE;overflow:hidden">
         ${hores.map((h) => `<div style="position:absolute;left:0;right:0;top:${(h - h0) * 60 * PX}px;border-top:1px solid var(--linia)"></div>`).join('')}
         ${res ? disponibilitat(res, x, h0, h1) : ''}
+        ${fantasmesDia(x, h0)}
         ${blocs(visibles.filter((c) => c.date === x), h0, perCita)}
       </div>`).join('')}
   </div>${!ap.length ? '<p class="buit" style="margin-top:14px">Encara no hi ha cap cita. Demana una proposta al motor i després la podràs ajustar aquí.</p>' : ''}`
+}
+// Silueta de la cita al lloc d'origen, amb on ha anat. Clicant-la, s'obre la setmana de destinació i s'hi ressalta.
+function fantasmesDia(dat, h0) {
+  return fantasmes().filter((f) => f.o.date === dat && (!filtre || f.c.participant_id === filtre || f.c.resource_ids.includes(filtre))).map(({ c, o, anulada }) => {
+    const cl = colorDe(c), top = (minuts(o.start) - h0 * 60) * PX, alt = Math.max((minuts(o.end) - minuts(o.start)) * PX, 18) - 2
+    const dest = anulada ? 'anul·lada' : `${dia(c.date)} ${c.start}`
+    return `<div title="${esc(c.participant_id)} · ${esc(c.activity_name)}\nAbans: ${dia(o.date)} ${o.start}\n${anulada ? 'El motor l\'anul·la' : 'Ara: ' + dia(c.date) + ' ' + c.start}"
+      style="position:absolute;top:${top}px;height:${alt}px;left:1px;right:1px;border-radius:9px;box-sizing:border-box;border:2px dashed ${cl};background:${cl}0F;color:${cl};font-size:10px;line-height:1.2;z-index:4;pointer-events:none;overflow:hidden">
+      <span style="position:absolute;left:4px;top:1px;font-weight:700;text-decoration:line-through">${o.start} ${esc(c.participant_id)}</span>
+      <span ${anulada ? '' : `onclick="vesFantasma('${c.id}')"`} style="position:absolute;right:2px;bottom:2px;pointer-events:${anulada ? 'none' : 'auto'};cursor:${anulada ? 'default' : 'pointer'};background:${cl};color:#fff;border-radius:6px;padding:1px 5px;font-weight:700">${anulada ? '✕ anul·lada' : '→ ' + esc(dest)}</span></div>`
+  }).join('')
+}
+async function vesFantasma(cid) {
+  const c = [...ap, ...externes].find((x) => x.id === cid); if (!c) return
+  seleccio = cid; destacades = new Set([cid]); filtre = null; setm = dilluns(c.date); await carregaCal(setm); dibuixa()
+}
+// «Què canvia»: llista ABANS → DESPRÉS de tot el que mou la proposta. Clicant una fila s'ensenya al calendari aquella cita i d'on venia.
+let pestaCanvis = 'estudi'
+function canvisProposta() {
+  const fila = (c, anulada) => { const o = origDe(c) || c; const ext = esExtern(c); return { c, o, anulada, ext } }
+  const tots = [...ap.filter((c) => c.motor).map((c) => fila(c, false)), ...externes.filter((c) => c.motor).map((c) => fila(c, false)), ...(prop?.cancelades || []).map((c) => fila(c, true))]
+    .sort((x, y) => (x.o.date + x.o.start).localeCompare(y.o.date + y.o.start))
+  return tots
+}
+function panellCanvis() {
+  const tots = canvisProposta(); if (!tots.length) return ''
+  const propis = tots.filter((x) => !x.ext), altresE = tots.filter((x) => x.ext)
+  const pc = pestaCanvis === 'estudi' && !propis.length && altresE.length ? 'altres' : pestaCanvis   // si no n'hi ha del propi estudi, s'obre l'altra
+  const vis = pc === 'estudi' ? propis : altresE
+  const pest = (k, t, n) => `<button class="chip ${pc === k ? 'fosc' : ''}" style="min-height:34px" onclick="pestaCanvis='${k}';dibuixa()">${t} · ${n}</button>`
+  const caixa = (txt, fosc) => `<span style="flex:1;min-width:0;padding:7px 12px;border-radius:12px;font-size:13px;${fosc ? 'background:var(--marino);color:#fff' : 'background:var(--bruma)'}">${txt}</span>`
+  const cap = (x) => `${dia(x.o.date)} · ${x.o.start}–${x.o.end}`
+  return `<section class="card"><div class="fila" style="justify-content:space-between;gap:10px"><div><p class="eyebrow">Què canvia</p>
+      <p class="muted" style="margin-top:4px;font-size:13px">Clica un canvi per veure'l al calendari i d'on venia.</p></div>
+      <div class="fila" style="gap:6px">${pest('estudi', 'Aquest estudi', propis.length)}${pest('altres', "Altres estudis", altresE.length)}</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:340px;overflow:auto">
+      ${vis.map((x) => `<button onclick="escullCanvi('${x.c.id}')" style="display:flex;gap:10px;align-items:center;border:2px solid ${seleccio === x.c.id ? 'var(--indigo)' : 'transparent'};background:transparent;border-radius:14px;padding:4px;cursor:pointer;font:inherit;color:var(--text);text-align:left">
+        <span style="width:150px;flex:none;font-size:12px"><b>${esc(x.c.participant_id)}</b><br><span class="muted">${esc(x.c.activity_name)}${x.ext && estudiDeCita(x.c) ? ' · ' + esc(nomEstudi(estudiDeCita(x.c))) : ''}</span></span>
+        ${caixa('<span class="muted" style="font-size:10px;font-weight:700">ABANS</span><br>' + cap(x), false)}<span style="color:var(--indigo);font-size:18px">→</span>
+        ${caixa(x.anulada ? '<span style="font-size:10px;font-weight:700;opacity:.8">ANUL·LADA</span><br>—' : '<span style="font-size:10px;font-weight:700;opacity:.8">DESPRÉS</span><br>' + dia(x.c.date) + ' · ' + x.c.start + '–' + x.c.end, true)}</button>`).join('') || '<p class="buit">Cap cita ja programada canvia en aquest estudi.</p>'}
+    </div></section>`
+}
+async function escullCanvi(cid) {
+  if (seleccio === cid) { seleccio = null; dibuixa(); return }
+  const c = [...ap, ...externes, ...(prop?.cancelades || [])].find((x) => x.id === cid); if (!c) return
+  if (esExtern(c) && altres === 'no') altres = 'canvis'
+  seleccio = cid; destacades = new Set(); filtre = null
+  setm = dilluns((origDe(c) || c).date); await carregaCal(setm); dibuixa()
+  document.getElementById('calendari-pla')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 // Quan mires un recurs: ratllat on no treballa o està bloquejat
 function disponibilitat(res, dat, h0, h1) {
@@ -309,13 +402,13 @@ function blocs(llista, h0, perCita) {
     const top = (minuts(c.start) - h0 * 60) * PX, alt = Math.max((minuts(c.end) - minuts(c.start)) * PX, 18) - 2
     const av = perCita.get(c.id), mogut = canviada(c), feta = c.status === 'done'
     const fosc = !feta
-    const nova = c.proposta, motor = c.motor, cl = color(c.participant_id)
+    const nova = c.proposta, motor = c.motor, ext = esExtern(c), cl = colorDe(c), o = origDe(c)
     const fons = feta ? '#C9CDDD' : nova ? `repeating-linear-gradient(45deg,${cl}33,${cl}33 6px,${cl}14 6px,${cl}14 12px)` : cl
     const vora = av ? 'box-shadow:0 0 0 2.5px var(--vermell);' : nova ? `box-shadow:inset 0 0 0 2px ${cl};` : motor ? 'box-shadow:0 0 0 2.5px var(--taronja);' : mogut ? 'box-shadow:0 0 0 2px var(--taronja);' : ''
-    return `<div data-cita="${c.id}" onpointerdown="agafa(event,'${c.id}')" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}\n${c.resource_ids.map(nomRecurs).join(', ')}${nova ? '\nProposta del motor, sense validar' : motor ? '\nReprogramada pel motor (abans ' + dia(orig[c.id].date) + ' ' + orig[c.id].start + ')' : ''}${av ? '\n⚠ ' + av.join('\n⚠ ') : ''}"
+    return `<div data-cita="${c.id}" onpointerdown="agafa(event,'${c.id}')" title="${esc(c.participant_id)} · ${esc(c.activity_name)} · ${c.start}–${c.end}\n${c.resource_ids.map(nomRecurs).join(', ')}${nova ? '\nProposta del motor, sense validar' : motor ? '\nReprogramada pel motor (abans ' + dia(o.date) + ' ' + o.start + ')' : ''}${av ? '\n⚠ ' + av.join('\n⚠ ') : ''}"
       style="position:absolute;top:${top}px;height:${alt}px;left:calc(${(k / n) * 100}% + 2px);width:calc(${100 / n}% - 4px);border-radius:9px;padding:3px 7px;overflow:hidden;box-sizing:border-box;user-select:none;touch-action:none;cursor:${feta ? 'default' : 'grab'};
-      ${destacades.has(c.id) ? 'outline:3px solid #FFC400;outline-offset:2px;z-index:5;animation:pulsa 1s 4;' : ''}background:${fons};color:${nova ? 'var(--text)' : '#fff'};font-size:11px;line-height:1.25;${vora}">
-      <b>${c.start}</b> ${esc(c.participant_id)}${nova ? ' <span style="font-size:9px;font-weight:800;letter-spacing:.05em">NOVA</span>' : motor ? ' ↻' : ''}${alt > 34 ? `<br>${esc(c.activity_name)}` : ''}</div>`
+      ${ext ? 'opacity:.88;' : ''}${seleccio === c.id ? 'outline:3px solid #FFC400;outline-offset:2px;z-index:5;' : ''}${destacades.has(c.id) ? 'outline:3px solid #FFC400;outline-offset:2px;z-index:5;animation:pulsa 1s 4;' : ''}background:${fons};color:${nova ? 'var(--text)' : '#fff'};font-size:11px;line-height:1.25;${vora}">
+      <b>${c.start}</b> ${esc(c.participant_id)}${ext && estudiDeCita(c) ? ` <span style="font-size:9px;opacity:.85">· ${esc(nomEstudi(estudiDeCita(c)))}</span>` : ''}${nova ? ' <span style="font-size:9px;font-weight:800;letter-spacing:.05em">NOVA</span>' : motor ? ' ↻' : ''}${alt > 34 ? `<br>${esc(c.activity_name)}` : ''}${alt > 52 && (motor || mogut) && o ? `<br><span style="opacity:.85">${o.date !== c.date || o.start !== c.start ? `abans ${dia(o.date)} ${o.start}` : 'mateixa hora, altres recursos'}</span>` : ''}</div>`
   }).join('')
 }
 
@@ -427,6 +520,8 @@ async function carregaAp() {
   await carrega({ appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
   items = participantsDe(id)
   const ids = new Set(items.map((p) => p.id))
+  pidEstudi = {}
+  if (EN_LINIA) await Promise.all((D.studies.items || []).filter((e) => e.id !== id).map(async (e) => { try { (await api('GET', `/studies/${e.id}/participants`)).items.forEach((p) => { pidEstudi[p.id] = e.id }) } catch (x) { /* res */ } }))
   externes = [...citesFicticies(), ...(EN_LINIA ? (D.appointments_all.items || []).filter((c) => !ids.has(c.participant_id) && c.status !== 'cancelled') : [])]
   const brut = EN_LINIA ? D.appointments_all.items : [...(D.appointments_week?.items || []), ...(D.participant_P001?.appointments || [])]
   const vist = new Set()
