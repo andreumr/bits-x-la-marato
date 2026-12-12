@@ -79,8 +79,12 @@ function aplicaProposta() {
     if (x.action === 'create') ap.push({ id: 'NOU-' + (++n), participant_id: x.participant_id, visit_id: x.visit_id, activity_id: x.activity_id, activity_name: nomActivitat(x.activity_id),
       date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, provisional: !!x.after.provisional, status: 'proposed', proposta: true, location: { room: '', building: '' } })
     else {
-      const c = ap.find((q) => q.id === x.appointment_id); if (!c) return
-      if (x.action === 'cancel') { prop.cancelades.push(c); ap = ap.filter((q) => q !== c) }
+      // La cita moguda pot ser d'aquest estudi (ap) o d'un altre que comparteix recursos (externes)
+      let c = ap.find((q) => q.id === x.appointment_id), ext = false
+      if (!c) { c = externes.find((q) => q.id === x.appointment_id); ext = true }
+      if (!c) return
+      if (ext && !c._orig) c._orig = { date: c.date, start: c.start, end: c.end, resource_ids: c.resource_ids }
+      if (x.action === 'cancel') { c.extern = ext; prop.cancelades.push(c); if (ext) externes = externes.filter((q) => q !== c); else ap = ap.filter((q) => q !== c) }
       else Object.assign(c, { date: x.after.date, start: x.after.start, end: x.after.end, resource_ids: x.after.resource_ids, motor: true })
     }
   })
@@ -95,7 +99,8 @@ function descartaProposta(redibuixa = true) {
   if (!prop) return
   ap = ap.filter((c) => !c.proposta)
   ap.filter((c) => c.motor).forEach((c) => { Object.assign(c, orig[c.id]); delete c.motor; delete c.editat })
-  ap.push(...prop.cancelades)
+  externes.filter((c) => c._orig).forEach((c) => { Object.assign(c, c._orig); delete c._orig; delete c.motor })
+  prop.cancelades.forEach((c) => { if (c._orig) { Object.assign(c, c._orig); delete c._orig } (c.extern ? externes : ap).push(c); delete c.extern })
   prop = null; confirmat = false; missatge = ''
   if (redibuixa) revalida()
 }
@@ -109,6 +114,7 @@ function diffActual() {
   const slot = (c) => ({ date: c.date, start: c.start, end: c.end, resource_ids: c.resource_ids, provisional: !!c.provisional })
   const out = ap.filter((c) => c.proposta).map((c) => ({ action: 'create', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: slot(c) }))
   ap.filter((c) => !c.proposta && (c.motor || canviada(c))).forEach((c) => out.push({ action: 'move', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: slot(c) }))
+  externes.filter((c) => c.motor).forEach((c) => out.push({ action: 'move', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: slot(c) }))
   ;(prop?.cancelades || []).forEach((c) => out.push({ action: 'cancel', appointment_id: c.id, participant_id: c.participant_id, visit_id: c.visit_id, activity_id: c.activity_id, after: null }))
   return out
 }
@@ -192,7 +198,7 @@ function dibuixa() {
           <button class="btn" style="min-height:36px" onclick="veure(${i})">Veure-ho</button></div>`).join('') || `<p class="buit">${validant ? "Comprovant l'agenda amb el validador…" : 'Tot quadra: el validador no hi troba cap problema nou i no es canvia cap cita ja programada.'}</p>`}
       </div>
       <div class="fila" style="justify-content:flex-end;margin-top:16px">
-        ${hiHaCanvis ? `<span class="muted" style="font-size:13px">${prop ? `${ap.filter((c) => c.proposta).length} cites noves · ${ap.filter((c) => c.motor).length + prop.cancelades.length} de ja programades canviades pel motor · ` : ''}${canvis.length} mogudes per tu</span>` : ''}
+        ${hiHaCanvis ? `<span class="muted" style="font-size:13px">${prop ? `${ap.filter((c) => c.proposta).length} cites noves · ${[...ap, ...externes].filter((c) => c.motor).length + prop.cancelades.length} de ja programades canviades pel motor · ` : ''}${canvis.length} mogudes per tu</span>` : ''}
         <button class="btn fosc" onclick="confirma()" ${hiHaCanvis ? '' : 'disabled'}>${confirmat ? 'Confirmar igualment' : 'Confirmar els canvis'}</button>
       </div>
     </section>`)
@@ -211,7 +217,7 @@ function bannerProposta() {
   const pids = [...new Set(ap.filter((c) => c.proposta).map((c) => c.participant_id))]
   return `<section class="card" style="border:2px dashed var(--indigo);padding:18px 22px">
     <div class="fila" style="justify-content:space-between;gap:14px">
-      <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${ap.filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
+      <div><p style="font-size:15px;font-weight:700">${nous} cites noves per a ${pids.length} ${pids.length === 1 ? 'participant' : 'participants'} · ${[...ap, ...externes].filter((c) => c.motor).length + prop.cancelades.length} cites ja programades canviades</p></div>
       <button class="btn" style="min-height:40px" onclick="descarta()">Descartar proposta</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">
       ${prop.proposta.alternatives.map((a, i) => {
