@@ -2,13 +2,14 @@
 PY  := .venv/bin/python
 PIP := .venv/bin/pip
 
-.PHONY: help setup import mocks reset-demo api web dev test
+.PHONY: help setup import mocks db reset-demo api web dev test
 
 help:
 	@echo "make setup       entorn Python (.venv) i dependències del frontend"
 	@echo "make import      CSV -> protocols/ i data/generated/"
 	@echo "make mocks       JSON d'exemple a frontend/public/mock/"
-	@echo "make reset-demo  regenera les dades i esborra la base de dades local"
+	@echo "make db          crea de nou la base de dades (data/assaighub.db)"
+	@echo "make reset-demo  regenera les dades i la base de dades"
 	@echo "make api         backend a http://localhost:8000"
 	@echo "make web         frontend a http://localhost:5173"
 	@echo "make dev         backend i frontend alhora"
@@ -25,8 +26,10 @@ import:
 mocks:
 	$(PY) backend/importer/make_mocks.py
 
-reset-demo: import mocks
-	rm -f *.db backend/*.db
+db:
+	$(PY) -m backend.db.seed
+
+reset-demo: import mocks db
 
 api:
 	$(PY) -m uvicorn backend.api.main:app --reload --port 8000

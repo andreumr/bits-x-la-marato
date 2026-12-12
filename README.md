@@ -18,6 +18,7 @@ Totes les dades són sintètiques (protocol fictici NEURO-RUTA 02 v2.1).
 ```
 backend/
   api/                     API FastAPI (main.py + un fitxer per grup de rutes a routers/)
+  db/                      SQLite sense ORM: schema.sql, seed.py, repo.py (consultes), state.py (estat per al motor)
   engine/                  solver.py (CP-SAT) i validator.py (independent del solver)
   importer/import_csv.py   CSV -> JSON (catàleg, protocol, participants, operacions)
   importer/make_mocks.py   JSON d'exemple per al frontend (dades inventades, "_mock": true)
@@ -39,7 +40,7 @@ make setup        # .venv amb les dependències Python + npm install del fronten
 make dev          # API a :8000 i web a :5173
 ```
 
-Altres ordres: `make import`, `make mocks`, `make reset-demo` (abans de presentar), `make test`. `make help` les llista totes.
+Altres ordres: `make import`, `make mocks`, `make db` (crea `data/assaighub.db`), `make reset-demo` (abans de presentar), `make test`. `make help` les llista totes.
 
 El frontend llegeix `public/mock/` mentre `USE_MOCK = true` a `frontend/src/api.js`; després crida la API a `/api/...` (Vite la redirigeix al port 8000).
 
