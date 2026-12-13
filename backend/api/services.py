@@ -200,6 +200,27 @@ def reject(conn, proposal_id: str, reason: str, actor: str) -> dict:
     return p
 
 
+def retire(conn, p: dict, why: str, at: str) -> None:
+    """Tanca una proposta pendent sense resoldre res més: la sol·licitud o la incidència que l'havia originat
+    queden com estaven (p. ex. es torna a calcular, o qui la va causar ja no és a l'estudi). Se'n tanca l'alerta."""
+    p["status"] = "rejected"
+    p["resolved"] = {"at": at, "by": "system", "profile": None, "reason": why}
+    repo.update_proposal(conn, p)
+    repo.insert_changelog(conn, {
+        "at": at, "actor": "system", "role": "system", "entity": {"type": "proposal", "id": p["id"]},
+        "before": {"status": "pending"}, "after": {"status": "rejected"},
+        "reason": why, "validation": "rejected", "proposal_id": p["id"]})
+    for a in repo.list_alerts(conn, "open"):
+        if a.get("proposal_id") == p["id"]:
+            repo.update_alert(conn, {**a, "status": "resolved"})
+
+
+def people(p: dict) -> set[str]:
+    """Participants que toca o deixa afectats una proposta."""
+    return ({d["participant_id"] for alt in p.get("alternatives", []) for d in alt.get("diff", [])}
+            | set((p.get("infeasibility") or {}).get("affected", [])))
+
+
 def _retire_obsolete(conn, approved: dict, at: str) -> None:
     """Les altres propostes pendents que, després de validar-ne una, ja no es poden aplicar (p. ex. una planificació
     anterior dels mateixos participants) es tanquen com a rebutjades, amb el motiu, i se'n tanca l'alerta."""

@@ -217,8 +217,19 @@ def withdraw(participant_id: str, body: WithdrawIn = WithdrawIn(), conn=Depends(
         repo.update_participant(conn, participant_id, status="withdrawn")
         _log(conn, "participant", participant_id, {"status": p["status"]}, {"status": "withdrawn"}, body.reason,
              participant_id=participant_id)
+        mine = {r["id"] for r in repo.list_requests(conn, "pending", participant_id)}
         for r in repo.list_requests(conn, "pending", participant_id):
             repo.update_request(conn, {**r, "status": "rejected"})
+        # Propostes pendents de les seves sol·licituds o que només eren per a ell (una planificació només seva…):
+        # ja no tenen sentit; es tanquen amb el seu avís. Les que també toquen altres participants les decideix
+        # coordinació (si cal, en validar-ne una altra es tanquen soles per obsoletes).
+        for item in repo.list_proposals(conn, "pending"):
+            prop = repo.get_proposal(conn, item["id"])
+            if not prop:
+                continue
+            of_request = prop["reason"]["type"] == "request" and prop["reason"].get("id") in mine
+            if of_request or ((who := services.people(prop)) and who <= {participant_id}):
+                services.retire(conn, prop, f"{participant_id} ha retirat el consentiment", at)
         for al in repo.list_alerts(conn, "open"):
             if al.get("kind") == "consent_withdrawal" and participant_id in al.get("participant_ids", []):
                 repo.update_alert(conn, {**al, "status": "resolved"})
@@ -433,7 +444,12 @@ def propose_request(request_id: str, run_async: bool = Query(False, alias="async
     if not r:
         raise not_found("la sol·licitud", request_id)
     if r.get("proposal_id") and (p := repo.get_proposal(conn, r["proposal_id"])) and p["status"] == "pending":
-        return _ja_calculada(p)
+        if p["feasible"]:
+            return _ja_calculada(p)
+        # Inviable: potser coordinació ha canviat alguna cosa (D0, disponibilitat, franges). Es torna a calcular i
+        # l'anterior es tanca sense tocar la sol·licitud, que segueix pendent.
+        with transaction(conn):
+            services.retire(conn, p, "Es torna a calcular la sol·licitud", services.now(conn))
     if r["status"] != "pending" or r["type"] not in ("change", "cancel"):
         raise ApiError(409, "request_closed", "Aquesta sol·licitud ja no té res per calcular.")
     appt = repo.get_appointment(conn, r.get("appointment_id") or "")

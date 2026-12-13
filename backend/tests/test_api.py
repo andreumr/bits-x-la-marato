@@ -375,3 +375,49 @@ def test_precalculated_plan_is_not_used_for_other_people(client, engine, monkeyp
     assert len(engine.calls) == n + 1  # ha anat al motor, no al precalculat
     assert "P002" not in engine.calls[-1][1]["participant_ids"]
     assert all(d["participant_id"] != "P002" for a in p["alternatives"] for d in a["diff"])
+
+
+# ------------------------------------------------------------------ sol·licitud sense agenda vàlida
+def _infeasible_request(client, engine):
+    engine.result = INFEASIBLE
+    req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
+    p = client.post(f"/requests/{req['id']}/propose", headers=COORD).json()
+    assert p["feasible"] is False
+    return req, p
+
+
+def _open_alert_for(client, proposal_id):
+    return [a for a in client.get("/alerts?status=open", headers=COORD).json()["items"] if a.get("proposal_id") == proposal_id]
+
+
+def test_infeasible_request_can_be_rejected(client, engine):
+    req, p = _infeasible_request(client, engine)
+    assert _open_alert_for(client, p["id"])
+    assert client.post(f"/proposals/{p['id']}/reject", headers=COORD, json={"reason": "No hi ha cap altra data"}).status_code == 200
+    assert not _open_alert_for(client, p["id"])
+    assert next(r for r in client.get("/requests", headers=COORD).json()["items"] if r["id"] == req["id"])["status"] == "rejected"
+    last = [x for x in client.get("/participants/P001/messages", headers=P001).json()["items"] if x["from"] == "coord"][-1]
+    assert "no l'hem pogut atendre" in last["text"] and "No hi ha cap altra data" in last["text"]
+
+
+def test_infeasible_request_is_recalculated_after_changing_the_participant(client, engine):
+    req, old = _infeasible_request(client, engine)
+    assert client.put("/participants/P001", headers=COORD, json={"d0_max": "2027-02-20"}).status_code == 200
+    engine.result = feasible([move_ap002()])
+    new = client.post(f"/requests/{req['id']}/propose", headers=COORD).json()
+    assert new["feasible"] and new["id"] != old["id"]
+    assert client.get(f"/proposals/{old['id']}", headers=COORD).json()["status"] == "rejected"
+    assert not _open_alert_for(client, old["id"]) and _open_alert_for(client, new["id"])
+    assert next(r for r in client.get("/requests", headers=COORD).json()["items"] if r["id"] == req["id"])["status"] == "pending"
+    client.post(f"/proposals/{new['id']}/approve", headers=COORD, json={"profile": "min_changes"})
+    assert not _open_alert_for(client, new["id"])
+    last = [x for x in client.get("/participants/P001/messages", headers=P001).json()["items"] if x["from"] == "coord"][-1]
+    assert last["text"].startswith("Fet: hem canviat")
+
+
+def test_withdrawing_closes_the_participant_pending_request_and_alert(client, engine):
+    req, p = _infeasible_request(client, engine)
+    assert client.post("/participants/P001/withdraw", headers=COORD, json={}).status_code == 200
+    assert client.get(f"/proposals/{p['id']}", headers=COORD).json()["status"] == "rejected"
+    assert not _open_alert_for(client, p["id"])
+    assert next(r for r in client.get("/requests", headers=COORD).json()["items"] if r["id"] == req["id"])["status"] == "rejected"

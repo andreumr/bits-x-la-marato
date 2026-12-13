@@ -136,7 +136,9 @@ async function rebutjaDe(m) {
   }
   estat = 'rejected'
   rebutjant = false
-  avis = `<div class="avis taronja"><p style="font-weight:800">Proposta rebutjada (${esc(m)}). Les agendes no han canviat.</p></div>`
+  avis = p.reason.type === 'request'
+    ? `<div class="avis taronja"><p style="font-weight:800">Sol·licitud rebutjada (${esc(m)}). La cita es queda com estava i el participant ha rebut el motiu al xat.</p></div>`
+    : `<div class="avis taronja"><p style="font-weight:800">Proposta rebutjada (${esc(m)}). Les agendes no han canviat.</p></div>`
   dibuixa()
 }
 function alertaCamp() { const c = document.getElementById('motiu'); c.style.borderColor = 'var(--vermell)'; c.placeholder = 'Escriu el motiu abans de rebutjar'; c.focus() }
@@ -184,7 +186,27 @@ function inviable() {
     </div>
     <section class="card"><p class="eyebrow">Opcions per valorar</p>
       <div class="graella-3" style="margin-top:14px">${inf.suggestions.map((s, i) => `<div style="border-radius:18px;padding:18px;background:${i === 0 ? 'var(--degradat)' : 'var(--fons)'}"><p style="font-size:16px;font-weight:800">${esc(s)}</p></div>`).join('')}</div>
-    </section>`
+    </section>
+    ${avis}
+    ${estat === 'pending' ? accionsInviable() : ''}`
+}
+
+// Què pot fer coordinació amb una proposta sense agenda vàlida
+function accionsInviable() {
+  const sol = p.reason.type === 'request'
+  const qui = (p.infeasibility.affected || [])[0]
+  const estudi = param('estudi') ? '&estudi=' + encodeURIComponent(param('estudi')) : ''
+  const motiu = rebutjant ? '<input id="motiu" aria-label="Motiu del rebuig" placeholder="Motiu (el rebrà el participant)" style="min-height:44px;border-radius:999px;border:1px solid var(--bruma);padding:0 16px;font:inherit;min-width:260px">' : ''
+  return `<div class="card fila" style="justify-content:space-between;padding:16px 20px;gap:12px">
+    <p class="muted" style="font-size:13px;max-width:520px">${sol
+      ? `Pots canviar les dades de ${esc(qui || 'el participant')} (rang de D0, disponibilitat) i tornar a calcular, retirar-lo de l'estudi si ja no pot continuar, o rebutjar la sol·licitud: la cita es queda com estava i ${esc(qui || 'el participant')} rep el motiu al xat.`
+      : "Si canvies alguna cosa (franges, rang de D0, disponibilitat), torna a planificar. Si no s'hi pot fer res, tanca l'avís."}</p>
+    <div class="fila">
+      ${sol && qui ? `<a class="btn" href="ruta.html?id=${encodeURIComponent(qui)}">Editar o retirar ${esc(qui)}</a>` : ''}
+      ${sol ? `<a class="btn" href="proposta.html?calc=req:${encodeURIComponent(p.reason.id)}${estudi}">Tornar a calcular</a>` : ''}
+      ${motiu}
+      <button class="btn${sol ? ' fosc' : ''}" onclick="rebutjar()">${rebutjant ? 'Confirmar' : sol ? 'Rebutjar la sol·licitud' : "Tancar l'avís"}</button>
+    </div></div>`
 }
 
 inicia(async () => {
