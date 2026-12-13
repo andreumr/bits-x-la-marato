@@ -360,7 +360,7 @@ def _xat(conn, pid: str) -> list[dict]:
     for r in repo.list_requests(conn, participant_id=pid):
         if r.get("origin") == "professional":
             continue  # la demana el professional (activitat no realitzada), no el participant
-        a = repo.get_appointment(conn, r["appointment_id"]) if r.get("appointment_id") else None
+        a = r.get("appointment_snapshot") or (repo.get_appointment(conn, r["appointment_id"]) if r.get("appointment_id") else None)
         items.append({"id": r["id"], "at": r["created_at"], "from": "participant", "kind": "message" if r["type"] == "question" else "request",
                       "type": r["type"], "text": r.get("message") or "", "status": r["status"], "proposal_id": r.get("proposal_id"),
                       "appointment": {"id": a["id"], "activity_name": a["activity_name"], "date": a["date"], "start": a["start"]} if a else None, "o": 0})

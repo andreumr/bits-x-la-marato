@@ -524,6 +524,12 @@ def incident_scenarios(conn) -> list[dict]:
 # --- sol·licituds
 def insert_request(conn, r: dict) -> dict:
     r = {**r, "id": r.get("id") or next_id(conn, "SOL")}
+    if r.get("appointment_id") and not r.get("appointment_snapshot"):
+        # La cita tal com era quan es va demanar: si després es mou, el missatge del participant no canvia
+        a = get_appointment(conn, r["appointment_id"])
+        if a:
+            r["appointment_snapshot"] = {"id": a["id"], "activity_name": a["activity_name"], "date": a["date"],
+                                         "start": a["start"], "end": a["end"]}
     conn.execute("INSERT INTO requests VALUES (?, ?, ?, ?, ?)",
                  (r["id"], r["participant_id"], r["status"], r["created_at"], dumps(r)))
     return r

@@ -421,3 +421,15 @@ def test_withdrawing_closes_the_participant_pending_request_and_alert(client, en
     assert client.get(f"/proposals/{p['id']}", headers=COORD).json()["status"] == "rejected"
     assert not _open_alert_for(client, p["id"])
     assert next(r for r in client.get("/requests", headers=COORD).json()["items"] if r["id"] == req["id"])["status"] == "rejected"
+
+
+def test_chat_shows_the_appointment_as_it_was_when_requested(client, engine):
+    """Després de moure la cita, el missatge del participant continua dient la data que demanava canviar."""
+    before = next(a for a in client.get("/participants/P001", headers=P001).json()["appointments"] if a["id"] == "AP002")
+    req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
+    pid = client.post(f"/requests/{req['id']}/propose", headers=COORD).json()["id"]
+    client.post(f"/proposals/{pid}/approve", headers=COORD, json={"profile": "min_changes"})
+    after = next(a for a in client.get("/participants/P001", headers=P001).json()["appointments"] if a["id"] == "AP002")
+    assert (after["date"], after["start"]) != (before["date"], before["start"])
+    msg = next(x for x in client.get("/participants/P001/messages", headers=P001).json()["items"] if x["id"] == req["id"])
+    assert (msg["appointment"]["date"], msg["appointment"]["start"]) == (before["date"], before["start"])
