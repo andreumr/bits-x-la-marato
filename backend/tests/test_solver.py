@@ -71,7 +71,8 @@ def test_e06_pet_blocked_is_explained(state):
     assert not core["feasible"]
     inf = core["infeasibility"]
     assert inf["blocking"] == {"resources": ["PET01"], "rules": ["R02-window-S"]}
-    assert len(inf["affected"]) == 10 and "1 de febrer al 31 de març" in inf["cause"]
+    # una incidència només replanifica qui ja té cites (a l'estat inicial, P001; a la demo, després de planificar, tots)
+    assert inf["affected"] == ["P001"] and "1 de febrer al 31 de març" in inf["cause"]
     assert inf["check"]["kind"] == "capacity"  # ho detecta la comprovació prèvia, sense executar el motor
 
 
@@ -157,3 +158,17 @@ def test_withdrawn_participant_is_never_planned(state):
     for alt in core["alternatives"]:
         assert alt["validation"]["ok"], alt["validation"]["violations"]
         assert {d["participant_id"] for d in alt["diff"]} == {"P002"}
+
+
+def test_request_only_replans_the_people_already_planned(state):
+    """Reprogramar una cita (sol·licitud del participant o activitat no realitzada) no planifica qui encara no té
+    cites: només la persona afectada i, si cal, les cites que ja tenen els altres."""
+    planned = {a["participant_id"] for a in state["appointments"] if a["status"] != "cancelled"}
+    assert planned == {"P001"}  # a l'estat inicial només P001 té cites
+    ap = next(a for a in state["appointments"] if a["participant_id"] == "P001" and a["activity_id"] == "A05")
+    core = propose(state, {"type": "request", "id": "SOL-X", "text": "x"}, request={"appointment_id": ap["id"]},
+                   time_limit_s=10)
+    assert core["feasible"], core.get("infeasibility")
+    for alt in core["alternatives"]:
+        assert {d["participant_id"] for d in alt["diff"]} <= planned, alt["diff"][:3]
+        assert not [d for d in alt["diff"] if d["action"] == "create" and d["participant_id"] != "P001"]

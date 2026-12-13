@@ -5,6 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AssaigHub · Professional</title>
 <link rel="stylesheet" href="estils.css">
+<style>
+  .camp { width: 100%; min-height: 42px; border-radius: 12px; border: 1px solid var(--bruma); padding: 8px 12px; font: inherit; background: #fff; }
+  textarea.camp { min-height: 84px; resize: vertical; line-height: 1.45; }
+  .camp:disabled { background: var(--fons-suau); color: var(--text); }
+  .etiq { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .etiq .obl { color: var(--vermell); margin-left: 3px; }
+  .ajuda { font-size: 12px; margin-top: 4px; }
+  .graella-camps { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 18px; margin-top: 16px; }
+  .graella-camps .ample { grid-column: 1 / -1; }
+  .taula { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .taula th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-suau); padding: 6px 8px; }
+  .taula td { padding: 6px 8px; border-top: 1px solid var(--linia); vertical-align: top; }
+  .taula .camp { min-height: 36px; padding: 6px 10px; }
+  .estat-btn { min-height: 38px; padding: 0 16px; }
+  .opcio { min-height: 36px; padding: 0 16px; border: 1px solid var(--bruma); cursor: pointer; }
+  .opcio.fosc { border-color: var(--marino); }
+  .guio li { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+  @media print {
+    .side, .noprint { display: none !important; }
+    .app { display: block !important; }
+    .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    .camp { border: 0; padding: 0; min-height: 0; }
+    body { background: #fff; }
+  }
+</style>
 </head>
 <body data-rol="professional">
 <div class="app">
@@ -14,27 +39,47 @@
 <script src="dades.js"></script>
 <script src="comu.js"></script>
 <script>
-// Professional: la seva agenda del dia i què toca a cada visita. Marca les cites com a fetes.
+// Professional: agenda del dia per secció i, per a cada visita, el registre: guió, camps obligatoris i condicionals,
+// continuïtat (dades prèvies, AE actius, medicació, puntuacions), curs clínic i retorn a gestió.
 fixaRol('professional', 'professional')
 const ICONA = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
-let cites = [], recursos = [], seccio = '', dataTriada = '', avis = ''
 const NOM_SECCIO = { neurologia: 'Neurologia', neuropsicologia: 'Neuropsicologia', infermeria: 'Infermeria', imatge: 'Imatge' }
+let cites = [], recursos = [], registres = [], seccio = param('section') || '', dataTriada = '', avis = ''
+let vista = null, model = null, efectes = null, desant = false   // registre obert
 
-const deLaSeccio = (a) => a.resource_ids.some((id) => recursos.find((r) => r.id === id)?.section === seccio)
-const delDia = () => cites.filter((a) => a.date === dataTriada && a.status !== 'cancelled' && deLaSeccio(a)).sort((a, b) => a.start.localeCompare(b.start))
+// Una cita és de la secció del seu primer recurs amb secció (el mateix criteri que fa servir el registre)
+const seccioDe = (a) => a.resource_ids.map((id) => recursos.find((r) => r.id === id)?.section).find(Boolean)
+const deLaSeccio = (a) => seccioDe(a) === seccio
+const urlReg = (pid, v, accio = '') => `/participants/${encodeURIComponent(pid)}/visits/${encodeURIComponent(v)}/record${accio ? '/' + accio : ''}?section=${seccio}`
 
-async function carregaTot() {
-  const r = await Promise.all([apiRol('GET', '/appointments'), apiRol('GET', '/resources')])
-  cites = r[0].items; recursos = r[1].items
+/* ---------------- agenda ---------------- */
+async function carregaAgenda() {
+  const r = await Promise.all([apiRol('GET', '/appointments'), apiRol('GET', '/resources'), apiRol('GET', '/visit-records')])
+  cites = r[0].items; recursos = r[1].items; registres = r[2].items
   if (!seccio) seccio = recursos.find((x) => x.section)?.section || 'neurologia'
   if (!dataTriada) {
     const avui = D.meta.today
-    dataTriada = cites.filter((a) => a.date >= avui && deLaSeccio(a)).map((a) => a.date).sort()[0] || avui
+    dataTriada = cites.filter((a) => a.date >= avui && deLaSeccio(a) && a.status !== 'cancelled').map((a) => a.date).sort()[0] || avui
   }
 }
 
-function dibuixa() {
-  const llista = delDia(), seccions = [...new Set(recursos.map((r) => r.section).filter(Boolean))]
+function visitesDelDia() {
+  const grups = {}
+  cites.filter((a) => a.date === dataTriada && a.status !== 'cancelled' && deLaSeccio(a)).forEach((a) => {
+    const k = a.participant_id + '|' + a.visit_id
+    ;(grups[k] ||= { pid: a.participant_id, visit: a.visit_id, cites: [] }).cites.push(a)
+  })
+  return Object.values(grups).map((g) => ({ ...g, cites: g.cites.sort((a, b) => a.start.localeCompare(b.start)) }))
+    .sort((a, b) => a.cites[0].start.localeCompare(b.cites[0].start))
+}
+
+function estatRegistre(pid, v) {
+  const r = registres.find((x) => x.participant_id === pid && x.visit_id === v && x.section === seccio)
+  return !r ? '<span class="chip gris">Sense registre</span>' : r.status === 'validated' ? '<span class="chip verd">✓ Registre validat</span>' : '<span class="chip taronja">Esborrany</span>'
+}
+
+function dibuixaAgenda() {
+  const llista = visitesDelDia(), seccions = [...new Set(recursos.map((r) => r.section).filter(Boolean))]
   pinta(`
     <section class="hero"><p class="eyebrow">Professional</p>
       <h1 class="titol" style="margin-top:10px">La meva agenda · <b style="font-weight:800">${diaLlarg(dataTriada)}</b></h1>
@@ -45,30 +90,220 @@ function dibuixa() {
         <span class="muted" style="font-size:13px;margin-left:8px">Sóc de:</span>
         ${seccions.map((s) => `<button class="chip ${s === seccio ? 'fosc' : 'blanc'}" onclick="seccio='${s}';dibuixa()">${NOM_SECCIO[s] || s}</button>`).join('')}</div></section>
     ${avis ? `<div class="avis blau"><p style="flex:1">${avis}</p><button class="btn blanc" onclick="avis='';dibuixa()">Entesos</button></div>` : ''}
-    <section class="card"><p class="eyebrow">${llista.length} ${llista.length === 1 ? 'cita' : 'cites'}</p>
-      ${llista.map((a) => `<div class="llista-fila">
-          <div style="min-width:104px"><b style="font-size:18px">${a.start}</b><span class="muted" style="display:block;font-size:12px">fins ${a.end}</span></div>
-          <div style="flex:1"><p style="font-size:15px;font-weight:700">${esc(a.activity_name)}</p>
-            <p class="muted" style="font-size:13px;margin-top:2px">${esc(a.participant_id)} · visita ${esc(a.visit_id)} · ${esc(a.location?.room || '')}${a.provisional ? ' · provisional' : ''}</p></div>
-          ${a.status === 'done' ? '<span class="chip verd">✓ Feta</span>' : `<button class="btn fosc" onclick="feta('${a.id}')">Marcar com a feta</button>`}</div>`).join('') || '<p class="buit">Cap cita per a aquesta secció aquest dia.</p>'}</section>`)
+    <section class="card"><p class="eyebrow">${llista.length} ${llista.length === 1 ? 'visita' : 'visites'} · ${NOM_SECCIO[seccio] || seccio}</p>
+      ${llista.map((g) => `<div class="llista-fila">
+          <div style="min-width:104px"><b style="font-size:18px">${g.cites[0].start}</b><span class="muted" style="display:block;font-size:12px">fins ${g.cites[g.cites.length - 1].end}</span></div>
+          <div style="flex:1"><p style="font-size:15px;font-weight:700">${esc(g.pid)} · visita ${esc(g.visit)}</p>
+            <p class="muted" style="font-size:13px;margin-top:2px">${g.cites.map((a) => `${a.start} ${esc(a.activity_name)}${a.status === 'done' ? ' ✓' : ''}`).join(' · ')}</p></div>
+          ${estatRegistre(g.pid, g.visit)}
+          <a class="btn fosc" href="professional.html?pid=${encodeURIComponent(g.pid)}&visit=${encodeURIComponent(g.visit)}&section=${seccio}">Obrir el registre</a></div>`).join('') || '<p class="buit">Cap visita per a aquesta secció aquest dia.</p>'}</section>`)
 }
 
 function mou(n) {
-  const dies = [...new Set(cites.filter(deLaSeccio).map((a) => a.date))].sort()
+  const dies = [...new Set(cites.filter((a) => deLaSeccio(a) && a.status !== 'cancelled').map((a) => a.date))].sort()
   const seg = n > 0 ? dies.find((d) => d > dataTriada) : [...dies].reverse().find((d) => d < dataTriada)
   dataTriada = seg || sumaDies(dataTriada, n); dibuixa()
 }
-async function feta(id) {
-  try { await apiRol('POST', `/appointments/${id}/done`); avis = 'Cita marcada com a feta.'; await carregaTot() }
-  catch (e) { avis = `No s'ha pogut marcar: ${esc(e.message)}` }
+
+/* ---------------- registre d'una visita ---------------- */
+async function obreRegistre() {
+  vista = await apiRol('GET', urlReg(param('pid'), param('visit')))
+  model = JSON.parse(JSON.stringify({ activities: vista.record.activities, adverse_events: vista.record.adverse_events, medications: vista.record.medications, course: vista.record.course || '' }))
+}
+const validat = () => vista.record.status === 'validated'
+const ae = () => vista.template.sections.some((s) => s.blocks.includes('adverse_events'))
+const meds = () => vista.template.sections.some((s) => s.blocks.includes('medications'))
+
+function toca(x, vals) {
+  const w = x.when
+  return !w || !('field' in w) || vals[w.field] === w.equals
+}
+
+function campHtml(aid, x, vals, prev) {
+  const v = vals[x.id], dis = validat() ? 'disabled' : ''
+  const on = `data-a="${aid}" data-f="${x.id}"`
+  let input
+  if (x.type === 'bool') input = `<div class="fila" style="gap:6px">${[[true, 'Sí'], [false, 'No']].map(([b, l]) => `<button class="chip opcio ${v === b ? 'fosc' : 'blanc'}" ${dis} onclick="posa('${aid}','${x.id}',${b})">${l}</button>`).join('')}</div>`
+  else if (x.type === 'select') input = `<select class="camp" ${on} ${dis} onchange="posa('${aid}','${x.id}',this.value)"><option value="">—</option>${x.options.map((o) => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+  else if (x.type === 'textarea') input = `<textarea class="camp" ${on} ${dis} oninput="escriu(this)">${esc(v ?? '')}</textarea>`
+  else input = `<input class="camp" ${on} ${dis} type="${x.type === 'number' ? 'number' : x.type === 'date' ? 'date' : x.type === 'time' ? 'time' : 'text'}" value="${esc(v ?? '')}" ${x.min !== undefined ? `min="${x.min}"` : ''} ${x.max !== undefined ? `max="${x.max}"` : ''} step="any" oninput="escriu(this)">`
+  const p = prev?.[x.id]
+  return `<div class="${x.type === 'textarea' ? 'ample' : ''}"><label class="etiq">${esc(x.label)}${x.unit ? ` <span class="muted" style="font-weight:400">(${esc(x.unit)})</span>` : ''}${x.required ? '<span class="obl">*</span>' : ''}</label>${input}
+    ${x.hint ? `<p class="muted ajuda">${esc(x.hint)}</p>` : ''}${p ? `<p class="muted ajuda">Darrer valor: <b>${esc(p.value === true ? 'Sí' : p.value === false ? 'No' : p.value)}</b> (visita ${esc(p.visit_id)})</p>` : ''}</div>`
+}
+
+function seccioHtml(s) {
+  const st = model.activities[s.activity_id] ||= { status: null, values: {} }
+  st.values ||= {}
+  const cita = vista.appointments[s.activity_id], dis = validat() ? 'disabled' : ''
+  const prev = vista.continuity.previous[s.activity_id]
+  return `<section class="card">
+    <div class="fila" style="justify-content:space-between;align-items:flex-start">
+      <div><p class="eyebrow">${esc(s.activity_id)} · ${esc(s.service || '')}${s.duration_min ? ' · ' + s.duration_min + ' min' : ''}</p>
+        <h2 style="margin-top:6px;font-size:20px">${esc(s.name)}</h2>
+        <p class="muted" style="font-size:13px;margin-top:4px">${cita ? `Cita: ${dia(cita.date)} · ${cita.start}–${cita.end}${cita.status === 'done' ? ' · feta' : ''}` : 'Sense cita programada per a aquesta activitat'}</p></div>
+      <div class="fila noprint" style="gap:6px">
+        <button class="btn estat-btn ${st.status === 'done' ? 'fosc' : ''}" ${dis} onclick="estat('${s.activity_id}','done')">Feta</button>
+        <button class="btn estat-btn ${st.status === 'not_done' ? 'fosc' : ''}" ${dis} onclick="estat('${s.activity_id}','not_done')">No s'ha pogut fer</button></div></div>
+    <details class="noprint" style="margin-top:12px" ${st.status ? '' : 'open'}><summary style="cursor:pointer;font-size:13px;font-weight:700">Guió per al professional</summary>
+      <ul class="guio" style="margin-top:6px;padding-left:18px">${s.script.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>
+    ${st.status === 'not_done' ? `<div class="graella-camps">
+        <div><label class="etiq">Motiu<span class="obl">*</span></label><select class="camp" ${dis} onchange="motiu('${s.activity_id}','reason',this.value)"><option value="">—</option>${vista.template.not_done_reasons.map((r) => `<option value="${r.id}" ${st.reason === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></div>
+        <div class="ample"><label class="etiq">Què ha passat</label><textarea class="camp" ${dis} oninput="motiu('${s.activity_id}','reason_text',this.value,true)">${esc(st.reason_text || '')}</textarea>
+          <p class="muted ajuda">En validar, coordinació rep una sol·licitud per tornar-la a programar (el motor proposa alternatives).</p></div></div>`
+      : st.status === 'done' ? `<div class="graella-camps">${s.fields.filter((x) => toca(x, st.values)).map((x) => campHtml(s.activity_id, x, st.values, prev)).join('')}</div>`
+      : `<p class="avis blau noprint" style="margin-top:12px;font-size:13px">Quan acabis, tria <b>Feta</b> per omplir els resultats (${s.fields.length} ${s.fields.length === 1 ? 'camp' : 'camps'}: ${esc(s.fields.slice(0, 4).map((x) => x.label).join(', '))}${s.fields.length > 4 ? '…' : ''}) o <b>No s'ha pogut fer</b> per indicar-ne el motiu.</p>`}
+  </section>`
+}
+
+function continuitatHtml() {
+  const c = vista.continuity
+  const aes = c.adverse_events.active, res = c.adverse_events.resolved
+  const notes = []
+  if (c.earlier_visits.length) notes.push(`Visites anteriors registrades: ${c.earlier_visits.map((v) => `${esc(v.visit_id)} (${NOM_SECCIO[v.section] || v.section})`).join(', ')}.`)
+  else notes.push('És el primer registre d\'aquest participant.')
+  return `<section class="card"><p class="eyebrow">Continuïtat de la informació</p>
+    <p class="muted" style="margin-top:8px;font-size:13px">${notes.join(' ')}</p>
+    <div class="graella-3" style="margin-top:14px">
+      <div><p style="font-weight:800;font-size:14px">Esdeveniments adversos actius</p>
+        ${aes.length ? aes.map((a) => `<p style="font-size:13px;margin-top:6px"><span class="chip ${a.severity === 'Greu' ? 'vermell-suau' : 'taronja'}">${esc(a.severity || '')}</span> ${esc(a.term)} · des de ${curt(a.onset)}</p>`).join('') : '<p class="muted" style="font-size:13px;margin-top:6px">Cap.</p>'}
+        ${res.length ? `<p class="muted" style="font-size:12px;margin-top:8px">Resolts (historial): ${res.map((a) => `${esc(a.term)} (${curt(a.resolved_on)})`).join(', ')}</p>` : ''}</div>
+      <div><p style="font-weight:800;font-size:14px">Medicació concomitant</p>
+        ${c.medications.active.length ? c.medications.active.map((m) => `<p style="font-size:13px;margin-top:6px">${esc(m.name)}${m.dose ? ' · ' + esc(m.dose) : ''}</p>`).join('') : '<p class="muted" style="font-size:13px;margin-top:6px">Cap registrada.</p>'}</div>
+      <div><p style="font-weight:800;font-size:14px">Resultats</p>
+        ${c.pending_results.length ? c.pending_results.map((p) => `<p style="font-size:13px;margin-top:6px"><span class="chip ${p.status === 'pending' ? 'taronja' : 'verd'}">${p.status === 'pending' ? 'Pendent' : 'Disponible'}</span> ${esc(p.label)} (${esc(p.visit_id)}) · ${curt(p.ready_on)} ${p.ready_at}</p>`).join('') : '<p class="muted" style="font-size:13px;margin-top:6px">Cap resultat pendent.</p>'}</div>
+    </div>
+    ${c.scores.length ? `<p style="font-weight:800;font-size:14px;margin-top:16px">Puntuacions neuropsicològiques anteriors</p>
+      <table class="taula"><tr><th>Visita</th><th>MMSE</th><th>MoCA</th><th>FCSRT</th><th>CDR</th></tr>
+      ${c.scores.map((s) => `<tr><td>${esc(s.visit_id)}</td><td>${esc(s.mmse ?? '—')}</td><td>${esc(s.moca ?? '—')}</td><td>${esc(s.fcsrt ?? '—')}</td><td>${esc(s.cdr ?? '—')}</td></tr>`).join('')}</table>` : ''}
+  </section>`
+}
+
+function aeHtml() {
+  const dis = validat() ? 'disabled' : '', t = vista.template
+  return `<section class="card"><p class="eyebrow">Esdeveniments adversos</p>
+    <p class="muted" style="font-size:13px;margin-top:6px">Els actius vénen de visites anteriors. Resol-los quan toqui (es conserven a l'historial) o afegeix-ne de nous: coordinació en rep un avís.</p>
+    <table class="taula"><tr><th>Descripció</th><th>Inici</th><th>Gravetat</th><th>Relació</th><th>Estat</th><th>Resolt el</th><th class="noprint"></th></tr>
+    ${model.adverse_events.map((a, i) => `<tr>
+      <td><input class="camp" ${dis} value="${esc(a.term || '')}" oninput="ae_(${i},'term',this.value,true)" placeholder="p. ex. Cefalea"></td>
+      <td><input class="camp" ${dis} type="date" value="${esc(a.onset || '')}" oninput="ae_(${i},'onset',this.value,true)"></td>
+      <td><select class="camp" ${dis} onchange="ae_(${i},'severity',this.value)"><option value="">—</option>${t.ae_severity.map((o) => `<option ${a.severity === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
+      <td><select class="camp" ${dis} onchange="ae_(${i},'relation',this.value)"><option value="">—</option>${t.ae_relation.map((o) => `<option ${a.relation === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
+      <td><select class="camp" ${dis} onchange="ae_(${i},'status',this.value)"><option value="active" ${a.status !== 'resolved' ? 'selected' : ''}>Actiu</option><option value="resolved" ${a.status === 'resolved' ? 'selected' : ''}>Resolt</option></select></td>
+      <td>${a.status === 'resolved' ? `<input class="camp" ${dis} type="date" value="${esc(a.resolved_on || '')}" oninput="ae_(${i},'resolved_on',this.value,true)">` : '<span class="muted">—</span>'}</td>
+      <td class="noprint">${!a.id && !validat() ? `<button class="chip blanc" onclick="model.adverse_events.splice(${i},1);dibuixa()">Treure</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Cap esdeveniment advers.</td></tr>'}</table>
+    ${validat() ? '' : `<button class="btn noprint" style="margin-top:12px" onclick="model.adverse_events.push({status:'active',onset:vista.date||''});dibuixa()">+ Afegir esdeveniment advers</button>`}</section>`
+}
+
+function medsHtml() {
+  const dis = validat() ? 'disabled' : ''
+  return `<section class="card"><p class="eyebrow">Medicació concomitant</p>
+    <table class="taula"><tr><th>Fàrmac</th><th>Dosi i pauta</th><th>Estat</th><th class="noprint"></th></tr>
+    ${model.medications.map((m, i) => `<tr>
+      <td><input class="camp" ${dis} value="${esc(m.name || '')}" oninput="med_(${i},'name',this.value,true)"></td>
+      <td><input class="camp" ${dis} value="${esc(m.dose || '')}" oninput="med_(${i},'dose',this.value,true)"></td>
+      <td><select class="camp" ${dis} onchange="med_(${i},'status',this.value)"><option value="active" ${m.status !== 'stopped' ? 'selected' : ''}>Vigent</option><option value="stopped" ${m.status === 'stopped' ? 'selected' : ''}>Suspesa</option></select></td>
+      <td class="noprint">${!m.id && !validat() ? `<button class="chip blanc" onclick="model.medications.splice(${i},1);dibuixa()">Treure</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Cap medicació registrada.</td></tr>'}</table>
+    ${validat() ? '' : `<button class="btn noprint" style="margin-top:12px" onclick="model.medications.push({status:'active'});dibuixa()">+ Afegir medicació</button>`}</section>`
+}
+
+function cursHtml() {
+  const falta = vista.missing || []
+  return `<section class="card"><div class="fila" style="justify-content:space-between"><p class="eyebrow">Curs clínic</p>
+      ${validat() ? '' : '<button class="btn noprint" onclick="esborrany()">Generar l\'esborrany a partir de la plantilla</button>'}</div>
+    <textarea class="camp" style="min-height:180px;margin-top:12px" ${validat() ? 'disabled' : ''} oninput="model.course=this.value">${esc(model.course)}</textarea>
+    <p class="muted ajuda">L'esborrany es genera amb el que has registrat. Revisa'l i edita'l abans de validar: el text validat és el teu.</p>
+    ${!validat() && falta.length ? `<div class="avis taronja noprint" style="margin-top:14px"><div><p style="font-weight:800">Abans de validar falta:</p>${falta.map((m) => `<p style="font-size:13px;margin-top:4px">· ${esc(m)}</p>`).join('')}</div></div>` : ''}
+    <div class="fila noprint" style="justify-content:flex-end;margin-top:16px">
+      ${validat() ? `<button class="btn" onclick="esmena()">Esmenar el registre</button>` : `<button class="btn" ${desant ? 'disabled' : ''} onclick="desa()">Desar l'esborrany</button>
+        <button class="btn fosc" ${desant ? 'disabled' : ''} onclick="valida()">Validar i tornar a gestió</button>`}</div></section>`
+}
+
+function efectesHtml() {
+  if (!efectes) return ''
+  const e = efectes, f = []
+  if (e.done_appointments.length) f.push(`${e.done_appointments.length} ${e.done_appointments.length === 1 ? 'cita marcada com a feta' : 'cites marcades com a fetes'}.`)
+  e.replan_requests.forEach((r) => f.push(`Coordinació ha rebut una sol·licitud per reprogramar: ${esc(r.message)}`))
+  e.new_adverse_events.forEach((a) => f.push(`Avís a coordinació: nou esdeveniment advers «${esc(a.term)}».`))
+  e.pending_results.forEach((p) => f.push(`Queda pendent el ${esc(p.label)}, disponible el ${curt(p.ready_on)} a les ${p.ready_at}.`))
+  return `<div class="avis blau"><span class="punt"></span><div style="flex:1"><p style="font-weight:800">Registre validat · tornat a gestió</p>${f.map((t) => `<p style="font-size:13px;margin-top:4px">${t}</p>`).join('')}</div></div>`
+}
+
+function dibuixaRegistre() {
+  const t = vista.template, r = vista.record
+  const estat = validat() ? `<span class="chip verd">✓ Validat ${r.validated_at ? '· ' + curt(r.validated_at.slice(0, 10)) + ' ' + r.validated_at.slice(11, 16) : ''}</span>` : '<span class="chip taronja">Esborrany</span>'
+  pinta(`
+    <div class="noprint">${tornar('professional.html?section=' + seccio, 'La meva agenda')}</div>
+    <section class="hero"><div class="fila" style="gap:8px"><span class="chip blanc">${esc(t.study_id)} · protocol ${esc(t.protocol_version || '')}</span>${estat}</div>
+      <h1 class="titol" style="margin-top:12px">${esc(vista.record.participant_id)} · <b>${esc(t.visit_name)} (${esc(t.visit_id)})</b></h1>
+      <p style="margin-top:8px;font-size:15px">${esc(t.section_name)}${vista.date ? ' · ' + diaLlarg(vista.date) : ''}</p>
+      <div class="fila noprint" style="margin-top:14px"><button class="btn blanc" onclick="window.print()">Imprimir</button></div></section>
+    <p class="avis taronja" style="font-size:13px">${esc(vista.simulation)}</p>
+    ${avis ? `<div class="avis vermell noprint"><p style="flex:1">${avis}</p><button class="btn blanc" onclick="avis='';dibuixa()">Entesos</button></div>` : ''}
+    ${efectesHtml()}
+    ${validat() ? '' : `<section class="card noprint"><p class="eyebrow">Com es fa el registre</p>
+      <div class="graella-3" style="margin-top:12px">
+        <div><p style="font-weight:800">1 · Fes cada activitat</p><p class="muted" style="font-size:13px;margin-top:4px">Cada una porta el seu guió (instruccions del protocol i què cal registrar).</p></div>
+        <div><p style="font-weight:800">2 · Registra el resultat</p><p class="muted" style="font-size:13px;margin-top:4px">«Feta» obre els camps (* obligatoris). Si no s'ha pogut fer bé, «No s'ha pogut fer» i el motiu: coordinació la reprogramarà.</p></div>
+        <div><p style="font-weight:800">3 · Curs clínic i validació</p><p class="muted" style="font-size:13px;margin-top:4px">Genera l'esborrany, revisa'l i valida: les cites queden fetes i la gestió s'actualitza.</p></div></div></section>`}
+    ${continuitatHtml()}
+    ${t.sections.map(seccioHtml).join('')}
+    ${ae() ? aeHtml() : ''}
+    ${meds() ? medsHtml() : ''}
+    ${(r.amendments || []).length ? `<section class="card"><p class="eyebrow">Esmenes</p>${r.amendments.map((a) => `<p style="font-size:13px;margin-top:6px">${curt(a.at.slice(0, 10))} ${a.at.slice(11, 16)} · ${esc(a.reason)}</p>`).join('')}</section>` : ''}
+    ${cursHtml()}`)
+}
+
+/* ---- edició del model ---- */
+function posa(a, f, v) { model.activities[a].values[f] = v; dibuixa() }
+function escriu(el) { const st = model.activities[el.dataset.a]; st.values[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value }
+function estat(a, s) { model.activities[a] = { ...model.activities[a], status: s }; dibuixa() }
+function motiu(a, k, v, sense) { model.activities[a][k] = v; if (!sense) dibuixa() }
+function ae_(i, k, v, sense) { model.adverse_events[i] = { ...model.adverse_events[i], [k]: v, touched: true }; if (!sense) dibuixa() }
+function med_(i, k, v, sense) { model.medications[i] = { ...model.medications[i], [k]: v, touched: true }; if (!sense) dibuixa() }
+
+async function envia(metode, accio) {
+  desant = true; dibuixa()
+  try { return await apiRol(metode, urlReg(param('pid'), param('visit'), accio), model) }
+  finally { desant = false }
+}
+async function esborrany() {
+  try { model.course = (await envia('POST', 'draft')).course } catch (e) { avis = esc(e.message) }
   dibuixa()
 }
+async function desa() {
+  try { vista = await envia('PUT'); avis = '' } catch (e) { avis = `No s'ha pogut desar: ${esc(e.message)}` }
+  dibuixa()
+}
+async function valida() {
+  try {
+    const r = await envia('POST', 'validate')
+    efectes = r.effects; vista = r; avis = ''
+    model = JSON.parse(JSON.stringify({ activities: r.record.activities, adverse_events: r.record.adverse_events, medications: r.record.medications, course: r.record.course }))
+  } catch (e) {
+    const falta = e.details?.missing
+    if (falta) vista.missing = falta
+    avis = falta ? 'Encara falten dades: les tens llistades al final, al costat del curs clínic.' : `No s'ha pogut validar: ${esc(e.message)}`
+  }
+  dibuixa(); window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function esmena() {
+  const m = prompt("Motiu de l'esmena (queda a l'historial):")
+  if (!m || !m.trim()) return
+  try { vista = await apiRol('POST', urlReg(param('pid'), param('visit'), 'reopen'), { reason: m }); efectes = null; model.course = vista.record.course || '' }
+  catch (e) { avis = esc(e.message) }
+  dibuixa()
+}
+
+function dibuixa() { vista ? dibuixaRegistre() : dibuixaAgenda() }
 
 inicia(async () => {
   if (!EN_LINIA) { pinta('<p class="muted">Aquesta vista necessita el servidor: executa <b>make demo</b> i obre http://localhost:8000/professional.html</p>'); return }
   await carrega({ meta: '/meta' })
-  await carregaTot()
   lateralRol('La meva agenda', ICONA)
+  if (param('pid') && param('visit') && seccio) {
+    try { await obreRegistre() } catch (e) { pinta(`${tornar('professional.html?section=' + seccio, 'La meva agenda')}<section class="card"><p class="eyebrow">No hi ha res a registrar</p><p style="margin-top:10px;font-size:15px">${esc(e.message)}</p><p class="muted" style="margin-top:8px;font-size:13px">Les activitats de cada visita, les seves instruccions i els camps de resultat es defineixen al protocol de l'estudi (pas 3, «Registre del professional»).</p></section>`); return }
+  } else await carregaAgenda()
   dibuixa()
 })
 </script>

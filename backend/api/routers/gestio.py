@@ -358,6 +358,8 @@ def _xat(conn, pid: str) -> list[dict]:
     """Tot el que s'han dit: missatges, sol·licituds de cita i avisos automàtics, en ordre."""
     items = []
     for r in repo.list_requests(conn, participant_id=pid):
+        if r.get("origin") == "professional":
+            continue  # la demana el professional (activitat no realitzada), no el participant
         a = repo.get_appointment(conn, r["appointment_id"]) if r.get("appointment_id") else None
         items.append({"id": r["id"], "at": r["created_at"], "from": "participant", "kind": "message" if r["type"] == "question" else "request",
                       "type": r["type"], "text": r.get("message") or "", "status": r["status"], "proposal_id": r.get("proposal_id"),

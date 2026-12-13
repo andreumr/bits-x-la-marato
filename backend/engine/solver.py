@@ -58,8 +58,19 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
         incidents.apply_request(work, request["appointment_id"])
 
     active = _active(work)
-    pids = [p for p in participant_ids if p in active] if participant_ids else active  # mai un retirat
     initial = reason["type"] == "initial_plan"
+    if participant_ids:
+        pids = [p for p in participant_ids if p in active]  # mai un retirat
+    elif initial:
+        pids = active
+    else:
+        # Replanificar (incidència, sol·licitud, canvi de franges, activitat no realitzada) només toca qui ja té
+        # cites: qui encara està pendent de planificar no entra, ni d'aquest estudi ni dels altres.
+        planned = {a["participant_id"] for a in work["appointments"] if a["status"] != "cancelled"}
+        if request:
+            planned.add(next((a["participant_id"] for a in work["appointments"]
+                              if a["id"] == request["appointment_id"]), None))
+        pids = [p for p in active if p in planned]
 
     planner = _Planner(work, pids, progress)
     # passos previstos: prèvies + 3 perfils × (dies, espera) + seguiments de cada participant × 3 + validar × 3

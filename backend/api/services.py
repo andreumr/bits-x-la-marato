@@ -283,6 +283,10 @@ def _request_reply(conn, p: dict, req: dict, outcome: str) -> str | None:
     res = p.get("resolved") or {}
     if res.get("by") == "system":
         return None
+    if req.get("origin") == "professional":
+        # Activitat no realitzada: el participant només ha de saber la nova cita (si es reprograma)
+        if outcome != "resolved":
+            return None
     appt = repo.get_appointment(conn, req.get("appointment_id") or "")
     what = f"la cita de {appt['activity_name']} del {human_date(appt['date'])}" if appt else "la teva cita"
     verb = "anul·lar" if req.get("type") == "cancel" else "canviar"
@@ -295,6 +299,9 @@ def _request_reply(conn, p: dict, req: dict, outcome: str) -> str | None:
     alt = next((a for a in p.get("alternatives", []) if a["profile"] == res.get("profile")), None)
     new = next((d["after"] for d in (alt or {}).get("diff", [])
                 if d.get("appointment_id") == req.get("appointment_id") and d.get("after")), None)
+    if new and req.get("origin") == "professional":
+        return (f"Cal repetir {what}, que no s'ha pogut fer correctament. "
+                f"La nova cita és el {human_date(new['date'])} a les {new['start']}.")
     if new:
         return f"Fet: hem canviat {what}. Ara és el {human_date(new['date'])} a les {new['start']}."
     return f"Hem resolt la teva sol·licitud per {verb} {what}. Consulta les teves cites per veure com queden."
