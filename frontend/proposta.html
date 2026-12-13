@@ -223,6 +223,14 @@ inicia(async () => {
   id = id || D.proposals_pending.items[0]?.id
   if (EN_LINIA && id) await carrega({ ['proposal_' + id]: '/proposals/' + id })
   p = proposta(id)
+  // Proposta viable pendent: s'obre sobre el calendari de Planificar (arrossegar, comparar alternatives i validar allà)
+  if (EN_LINIA && p && p.feasible && p.status === 'pending' && !param('detall')) {
+    const pid = p.alternatives[0]?.diff?.[0]?.participant_id
+    let est = param('estudi')
+    for (const e of est ? [] : D.studies.items) { try { if ((await api('GET', `/studies/${e.id}/participants`)).items.some((x) => x.id === pid)) { est = e.id; break } } catch (x) { /* res */ } }
+    est = est || D.studies.items[0].id
+    location.replace(`planificar.html?id=${encodeURIComponent(est)}&proposta=${encodeURIComponent(p.id)}`); return
+  }
   perfil = p && p.feasible ? (p.alternatives.find((a) => a.recommended) || p.alternatives[0]).profile : null
   estat = p ? p.status : null
   lateral(param('estudi') ? 'estudis' : 'propostes')

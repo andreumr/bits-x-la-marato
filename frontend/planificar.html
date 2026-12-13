@@ -513,6 +513,20 @@ inicia(async () => {
   setm = dilluns(primera || D.meta.today)
   await carregaCal(setm)
   lateral('estudis')
+  // Proposta que ve d'un avís: s'obre sobre el calendari (es pot moure, comparar alternatives i validar igual que aquí)
+  if (param('proposta') && EN_LINIA) {
+    try {
+      const p = await api('GET', '/proposals/' + param('proposta'))
+      if (p.status === 'pending' && p.feasible) {
+        const alt = p.alternatives.find((x) => x.recommended) || p.alternatives[0]
+        prop = { id: p.id, proposta: p, profile: alt.profile, cancelades: [] }
+        aplicaProposta()
+        const dates = altActual().diff.map((x) => x.after?.date || x.before?.date).filter(Boolean).sort()
+        if (dates[0]) { setm = dilluns(dates[0]); await carregaCal(setm) }
+        if (externes.some((c) => c.motor) || prop.cancelades.some((c) => c.extern)) altres = 'canvis'
+      } else missatge = 'Aquesta proposta ja no està pendent.'
+    } catch (e) { missatge = 'No he pogut obrir la proposta: ' + esc(e.message) }
+  }
   dibuixa(); revalida()   // un esborrany desat al navegador també es valida
 })
 
