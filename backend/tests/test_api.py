@@ -139,7 +139,9 @@ def test_slots_dry_run_and_pending(client, engine):
     assert client.put("/resources/RM01/slots", headers=sec, json=body).status_code == 403  # no és seva
 
     r = client.put("/resources/NEU01/slots", headers=sec, json=body).json()
-    assert r["saved"] is False and r["proposal_id"]
+    # arriba a coordinació a l'instant com a avís; les alternatives es calculen quan coordinació l'obre
+    assert r["saved"] is False and r["proposal_id"] is None and r["request_id"]
+    assert client.post(f"/alerts/{r['request_id']}/propose", headers=COORD).json()["id"].startswith("PR")
     cal = client.get("/resources/calendar?from=2027-02-01&to=2027-02-01&group=NEU", headers=COORD).json()
     neu01 = next(x for x in cal["resources"] if x["id"] == "NEU01")
     assert neu01["slots"][0]["start"] == "08:00"  # encara no s'ha aplicat
@@ -235,7 +237,8 @@ def test_e10_change_without_engine_reaches_inbox(client):
 
 def test_e10_change_with_engine_and_approve(client, engine):
     req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
-    assert req["proposal_id"]
+    assert req["proposal_id"] is None  # coordinació calcula les alternatives quan obre la sol·licitud
+    req["proposal_id"] = client.post(f"/requests/{req['id']}/propose", headers=COORD).json()["id"]
     client.post(f"/proposals/{req['proposal_id']}/approve", headers=COORD, json={"profile": "min_changes"})
     assert client.get("/requests", headers=COORD).json()["items"][0]["status"] == "resolved"
     # el participant rep al xat que la seva sol·licitud s'ha resolt
@@ -246,6 +249,7 @@ def test_e10_change_with_engine_and_approve(client, engine):
 
 def test_rejected_request_tells_the_participant_why(client, engine):
     req = client.post("/requests", headers=P001, json={"type": "change", "appointment_id": "AP002"}).json()
+    req["proposal_id"] = client.post(f"/requests/{req['id']}/propose", headers=COORD).json()["id"]
     client.post(f"/proposals/{req['proposal_id']}/reject", headers=COORD, json={"reason": "No hi ha cap altra hora de RM aquella setmana"})
     last = client.get("/participants/P001/messages", headers=P001).json()["items"][-1]
     assert last["from"] == "coord" and "no l'hem pogut atendre" in last["text"]
@@ -349,3 +353,25 @@ def test_stale_detects_duplicated_creates(client):
     assert "ja té A01" in planning.stale(conn, [dup])
     assert planning.stale(conn, [{**dup, "activity_id": "A02"}]) is None
     conn.close()
+
+
+def test_withdrawn_participant_is_left_out_of_planning(client, engine):
+    """Si la pantalla encara l'envia, qui ha retirat el consentiment no arriba al motor."""
+    assert client.post("/participants/P003/withdraw", headers=COORD, json={}).status_code == 200
+    client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={"participant_ids": ["P002", "P003"]})
+    assert engine.calls[-1][1]["participant_ids"] == ["P002"]
+    client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={})
+    assert "P003" not in engine.calls[-1][1]["participant_ids"]
+    r = client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={"participant_ids": ["P003"]})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "no_participants"
+
+
+def test_precalculated_plan_is_not_used_for_other_people(client, engine, monkeypatch):
+    """Amb ASSAIGHUB_PRECALC=1, el pla precalculat (fet amb tothom) no val si algú ha retirat el consentiment."""
+    monkeypatch.setenv("ASSAIGHUB_PRECALC", "1")
+    assert client.post("/participants/P002/withdraw", headers=COORD, json={}).status_code == 200
+    n = len(engine.calls)
+    p = client.post("/studies/NEURO-RUTA-02/plan", headers=COORD, json={}).json()
+    assert len(engine.calls) == n + 1  # ha anat al motor, no al precalculat
+    assert "P002" not in engine.calls[-1][1]["participant_ids"]
+    assert all(d["participant_id"] != "P002" for a in p["alternatives"] for d in a["diff"])

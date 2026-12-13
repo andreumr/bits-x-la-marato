@@ -147,3 +147,13 @@ def test_followup_blocked_by_other_participants_says_so(state):
     assert not any(k[1] == "W8" for k in fu) and any(k[1] == "W12" for k in fu)
     (u,) = pl.unscheduled
     assert u["kind"] == "busy" and "reservats per a altres participants" in u["cause"]
+
+
+def test_withdrawn_participant_is_never_planned(state):
+    """Encara que algú el demani, qui ha retirat el consentiment no es planifica ni fa saltar el validador."""
+    next(p for p in state["participants"] if p["id"] == "P003")["status"] = "withdrawn"
+    core = propose(state, PLAN, participant_ids=["P002", "P003"], time_limit_s=10)
+    assert core["feasible"]
+    for alt in core["alternatives"]:
+        assert alt["validation"]["ok"], alt["validation"]["violations"]
+        assert {d["participant_id"] for d in alt["diff"]} == {"P002"}

@@ -57,6 +57,24 @@ def _fresh(conn, core: dict) -> bool:
     return not any(stale(conn, alt.get("diff", [])) for alt in core.get("alternatives", []))
 
 
+INACTIVE = ("not_eligible", "finished", "withdrawn")
+
+
+def _same_people(conn, core: dict, participant_ids: list[str] | None) -> bool:
+    """Un precalculat només val per a la mateixa gent: no toca ningú inactiu (p. ex. que ha retirat el
+    consentiment després de calcular-lo) i, en una planificació inicial, planifica exactament qui s'ha demanat."""
+    from backend.db import repo
+    status = {p["id"]: p["status"] for p in repo.participant_records(conn)}
+    for alt in core.get("alternatives", []):
+        touched = {d["participant_id"] for d in alt.get("diff", [])}
+        if any(status.get(p) in INACTIVE or p not in status for p in touched):
+            return False
+        created = {d["participant_id"] for d in alt.get("diff", []) if d["action"] == "create"}
+        if participant_ids and created != set(participant_ids):
+            return False
+    return True
+
+
 def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
             move_others: bool = True, progress=None) -> dict:
@@ -64,7 +82,8 @@ def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids
 
     L'estat és sempre el de tots els estudis: els recursos són compartits, i les cites de qui no es planifica ara
     els ocupen. participant_ids pot barrejar estudis (None = tots els participants actius)."""
-    if os.environ.get("ASSAIGHUB_PRECALC") == "1" and (core := _scenario(scenario_key)) and _fresh(conn, core):
+    if (os.environ.get("ASSAIGHUB_PRECALC") == "1" and (core := _scenario(scenario_key)) and _fresh(conn, core)
+            and _same_people(conn, core, participant_ids)):
         return core  # demo: resultat precalculat (make precalc), si encara quadra amb les cites actuals
     state = copy_state(load_state(conn))
     try:

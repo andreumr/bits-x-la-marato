@@ -57,7 +57,8 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     if request:
         incidents.apply_request(work, request["appointment_id"])
 
-    pids = participant_ids or _active(work)
+    active = _active(work)
+    pids = [p for p in participant_ids if p in active] if participant_ids else active  # mai un retirat
     initial = reason["type"] == "initial_plan"
 
     planner = _Planner(work, pids, progress)

@@ -183,7 +183,7 @@ def _plan(conn, study_ids: list[str], participant_ids: list[str], move_others: b
         if wrong:
             raise ApiError(400, "invalid_participants",
                            f"Aquests participants no són dels estudis indicats: {', '.join(wrong)}.", {"ids": wrong})
-        ids = participant_ids
+        ids = [p for p in participant_ids if records[p]["status"] not in INACTIVE]  # retirats, no elegibles o acabats: mai
     else:
         ids = [p for p, r in records.items() if r["study_id"] in study_ids and r["status"] not in INACTIVE]
     if not ids:

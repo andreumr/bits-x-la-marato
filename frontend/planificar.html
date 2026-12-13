@@ -505,7 +505,7 @@ function vesAvui() { vesSetmana(0, dillunsAvui()) }
 inicia(async () => {
   await carregaComuna()
   id = param('id') || D.studies.items[0].id
-  items = participantsDe(id)
+  items = planificables(id)
   await carrega({ resources: '/resources' })
   recursos = D.resources?.items || []
   await carregaAp()
@@ -516,10 +516,13 @@ inicia(async () => {
   dibuixa(); revalida()   // un esborrany desat al navegador també es valida
 })
 
+// Qui es pot planificar: els que han retirat el consentiment, no elegibles o acabats, no
+function planificables(estudi) { return participantsDe(estudi).filter((p) => !['withdrawn', 'not_eligible', 'finished'].includes(p.status)) }
+
 async function carregaAp() {
   await carrega({ appointments_all: '/appointments?from=1900-01-01&to=2999-12-31' })
-  items = participantsDe(id)
-  const ids = new Set(items.map((p) => p.id))
+  items = planificables(id)
+  const ids = new Set(participantsDe(id).map((p) => p.id))   // els retirats tampoc són d'un altre estudi
   pidEstudi = {}
   if (EN_LINIA) await Promise.all((D.studies.items || []).filter((e) => e.id !== id).map(async (e) => { try { (await api('GET', `/studies/${e.id}/participants`)).items.forEach((p) => { pidEstudi[p.id] = e.id }) } catch (x) { /* res */ } }))
   externes = [...citesFicticies(), ...(EN_LINIA ? (D.appointments_all.items || []).filter((c) => !ids.has(c.participant_id) && c.status !== 'cancelled') : [])]
