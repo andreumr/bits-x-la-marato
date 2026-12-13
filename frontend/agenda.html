@@ -20,7 +20,7 @@
 const COLORS = ['#4A5BC4', '#2E8B7A', '#C0613F', '#8A5FBF', '#A8801A', '#2C7FB8', '#B44F7C', '#5E7A2E']
 const PX = 1.2
 let recursos = [], cites = [], estudiDePart = {}, incidencies = [], cal = {}
-let sel = null, dl = null
+let sel = null, dl = null, diaDest = null
 
 const nomEstudiDe = (pid) => estudiDePart[pid] === 'ESTUDI-FICTICI' ? 'Estudi fictici' : nomEstudi(estudiDePart[pid] || '') || 'Altre estudi'
 const colorEstudi = (eid) => eid === 'ESTUDI-FICTICI' ? '#B44F7C' : COLORS[Math.max(0, D.studies.items.findIndex((x) => x.id === eid)) % COLORS.length]
@@ -124,7 +124,7 @@ function calendari(r, dies) {
   const cap = dies.map((x) => {
     const lliure = lliureMin(r, x, ocupacionsRecurs(r.id, x, cites, cal[dl]))
     const obre = r.usual_weekdays.includes(((_d(x).getUTCDay() + 6) % 7) + 1)
-    return `<div style="text-align:center"><p style="font-size:12px;font-weight:700;color:var(--text-suau)">${dia(x)}</p>
+    return `<div style="text-align:center;${x === diaDest ? 'outline:2px solid var(--anil);outline-offset:2px;border-radius:10px;background:var(--bruma)' : ''}"><p style="font-size:12px;font-weight:700;color:var(--text-suau)">${dia(x)}</p>
       <p style="font-size:12px;font-weight:700;color:${!obre ? 'var(--text-suau)' : lliure < 60 ? 'var(--vermell)' : 'var(--verd-text)'}">${obre ? fmtHores(lliure) + ' lliures' : 'tancat'}</p></div>`
   }).join('')
   return `<div>
@@ -197,6 +197,10 @@ inicia(async () => {
   }
   dl = dillunsAvui()
   sel = (recursos.find((x) => cites.some((c) => c.resource_ids.includes(x.id))) || recursos[0])?.id
+  // Enllaç des d'un avís: recurs i dia modificats
+  const pr = param('recurs'), pd = param('dia')
+  if (pr && recursos.some((x) => x.id === pr)) sel = pr
+  if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd)) { diaDest = pd; dl = dilluns(pd) }
   await carregaCal(dl)
   lateral('agenda')
   dibuixa()

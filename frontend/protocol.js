@@ -523,13 +523,23 @@ function canvisResultat() {
 function avisResultat(a) {
   const c = canvisResultat().find((x) => x.a.id === a.id); if (!c) return ''
   const n = D.participants?.items.length || 0
+  if (!n) return ''
   return `<p class="avis taronja" style="margin-top:12px;font-size:13px;line-height:1.5">El resultat de ${esc(a.id)} passa de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies. ${n} ${n === 1 ? 'participant pot tenir' : 'participants poden tenir'} cites posteriors que s'hauran de replanificar: en publicar el protocol et sortirà un avís a Avisos.</p>`
 }
 async function avisCanviResultat() {
   const canvis = canvisResultat(); if (!canvis.length) return
   if (EN_LINIA) {
     // Avís real: participants de l'estudi que encara no han acabat
-    const ids = (D.participants?.items || []).filter((p) => !['withdrawn', 'finished', 'not_eligible'].includes(p.status)).map((p) => p.id)
+    const actius = (D.participants?.items || []).filter((p) => !['withdrawn', 'finished', 'not_eligible'].includes(p.status)).map((p) => p.id)
+    // Només s'avisa si hi ha participants amb cites futures pendents (si no, no hi ha res a replanificar)
+    let ids = []
+    try {
+      const avui = D.meta?.today || new Date().toISOString().slice(0, 10)
+      const futures = (await api('GET', `/appointments?from=${avui}&to=2999-12-31`)).items.filter((c) => c.status !== 'cancelled')
+      const amb = new Set(futures.map((c) => c.participant_id))
+      ids = actius.filter((p) => amb.has(p))
+    } catch (e) { ids = actius }
+    if (!ids.length) return
     try {
       await api('POST', '/alerts', { type: 'conflict', priority: 2, title: `Canvi de protocol: resultat de ${canvis.map((c) => c.a.id).join(', ')}`,
         cause: canvis.map((c) => `${c.a.name}: de ${c.antic ?? 'sense temps'} a ${c.nou ?? 'sense temps'} dies`).join(' · ') + '. Cal revisar les cites que depenen d\'aquest resultat.',

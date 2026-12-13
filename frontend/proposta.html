@@ -100,7 +100,13 @@ async function validar() {
       await carrega({ proposals_pending: '/proposals?status=pending' })
       lateral(param('estudi') ? 'estudis' : 'avisos')
     } catch (e) {
-      avis = `<div class="avis vermell"><p style="font-weight:800">No s'ha pogut validar: ${esc(e.message)}</p></div>`
+      const llista = Array.isArray(e.details) ? e.details : []
+      const raons = llista.slice(0, 8).map((v) => `<li style="margin-top:4px">${v.participant_id ? `<b>${esc(v.participant_id)}</b> · ` : ''}${esc(v.text || v.code || 'Regla incomplerta')}</li>`).join('')
+      const ajuda = llista.length ? 'Què fer: torna a Planificar, tria una altra alternativa o mou a mà les cites afectades, i genera la proposta de nou.'
+        : /stale|canviat|cita/i.test(e.message) ? 'Què fer: l\'agenda ha canviat des que es va calcular la proposta. Rebutja-la i torna a replanificar.' : 'Què fer: rebutja la proposta i torna a replanificar.'
+      avis = `<div class="avis vermell" style="display:block"><p style="font-weight:800">No s'ha pogut validar: ${esc(e.message)}</p>
+        ${raons ? `<ul style="margin:8px 0 0 18px;font-size:13px;line-height:1.5">${raons}${llista.length > 8 ? `<li>…i ${llista.length - 8} més</li>` : ''}</ul>` : ''}
+        <p style="margin-top:8px;font-size:13px">${ajuda}</p></div>`
       dibuixa()
       return
     } finally { enviant = false }
