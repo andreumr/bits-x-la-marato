@@ -401,7 +401,7 @@ function llistaAvisos(estudi) {
     href: 'ruta.html?id=' + r.participant_id + '#xat', accio: 'Respondre',
   }) : ({
     k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
-    titol: r.type === 'cancel' ? 'Cancel·lació de cita' : 'Canvi de cita', text: `«${r.message}» · la cita es manté fins que validis.`,
+    titol: r.origin === 'professional' ? 'Activitat no realitzada · cal reprogramar-la' : r.type === 'cancel' ? 'Cancel·lació de cita' : 'Canvi de cita', text: `«${r.message}» · la cita es manté fins que validis.`,
     creat: r.created_at, afectada: dataAfectada(r.proposal_id, r.appointment_id),
     href: r.proposal_id ? href(r.proposal_id) : 'proposta.html?calc=req:' + r.id, accio: 'Veure alternatives',
   }))

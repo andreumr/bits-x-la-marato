@@ -163,3 +163,23 @@ CREATE TABLE notifications (
     body_json TEXT NOT NULL
 );
 CREATE INDEX idx_notifications_recipient ON notifications(recipient);
+
+-- ------------------------------------------------------------------ captura de dades de visita (backend/clinic)
+CREATE TABLE IF NOT EXISTS visit_records (
+    id             TEXT PRIMARY KEY,
+    participant_id TEXT NOT NULL,
+    visit_id       TEXT NOT NULL,
+    section        TEXT NOT NULL,
+    status         TEXT NOT NULL CHECK (status IN ('draft', 'validated')),
+    updated_at     TEXT NOT NULL,
+    body_json      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_visit_records_participant ON visit_records(participant_id);
+CREATE TABLE IF NOT EXISTS clinical_items (
+    id             TEXT PRIMARY KEY,
+    participant_id TEXT NOT NULL,
+    kind           TEXT NOT NULL CHECK (kind IN ('ae', 'med')),
+    status         TEXT NOT NULL,
+    body_json      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_clinical_items_participant ON clinical_items(participant_id);

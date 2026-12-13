@@ -335,6 +335,7 @@ function pas3() {
           <label style="font-size:12px;font-weight:700;color:var(--text-suau);display:flex;flex-direction:column;gap:4px">Resultat (dies després)<input type="number" min="0" placeholder="sense" value="${a.result_delay ? a.result_delay.days : ''}" onchange="prot.activities[${i}].result_delay=this.value===''?null:{days:+this.value,at:'08:00'};dibuixa()" style="${camp}"></label>
         </div>
         ${avisResultat(prot.activities[i])}
+        ${registreActivitat(a, i)}
         <p style="margin-top:14px;font-size:12px;font-weight:700;color:var(--text-suau)">Recursos que necessita alhora</p>
         ${[['Equips de persones', grups().filter(esEquip)], ['Sales i equips tecnològics', grups().filter((g) => !esEquip(g))]].map(([titol, gs]) => `
           <p class="muted" style="margin-top:10px;font-size:12px">${titol}</p>
@@ -347,6 +348,31 @@ function pas3() {
       <input id="novaActivitat" aria-label="Nova activitat" placeholder="Nom de la nova activitat (ex.: Visita neurològica)" style="${camp};flex:1 1 320px">
       <button class="btn fosc" onclick="afegeixActivitat()">+ Afegir activitat</button>
     </section>`
+}
+// Registre de l'activitat per al professional: plantilla del tipus de prova, instruccions i resultats propis
+const TIPUS_CAMP = [['text', 'Text curt'], ['textarea', 'Text llarg'], ['number', 'Número'], ['bool', 'Sí / No'], ['date', 'Data'], ['time', 'Hora']]
+function plantilles() { return D.record_templates?.items || [] }
+function registreActivitat(a, i) {
+  const pl = plantilles().find((x) => x.id === a.record_template)
+  const lbl = 'font-size:12px;font-weight:700;color:var(--text-suau);display:flex;flex-direction:column;gap:4px'
+  const extra = a.extra_fields || []
+  return `<div style="margin-top:14px;padding:14px;border-radius:16px;background:var(--fons)">
+    <p style="font-size:13px;font-weight:800">Registre del professional</p>
+    <label style="${lbl};margin-top:10px">Plantilla de registre (tipus de prova)
+      <select onchange="prot.activities[${i}].record_template=this.value||null;dibuixa()" style="${camp}">
+        <option value="">Automàtica, segons el nom i els recursos</option>
+        ${plantilles().map((x) => `<option value="${x.id}" ${a.record_template === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+    ${pl ? `<p class="muted" style="margin-top:6px;font-size:12px">Camps: ${pl.fields.map((f) => esc(f.label) + (f.required ? '*' : '') + (f.conditional ? ' (condicional)' : '')).join(' · ')}${pl.blocks.length ? ' · i esdeveniments adversos i medicació a partir de la basal' : ''}</p>` : ''}
+    <label style="${lbl};margin-top:10px">Instruccions per al professional (una per línia)
+      <textarea rows="3" placeholder="Ex.: Comprova que el participant ve en dejú." oninput="prot.activities[${i}].instructions=this.value;guarda()" style="${camp};padding:10px 12px;min-height:72px;resize:vertical">${esc(a.instructions || '')}</textarea></label>
+    <p style="${lbl};margin-top:10px">Resultats propis d'aquest estudi</p>
+    ${extra.map((x, k) => `<div class="fila" style="gap:6px;margin-top:6px;flex-wrap:nowrap">
+      <input aria-label="Nom del camp" placeholder="Ex.: Hores de son" value="${esc(x.label || '')}" oninput="prot.activities[${i}].extra_fields[${k}].label=this.value;guarda()" style="${camp};flex:1">
+      <select aria-label="Tipus" onchange="prot.activities[${i}].extra_fields[${k}].type=this.value;guarda()" style="${camp}">${TIPUS_CAMP.map(([v, l]) => `<option value="${v}" ${x.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${x.required ? 'checked' : ''} onchange="prot.activities[${i}].extra_fields[${k}].required=this.checked;guarda()"> Obligatori</label>
+      <button class="btn rodo" aria-label="Treure el camp" onclick="prot.activities[${i}].extra_fields.splice(${k},1);dibuixa()">✕</button></div>`).join('')}
+    <button class="chip blanc" style="margin-top:8px;cursor:pointer" onclick="(prot.activities[${i}].extra_fields ||= []).push({label:'',type:'text',required:false});dibuixa()">+ Afegir un camp de resultat</button>
+  </div>`
 }
 function alternaGrup(i, g) { const l = prot.activities[i].resource_groups; const k = l.indexOf(g); k >= 0 ? l.splice(k, 1) : l.push(g); dibuixa() }
 function afegeixActivitat() {
@@ -661,6 +687,7 @@ function descarrega() {
 inicia(async () => {
   await carregaComuna()
   await carrega({ resource_groups: '/resource-groups' })
+  if (EN_LINIA) { try { await carrega({ record_templates: '/record-templates' }) } catch (e) { /* sense plantilles: el registre farà servir l'automàtica */ } }
   if (EN_LINIA && param('mode') === 'duplicar' && baseClon()) await carrega({ protocol: '/studies/' + baseClon() + '/protocol' })
   lateral('estudis')
   preparaProtocol()

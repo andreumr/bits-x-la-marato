@@ -355,3 +355,23 @@ Algunas listas llevan campos de contexto además de `items` (p. ej. `from` y `to
 1. Backend: rutas FastAPI que primero devuelven estos mismos JSON y después datos reales.
 2. Frontend: pantallas sobre los JSON de ejemplo; poner `USE_MOCK = false` en `api.js` cuando la API esté lista.
 3. Si una forma cambia: este documento, `make_mocks.py` y el código, en el mismo commit.
+
+## Captura de dades de visita (repte 03) · `backend/clinic`
+
+Prototipo con datos simulados: no sustituye ni modifica ningún sistema clínico. Pantalla: `professional.html` (agenda del día por sección → registro de la visita). Rol: `coord` (la vista de profesional habla como coordinación) o `section:<id>`.
+
+- **En el protocolo**, cada actividad puede llevar `record_template` (tipo de prueba: `GET /record-templates`; si falta, se deduce del nombre y de los recursos), `instructions` (guion para el profesional, una línea por paso) y `extra_fields: [{label, type, required}]` (resultados propios del estudio). La sección del profesional sale de `service` o, si está vacío, de los recursos de la actividad.
+- **Plantilla** = actividades que el SoA pone en la visita y que hace el servicio del profesional (`section`: `neurologia` · `infermeria` · `neuropsicologia` · `imatge`), con el catálogo de campos de cada actividad (`backend/clinic/templates.py`). Campo: `{ id, label, type: number|text|textarea|bool|select|date|time, required, unit?, min?, max?, options?, default?, hint?, when? }`. `when`: `{visit_from}` / `{visits}` (ya filtrados por el backend) o `{field, equals}` (condicional: el frontend lo muestra según el valor). Cada sección lleva `script` (guion para el profesional) y `blocks` (`adverse_events`, `medications`: de la basal en adelante).
+- **Registro** (uno por participante · visita · sección): `{ id, status: draft|validated, activities: { A02: { status: done|not_done, values, reason?, reason_text? } }, adverse_events, medications, course, amendments }`.
+
+| Endpoint | Body | Respuesta |
+| --- | --- | --- |
+| `GET /participants/{pid}/visits/{visit}/record?section=` | — | `{ template, record, continuity, appointments: {activity_id: Appointment}, date, missing: [texto], simulation }`. `continuity`: `adverse_events {active, resolved}`, `medications {active, stopped}`, `previous {activity: {campo: {value, visit_id}}}`, `scores` (neuropsicología), `pending_results`, `earlier_visits` |
+| `PUT …/record?section=` | `{ activities, adverse_events, medications, course }` | Guarda el borrador (no cambia nada de gestión). `409 record_validated` si ya está validado |
+| `POST …/record/draft?section=` | igual | `{ course }`: borrador del curso clínico generado a partir de los campos (no se guarda) |
+| `POST …/record/validate?section=` | igual | Valida y vuelve a gestión: citas `done`; las actividades `not_done` crean una solicitud `type: change, origin: professional` para coordinación (sale en Avisos como «Activitat no realitzada» y pasa por el motor); los AE y la medicación pasan al participante; un AE nuevo crea un aviso. `400 record_incomplete` con `details.missing`. Devuelve la vista + `effects { done_appointments, replan_requests, new_adverse_events, pending_results }` |
+| `POST …/record/reopen?section=` | `{ reason }` | Enmienda: vuelve a borrador con el motivo (queda en el registro y en el historial) |
+| `GET /visit-records?section=` | — | Estado de los registros (para la agenda) |
+| `GET /participants/{pid}/clinical` | — | Retorno a gestión: `adverse_events {active, resolved}`, `medications`, `pending_results`, `tasks` (resultados pendientes, AE activos, actividades por reprogramar), `records` |
+
+Los AE resueltos se conservan en el historial pero no salen como pendientes. Al aprobar la reprogramación de una actividad no realizada, el participante recibe en el chat la nueva cita.
