@@ -170,6 +170,7 @@ Estos son los «ladrillos». Las respuestas de la sección 5 se componen con ell
 
 | Campo | Valores |
 | --- | --- |
+| Retirar el consentimiento (`POST /participants/{id}/withdraw`) | Anula sus citas futuras, rechaza sus solicitudes pendientes y cierra (con su aviso) las propuestas pendientes de esas solicitudes o que solo le afectaban a él. Un participante retirado, no elegible o que ha terminado nunca se planifica |
 | Participante `status` | `screening` · `pending_eligibility` · `eligible` · `not_eligible` · `active` · `finished` · `withdrawn` |
 | Visita `status` | `pending` · `partially_scheduled` · `scheduled` · `in_progress` · `completed` · `cancelled` |
 | Cita `status` | `proposed` · `confirmed` · `done` · `cancelled` (+ `provisional: true/false`) |
@@ -289,7 +290,8 @@ Errores de las dos: `404 not_found` (estudio desconocido) · `409 no_protocol` (
 
 | Llamada | Rol | Envía | Devuelve | Prio |
 | --- | --- | --- | --- | --- |
-| `POST /requests` | participant | `{ type, appointment_id, message }` | `Request`. `confirm` se aplica al momento (`status: "resolved"`). Para `change` y `cancel` el backend crea una propuesta pendiente y la enlaza en `proposal_id`; la cita no cambia. Si el motor aún no está, `proposal_id` es `null` y la solicitud igualmente llega a la bandeja | P1 |
+| `POST /requests` | participant | `{ type, appointment_id, message }` | `Request`. `confirm` se aplica al momento (`status: "resolved"`). Para `change` y `cancel` la solicitud llega al momento a la bandeja con `proposal_id: null`; la cita no cambia | P1 |
+| `POST /requests/{id}/propose` (`?async=true`) | coord | — | Calcula las alternativas y enlaza la propuesta en `proposal_id`. Si ya hay una pendiente viable, la devuelve; si la pendiente es **inviable**, la cierra (sin tocar la solicitud, que sigue `pending`) y vuelve a calcular: así, tras cambiar el D0 o la disponibilidad del participante, se puede reintentar. Al aprobar o rechazar la propuesta (`/proposals/{id}/approve` · `/reject`) la solicitud se resuelve y el participante recibe un mensaje en el chat (con el motivo, si se rechaza) | P1 |
 | `GET /requests?status=pending` | coord | — | `{ items: [Request] }` — bandeja de coordinación | P1 |
 
 ### C8 · Historial · Notificaciones
