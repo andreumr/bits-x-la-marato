@@ -172,3 +172,31 @@ def test_request_only_replans_the_people_already_planned(state):
     for alt in core["alternatives"]:
         assert {d["participant_id"] for d in alt["diff"]} <= planned, alt["diff"][:3]
         assert not [d for d in alt["diff"] if d["action"] == "create" and d["participant_id"] != "P001"]
+
+
+def test_request_never_leaves_the_appointment_on_its_day(state):
+    """Una sol·licitud de canvi mai torna la cita al mateix dia (ni a la mateixa hora)."""
+    ap = next(a for a in state["appointments"] if a["participant_id"] == "P001" and a["activity_id"] == "A05")
+    core = propose(state, {"type": "request", "id": "SOL-X", "text": "x"}, request={"appointment_id": ap["id"]},
+                   time_limit_s=10)
+    assert core["feasible"]
+    for alt in core["alternatives"]:
+        (d,) = [x for x in alt["diff"] if x.get("appointment_id") == ap["id"]]
+        assert d["action"] == "move" and d["after"]["date"] != ap["date"]
+
+
+def test_request_guard_drops_alternatives_that_keep_the_appointment(state, monkeypatch):
+    """Si algun camí del motor deixés la cita on era, la garantia final no la proposa i ho explica."""
+    from backend.engine import incidents, solver
+    ap = next(a for a in state["appointments"] if a["participant_id"] == "P001" and a["activity_id"] == "A05")
+    monkeypatch.setattr(incidents, "apply_request", lambda st, rid: None)  # sense bloquejar el dia
+    assert not solver._answers_request([], ap["id"], ap["date"])
+    assert not solver._answers_request([{"appointment_id": ap["id"], "action": "move", "after": {"date": ap["date"]}}],
+                                       ap["id"], ap["date"])
+    core = propose(state, {"type": "request", "id": "SOL-X", "text": "x"}, request={"appointment_id": ap["id"]},
+                   time_limit_s=10)
+    for alt in core["alternatives"]:
+        (d,) = [x for x in alt["diff"] if x.get("appointment_id") == ap["id"]]
+        assert d["after"]["date"] != ap["date"]
+    if not core["feasible"]:
+        assert "només la podia deixar on era" in core["infeasibility"]["cause"]

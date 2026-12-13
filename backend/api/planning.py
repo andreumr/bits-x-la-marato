@@ -78,6 +78,16 @@ def _same_people(conn, core: dict, participant_ids: list[str] | None) -> bool:
     return True
 
 
+def _answers(conn, core: dict, request: dict | None) -> bool:
+    """Un precalculat d'una sol·licitud només val si treu la cita del dia on és ara (com exigeix el motor)."""
+    if not request:
+        return True
+    from backend.db import repo
+    a = repo.get_appointment(conn, request["appointment_id"], enrich=False)
+    return bool(a) and all(solver._answers_request(alt.get("diff", []), a["id"], a["date"])
+                           for alt in core.get("alternatives", []))
+
+
 def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids: list[str] | None = None,
             incident: dict | None = None, slot_change: dict | None = None, request: dict | None = None,
             move_others: bool = True, progress=None) -> dict:
@@ -86,7 +96,7 @@ def propose(conn, reason: dict, scenario_key: str | None = None, participant_ids
     L'estat és sempre el de tots els estudis: els recursos són compartits, i les cites de qui no es planifica ara
     els ocupen. participant_ids pot barrejar estudis (None = tots els participants actius)."""
     if (os.environ.get("ASSAIGHUB_PRECALC") == "1" and (core := _scenario(scenario_key)) and _fresh(conn, core)
-            and _same_people(conn, core, participant_ids)):
+            and _same_people(conn, core, participant_ids) and _answers(conn, core, request)):
         return core  # demo: resultat precalculat (make precalc), si encara quadra amb les cites actuals
     state = copy_state(load_state(conn))
     try:

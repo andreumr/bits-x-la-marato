@@ -116,6 +116,19 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
             "validation": {"ok": not new_violations, "violations": new_violations[:10],
                            "solver": res.status, "plan": res.objective.get("plan", "joint")},
         })
+    if request:
+        # Garantia final, independent del motor: la cita de la sol·licitud ha de canviar de dia (o anul·lar-se).
+        # Una alternativa que la deixa on era, o el mateix dia, no respon a la sol·licitud i no es proposa.
+        rid = request["appointment_id"]
+        orig = next(a for a in base["appointments"] if a["id"] == rid)
+        alternatives = [a for a in alternatives if _answers_request(a["diff"], rid, orig["date"])]
+        if not alternatives:
+            return {"feasible": False, "alternatives": [], "warnings": warnings, "infeasibility": {
+                "cause": f"No hi ha cap altre dia possible per a la cita de {orig['participant_id']} del "
+                         f"{T.data(orig['date'])}: el motor només la podia deixar on era.",
+                "blocking": {"resources": [], "rules": []}, "affected": [orig["participant_id"]],
+                "suggestions": ["Obrir franges en altres dies o ampliar la disponibilitat del participant",
+                                "Rebutjar la sol·licitud amb el motiu"]}}
     rec = "min_days" if initial and not notice else "min_changes"
     for a in alternatives:
         a["recommended"] = a["profile"] == rec
@@ -126,6 +139,12 @@ def propose(state: dict, reason: dict, participant_ids: list[str] | None = None,
     if notice:
         core["notice"] = _notice(work, notice, next(a for a in alternatives if a["recommended"]))
     return core
+
+
+def _answers_request(diff: list[dict], appointment_id: str, old_date: str) -> bool:
+    """La cita sol·licitada surt del dia on era: es mou a un altre dia o s'anul·la."""
+    d = next((x for x in diff if x.get("appointment_id") == appointment_id), None)
+    return bool(d) and (d["action"] == "cancel" or (d["action"] == "move" and d["after"]["date"] != old_date))
 
 
 def _active(state: dict) -> list[str]:
