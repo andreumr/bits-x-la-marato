@@ -35,9 +35,10 @@ async function planificar(ids) {
 }
 
 function dibuixa() {
-  const max = Math.max(1, ...items.map((p) => p.days_in_hospital))
-  const min = Math.min(...items.map((p) => p.days_in_hospital))
-  const sel = items.find((p) => p.id === triat)
+  const actius = items.filter((p) => p.status !== 'withdrawn')   // els retirats ja no es planifiquen
+  const max = Math.max(1, ...actius.map((p) => p.days_in_hospital))
+  const min = Math.min(...actius.map((p) => p.days_in_hospital))
+  const sel = actius.find((p) => p.id === triat)
   const conAlertes = items.filter((p) => alertesDe(p.id).length)
   const totesOberts = conAlertes.length > 0 && conAlertes.every((p) => oberts.has(p.id))
   pinta(`
@@ -50,13 +51,13 @@ function dibuixa() {
         <p class="eyebrow">Dies a l'hospital per participant</p>
         <p style="margin-top:10px;font-size:24px;font-weight:300">${min === max ? `Tots hi van <b style="font-weight:800">${max} dies</b>` : `Entre <b style="font-weight:800">${min} i ${max} dies</b> per participant`}</p>
         <div style="display:flex;align-items:flex-end;gap:12px;height:200px;margin-top:18px;border-bottom:1px solid var(--linia)">
-          ${items.map((p) => `
+          ${actius.map((p) => `
             <button onclick="triat='${p.id}';dibuixa()" aria-label="${p.id}: ${p.days_in_hospital} dies" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;border:0;background:transparent;padding:0;cursor:pointer;color:var(--text)">
               <span style="font-size:12px;font-weight:800">${p.days_in_hospital}</span>
               <span style="width:100%;max-width:46px;border-radius:12px 12px 6px 6px;height:${(p.days_in_hospital / max) * 160}px;background:${p.id === triat ? 'var(--marino)' : 'var(--brisa)'}"></span>
             </button>`).join('')}
         </div>
-        <div style="display:flex;gap:12px;margin-top:8px">${items.map((p) => `<span style="flex:1;text-align:center;font-size:12px;font-weight:700">${codiP(p)}</span>`).join('')}</div>
+        <div style="display:flex;gap:12px;margin-top:8px">${actius.map((p) => `<span style="flex:1;text-align:center;font-size:12px;font-weight:700">${codiP(p)}</span>`).join('')}</div>
         <p class="muted" style="margin-top:12px;font-size:12px">Clica una barra per ajustar l'agenda d'aquell participant.</p>
       </div>
       ${sel ? `<div style="flex:1 1 260px;max-width:330px;border-radius:22px;padding:22px;background:linear-gradient(140deg,#EEF1FD,#DDE3FA)">
@@ -97,10 +98,10 @@ function fila(p) {
   const urgent = al.some((a) => alerta(a.type).urgent)
   const c = p.next_appointment
   const oberta = oberts.has(p.id)
- return `<tr style="cursor:pointer" onclick="if(!event.target.closest('button,a'))location.href='ruta.html?id=${p.id}'">
+ return `<tr style="cursor:pointer;${p.status === 'withdrawn' ? 'opacity:.5;filter:grayscale(1)' : ''}" onclick="if(!event.target.closest('button,a'))location.href='ruta.html?id=${p.id}'">
       <td><a href="ruta.html?id=${p.id}" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none">
         <span style="width:34px;height:34px;border-radius:50%;background:var(--fons-suau);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--indigo)">${codiP(p).slice(-3)}</span>${codiP(p)}</a></td>
-      <td><span class="chip">${ESTAT_PARTICIPANT[p.status] || p.status}</span></td>
+      <td><span class="chip ${p.status === 'withdrawn' ? 'gris' : ''}">${ESTAT_PARTICIPANT[p.status] || p.status}</span></td>
       <td style="font-weight:600">${curt(p.d0)}</td>
       <td>${p.current_visit}</td>
       <td class="muted">${c ? `${curt(c.date)} · ${c.start} · ${esc(c.activity_name)}` : '—'}</td>
@@ -171,7 +172,7 @@ inicia(async () => {
   id = param('id') || D.studies.items[0].id
   if (param('afegir')) afegint = true   // ve del pop-up de protocol guardat
   items = participantsDe(id)
-  triat = items[0]?.id
+  triat = (items.find((p) => p.status !== "withdrawn") || items[0])?.id
   lateral('estudis')
   dibuixa()
 })

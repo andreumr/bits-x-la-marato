@@ -40,7 +40,7 @@ pinta(!s ? `<p class="error">No trobo l'estudi ${esc(id)}.</p>` : `
       ${alertes.map((a) => { const t = alerta(a.type); return `
         <div class="llista-fila"><span class="chip ${t.chip}">${t.label}</span>
           <div style="flex:1;min-width:0"><p style="font-weight:700;font-size:15px">${esc(a.title)}</p><p class="muted" style="margin-top:3px;font-size:13px">${esc(a.cause)}</p></div>
-          <a class="btn ${t.urgent ? 'vermell' : ''}" style="min-height:40px" href="${a.kind === 'slot_request' ? `proposta.html?calc=alert:${a.id}&estudi=${encodeURIComponent(id)}` : a.proposal_id ? enllacProposta(a.proposal_id, id) : 'agenda.html'}">${a.kind === 'slot_request' ? 'Veure alternatives' : a.proposal_id ? 'Resoldre' : 'Veure'}</a></div>` }).join('') || '<p class="buit">Cap alerta oberta.</p>'}
+          <a class="btn ${t.urgent ? 'vermell' : ''}" style="min-height:40px" href="${a.kind === 'consent_withdrawal' ? a.href : a.kind === 'slot_request' || a.kind === 'incident_request' ? `proposta.html?calc=alert:${a.id}&estudi=${encodeURIComponent(id)}` : a.proposal_id ? enllacProposta(a.proposal_id, id) : 'agenda.html'}">${a.kind === 'consent_withdrawal' ? a.accio : a.kind === 'slot_request' || a.kind === 'incident_request' ? 'Veure alternatives' : a.proposal_id ? 'Resoldre' : 'Veure'}</a></div>` }).join('') || '<p class="buit">Cap alerta oberta.</p>'}
     </div></section>
     <div style="display:flex;flex-direction:column;gap:16px">
       ${sol.map((r) => r.type === 'question' ? `<section class="card"><p class="eyebrow">Missatge de participant</p>

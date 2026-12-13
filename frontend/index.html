@@ -27,7 +27,7 @@ function dibuixa() {
   const perResoldre = [
     ...D.alerts.items.map((a) => ({
       estudis: estudisDe(a.participant_ids), tipus: alerta(a.type), titol: a.title, text: a.cause, prioritat: a.priority,
-      href: a.kind === 'slot_request' ? `proposta.html?calc=alert:${a.id}` : a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.kind === 'slot_request' ? 'Veure alternatives' : a.proposal_id ? 'Resoldre' : 'Veure agenda',
+      href: a.kind === 'consent_withdrawal' ? a.href : a.kind === 'slot_request' || a.kind === 'incident_request' ? `proposta.html?calc=alert:${a.id}` : a.proposal_id ? `proposta.html?id=${a.proposal_id}` : 'agenda.html', accio: a.kind === 'consent_withdrawal' ? a.accio : a.kind === 'slot_request' || a.kind === 'incident_request' ? 'Veure alternatives' : a.proposal_id ? 'Resoldre' : 'Veure agenda',
     })),
     ...D.requests.items.filter((r) => r.type === 'question' || !r.proposal_id).map((r) => r.type === 'question' ? ({
       estudis: estudisDe([r.participant_id]), tipus: { label: 'Missatge', chip: '', punt: '' }, prioritat: 50,

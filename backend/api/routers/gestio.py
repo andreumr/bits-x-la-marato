@@ -219,6 +219,11 @@ def withdraw(participant_id: str, body: WithdrawIn = WithdrawIn(), conn=Depends(
              participant_id=participant_id)
         for r in repo.list_requests(conn, "pending", participant_id):
             repo.update_request(conn, {**r, "status": "rejected"})
+        for al in repo.list_alerts(conn, "open"):
+            if al.get("kind") == "consent_withdrawal" and participant_id in al.get("participant_ids", []):
+                repo.update_alert(conn, {**al, "status": "resolved"})
+        repo.insert_notification(conn, {"to": participant_id, "channel": "chat", "from": "coord", "at": at,
+                                        "text": "Hem registrat la retirada del teu consentiment. Gràcies per haver participat en l'assaig."})
     return {"participant": repo.get_participant_record(conn, participant_id),
             "released_appointments": [a["id"] for a in released], "released": released}
 
@@ -362,6 +367,51 @@ def get_messages(participant_id: str, role: Role = Depends(require("coord", "par
     return {"items": _xat(conn, participant_id)}
 
 
+# ------------------------------------------------------------------ E02: el participant sol·licita retirar el consentiment
+# No es retira res fins que coordinació ho valida (POST /participants/{id}/withdraw): és una decisió irreversible.
+def _retirada_pendent(conn, pid: str) -> bool:
+    return any(a.get("kind") == "consent_withdrawal" and pid in a.get("participant_ids", []) for a in repo.list_alerts(conn, "open"))
+
+
+@router_xat.get("/participants/{participant_id}/withdrawal")
+def withdrawal_state(participant_id: str, role: Role = Depends(require("coord", "participant")), conn=Depends(get_conn)):
+    if role.kind == "participant" and role.id != participant_id:
+        raise ApiError(403, "forbidden", "Només pots veure el teu consentiment.")
+    p = repo.get_participant_record(conn, participant_id)
+    if not p:
+        raise not_found("el participant", participant_id)
+    return {"state": "withdrawn" if p["status"] == "withdrawn" else "pending" if _retirada_pendent(conn, participant_id) else "none"}
+
+
+@router_xat.post("/participants/{participant_id}/withdrawal-request", status_code=201)
+def request_withdrawal(participant_id: str, role: Role = Depends(require("participant")), conn=Depends(get_conn)):
+    if role.id != participant_id:
+        raise ApiError(403, "forbidden", "Només pots sol·licitar la retirada del teu consentiment.")
+    p = repo.get_participant_record(conn, participant_id)
+    if not p:
+        raise not_found("el participant", participant_id)
+    if p["status"] == "withdrawn":
+        raise ApiError(409, "already_withdrawn", "Ja has retirat el consentiment.")
+    if _retirada_pendent(conn, participant_id):
+        raise ApiError(409, "already_requested", "Ja has sol·licitat la retirada: l'equip ho està revisant.")
+    at = services.now(conn)
+    n = len([a for a in repo.list_appointments(conn, repo.today(conn), participant_id=participant_id) if a["status"] in ("proposed", "confirmed")])
+    with transaction(conn):
+        alert = repo.insert_alert(conn, {
+            "type": "conflict", "priority": 2, "kind": "consent_withdrawal",
+            "title": f"{participant_id} sol·licita retirar el consentiment",
+            "cause": f"És una decisió irreversible: si ho valides, es cancel·len les seves {n} cites futures i deixa de ser planificable.",
+            "resource_ids": [], "participant_ids": [participant_id], "proposal_id": None, "created_at": at, "status": "open",
+            "href": f"ruta.html?id={participant_id}&retirada=1", "accio": "Revisar i retirar"})
+        repo.insert_changelog(conn, {
+            "at": at, "actor": participant_id, "role": "participant", "participant_id": participant_id,
+            "entity": {"type": "participant", "id": participant_id}, "before": None, "after": {"consent": "withdrawal_requested"},
+            "reason": "Sol·licitud de retirada del consentiment", "validation": "pending"})
+        repo.insert_notification(conn, {"to": "coord", "channel": "app", "at": at,
+                                        "text": f"{participant_id} sol·licita retirar el consentiment. Cal validar-ho a Avisos."})
+    return alert
+
+
 # ------------------------------------------------------------------ alternatives a demanda
 # Les sol·licituds (d'un participant o d'un responsable de secció) arriben a coordinació a l'instant, sense motor.
 # El motor només treballa quan coordinació les obre i demana veure les alternatives.
@@ -413,8 +463,23 @@ def propose_alert(alert_id: str, run_async: bool = Query(False, alias="async"),
         raise not_found("l'avís", alert_id)
     if a.get("proposal_id") and (p := repo.get_proposal(conn, a["proposal_id"])) and p["status"] == "pending":
         return _ja_calculada(p)
-    if a.get("kind") != "slot_request" or a["status"] != "open":
+    if a.get("kind") not in ("slot_request", "incident_request") or a["status"] != "open":
         raise ApiError(409, "alert_closed", "Aquest avís ja no té res per calcular.")
+    if a["kind"] == "incident_request":
+        inc = repo.get_incident(conn, a["incident_id"])
+        if not inc:
+            raise not_found("la incidència", a["incident_id"])
+        reason = {"type": "incident", "id": inc["id"], "text": inc.get("description") or inc["type"]}
+
+        def work_inc(c, progress=None):
+            core = planning.propose(c, reason, scenario_key=inc.get("scenario"), incident=inc, progress=progress)
+            with transaction(c):
+                proposal = services.create_proposal(c, reason, core)
+                repo.update_incident(c, {**repo.get_incident(c, inc["id"]), "proposal_id": proposal["id"]})
+                repo.update_alert(c, {**a, "status": "resolved", "proposal_id": proposal["id"]})
+                return proposal
+
+        return _executa("incident", reason, work_inc, run_async, conn)
     change, reason = a["slot_change"], a["reason"]
 
     def work(c, progress=None):
@@ -616,6 +681,101 @@ def demo_scenario(scenario: str, conn=Depends(get_conn)):
         return {"scenario": scenario, "alert": alert}
 
     raise not_found("l'escenari", scenario)
+
+
+# ------------------------------------------------------------------ E01–E06: imprevistos com a avís a coordinació
+# Cada escenari fa a la BD el que passaria de veritat (un responsable bloqueja franges, un participant anul·la, canvia
+# un resultat…) i arriba a Avisos a l'instant, amb les cites afectades. El motor només calcula quan coordinació
+# obre l'avís i demana veure alternatives (POST /alerts/{id}/propose).
+def _dies_ca(avail: list[dict]) -> str:
+    noms = {1: "dilluns", 2: "dimarts", 3: "dimecres", 4: "dijous", 5: "divendres"}
+    return " i ".join(noms[d] for d in sorted({a["weekday"] for a in avail}))
+
+
+@router.post("/demo/incidents/{scenario}")
+def demo_incident(scenario: str, conn=Depends(get_conn)):
+    from backend.engine import incidents as inc_engine
+    sc = next((x for x in repo.incident_scenarios(conn) if x["id"] == scenario), None)
+    if not sc:
+        raise not_found("l'escenari", scenario)
+    if repo.get_incident(conn, scenario):
+        raise ApiError(409, "already_simulated", "Aquest escenari ja s'ha simulat. Reinicia la demo per tornar-lo a llançar.")
+    t, at = repo.today(conn), services.now(conn)
+    period = (sc.get("period") or "").split("/")
+    data = {"type": sc["type"], "target_id": sc["target_id"], "date_from": period[0] or None, "date_to": period[-1] or None,
+            "start": sc["start"], "end": sc["end"], "reference": sc.get("reference"), "description": sc["description"]}
+    upcoming = [a for a in repo.list_appointments(conn, t) if a["status"] in ("proposed", "confirmed") and not a["provisional"]]
+    sense = ApiError(409, "no_effect", "Aquest escenari no afecta cap cita planificada. Planifica primer els participants des de Planificar.")
+
+    # E02: el participant anul·la una cita → sol·licitud a coordinació (com des del mòbil)
+    if sc["type"] == "CANCEL_APPOINTMENT":
+        pid = sc["target_id"]
+        appt = repo.get_appointment(conn, sc.get("reference") or "")
+        if not appt or appt["status"] not in ("proposed", "confirmed") or appt["participant_id"] != pid:
+            appt = next((a for a in upcoming if a["participant_id"] == pid), None)
+        if not appt:
+            raise ApiError(409, "no_target", f"{pid} no té cap cita pendent. Planifica'l primer des de Planificar.")
+        with transaction(conn):
+            req = repo.insert_request(conn, {
+                "participant_id": pid, "type": "cancel", "appointment_id": appt["id"], "status": "pending", "created_at": at,
+                "message": "Cancel·lo el consentiment: no vull continuar amb aquesta visita.", "proposal_id": None})
+            repo.insert_changelog(conn, {
+                "at": at, "actor": pid, "role": "participant", "participant_id": pid,
+                "entity": {"type": "request", "id": req["id"]}, "before": None,
+                "after": {"type": "cancel", "appointment_id": appt["id"]}, "reason": req["message"], "validation": "pending"})
+            repo.insert_notification(conn, {"to": "coord", "channel": "email", "at": at,
+                                            "text": f"Nova sol·licitud de {pid} (cancel): {req['message']}"})
+        return {"scenario": scenario, "request": req}
+
+    ids, section = set(), None
+    if sc["type"] in ("BLOCK_RESOURCE", "BLOCK_GROUP"):
+        res = repo.resources(conn)
+        ids = {r["id"] for r in res if (r["group_id"] == sc["target_id"] if sc["type"] == "BLOCK_GROUP" else r["id"] == sc["target_id"])}
+        first = next((r for r in res if r["id"] in ids), None)
+        section = first["section"] if first else None
+        d0, d1 = data["date_from"], data["date_to"] or data["date_from"]
+        lo, hi = _m(data["start"] or "00:00"), _m(data["end"] or "23:59")
+        hit = [a for a in upcoming if d0 <= a["date"] <= d1 and ids & set(a["resource_ids"]) and _m(a["start"]) < hi and lo < _m(a["end"])]
+        nom = (first["name"] if first and sc["type"] == "BLOCK_RESOURCE" else f"els recursos de {sc['target_id']}")
+        quan = services.human_date(d0) if d0 == d1 else f"del {services.human_date(d0)} al {services.human_date(d1)}"
+        titol = f"{SECTION_LABELS.get(section, 'Una secció')} ha marcat {nom} com a no disponible {quan}"
+        causa = f"Motiu: {data['description']}."
+    elif sc["type"] == "RESULT_DELAY":
+        pid = sc["target_id"]
+        mine = [a for a in upcoming if a["participant_id"] == pid]
+        hit = [a for a in mine if a["activity_id"] != sc.get("reference")]
+        d0 = min((a["date"] for a in hit), default=None)
+        titol = f"Canvi de protocol: el resultat de {sc.get('reference')} de {pid} tarda 3 dies més"
+        causa = f"{data['description']}. Les cites que depenen d'aquest resultat s'han de revisar."
+    elif sc["type"] == "LIMIT_AVAILABILITY":
+        pid = sc["target_id"]
+        avail = inc_engine.parse_availability(data["description"])
+        data["availability"] = avail
+        def dins(a):
+            wd = date.fromisoformat(a["date"]).isoweekday()
+            return any(w["weekday"] == wd and w["start"] <= a["start"] and a["end"] <= w["end"] for w in avail)
+        hit = [a for a in upcoming if a["participant_id"] == pid and not dins(a)]
+        d0 = min((a["date"] for a in hit), default=None)
+        titol = f"{pid} només pot venir {_dies_ca(avail)} al matí"
+        causa = "El participant ha canviat la seva disponibilitat. Les cites que no hi encaixen s'han de moure."
+    else:
+        raise not_found("l'escenari", scenario)
+    if not hit:
+        raise sense
+    pids = sorted({a["participant_id"] for a in hit})
+    llista = ", ".join(pids[:5]) + (f" i {len(pids) - 5} més" if len(pids) > 5 else "")
+    causa += f" Afecta {len(hit)} {'cita' if len(hit) == 1 else 'cites'} de {len(pids)} {'participant' if len(pids) == 1 else 'participants'} ({llista})."
+    inc = {**data, "id": sc["id"], "status": "pending_validation", "proposal_id": None, "scenario": sc["id"], "created_at": at}
+    with transaction(conn):
+        repo.insert_incident(conn, inc)
+        alert = repo.insert_alert(conn, {
+            "type": "conflict", "priority": 2, "kind": "incident_request", "incident_id": sc["id"], "section": section,
+            "title": titol, "cause": causa, "resource_ids": sorted(ids), "participant_ids": pids, "proposal_id": None,
+            "created_at": at, "status": "open", "afectada": d0, "accio": "Veure alternatives",
+            "affected_appointments": [a["id"] for a in hit]})
+        repo.insert_notification(conn, {"to": "coord", "channel": "app", "at": at, "text": f"{titol}. {causa}"})
+        _log(conn, "incident", sc["id"], None, data, sc["description"], validation="pending")
+    return {"scenario": scenario, "alert": alert, "affected": len(hit)}
 
 
 # ------------------------------------------------------------------ E11: un altre estudi que comparteix recursos

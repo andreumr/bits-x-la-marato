@@ -274,6 +274,7 @@ inicia(async () => {
   d = D['participant_' + id]
   if (!EN_LINIA) { try { const o = JSON.parse(localStorage.getItem(clauEdicio()) || 'null'); if (o && d) Object.assign(d.participant, o) } catch (e) {} }
   afect = citesAfectades()
+  if (param('retirada') === '1' && EN_LINIA && d?.participant.status !== 'withdrawn') retirant = true   // ve de l'avís del participant
   lateral('estudis')
   dibuixa()
   if (location.hash === '#xat') xatAlFinal()

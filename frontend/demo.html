@@ -17,26 +17,26 @@
 // Eines només per a la demo: no formen part del producte
 const ESCENARIS = [
   ['E01', 'Avaria de la RM', 'PR-012'], ['E02', 'P001 cancel·la el consentiment', null], ['E03', 'PET fora de servei un dia', null],
-  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P001 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
+  ['E04', "L'informe de RM triga 3 dies més", null], ['E05', 'P003 només pot dt i dv al matí', null], ['E06', 'PET bloquejat febrer i març', 'PR-013'],
 ]
 let missatge = ''
 
 async function simular(id, prop) {
-  // E02, E04 i E05 es proven des de la pantalla on es fan (i allà truquen al motor si està connectat)
-  const destins = { E02: 'ruta.html?id=P001', E04: `protocol.html?mode=editar&id=${estudiActiu()}`, E05: 'ruta.html?id=P001' }
-  if (destins[id]) { window.location.href = destins[id]; return }
+  // E02: el participant ho demana des de la seva vista (botó «Vull retirar el consentiment»)
+  if (id === 'E02' && EN_LINIA) { window.location.href = 'participant.html'; return }
   if (EN_LINIA) {
-    // El motor replanifica amb la incidència i obrim la proposta que en surt
-    pensant(`Simulant ${id} i buscant alternatives…`)
+    // Fa a la base de dades el que passaria de veritat; coordinació ho veu a Avisos i demana alternatives des d'allà
     try {
-      const r = await api('POST', '/incidents', { scenario: id })
-      window.location.href = 'proposta.html?id=' + r.proposal.id
+      await api('POST', '/demo/incidents/' + id)
+      window.location.href = 'avisos.html'
     } catch (e) {
       missatge = `${id}: ${e.message}`
       dibuixa()
     }
     return
   }
+  const destins = { E02: 'ruta.html?id=P001', E04: `protocol.html?mode=editar&id=${estudiActiu()}`, E05: 'ruta.html?id=P001' }
+  if (destins[id]) { window.location.href = destins[id]; return }
   // Amb doble clic només hi ha proposta d'exemple per a E01 i E06
   if (prop) { window.location.href = 'proposta.html?id=' + prop; return }
   missatge = `${id}: encara no hi ha proposta d'exemple per a aquest escenari. Sortirà quan el motor estigui connectat.`
@@ -71,8 +71,8 @@ async function gestioReal(id, est) {
     }
     if (id === 'E07') pensant('Neuropsicologia tanca una franja i el motor busca com replanificar…')
     const r = await api('POST', '/demo/scenarios/' + id)
-    if (id === 'E07') window.location.href = 'proposta.html?id=' + r.proposal_id
-    else if (id === 'E08') window.location.href = 'agenda.html#seccions'
+    if (id === 'E07') window.location.href = 'avisos.html'
+    else if (id === 'E08') window.location.href = 'avisos.html'
     else if (id === 'E11') window.location.href = `planificar.html?id=${est}`
     else if (id === 'E09' && !r.alert) { missatge = r.message; dibuixa() }
     else window.location.href = 'avisos.html'
@@ -110,7 +110,7 @@ function dibuixa() {
       <div class="fila" style="gap:8px;margin-top:12px">
         ${ESCENARIS.map(([id, t, prop]) => `<button class="btn ${id === 'E06' ? 'vermell' : ''}" style="min-height:40px" onclick="simular('${id}', ${prop ? `'${prop}'` : 'null'})">${id} · ${t}</button>`).join('')}
       </div>
-      <p class="muted" style="margin-top:14px;font-size:12px">E02, E04 i E05 t'obren la pantalla on es fan. ${EN_LINIA ? "Connectat a l'API: el motor calcula de veritat (pot trigar fins a un minut)." : "Obert amb doble clic: només hi ha proposta d'exemple per a E01 i E06."}</p>
+      <p class="muted" style="margin-top:14px;font-size:12px">${EN_LINIA ? "E02 t'obre la vista de P001 (hi ha el botó de retirar el consentiment). Els altres fan el canvi a la base de dades i l'avís arriba a coordinació; les alternatives es calculen quan les demanes des d'Avisos." : "Obert amb doble clic: només hi ha proposta d'exemple per a E01 i E06."}</p>
     </section>
     <section class="card"><p class="eyebrow">Gestió i modularitat (E07–E12)</p>
       <div style="display:flex;flex-direction:column;margin-top:6px">

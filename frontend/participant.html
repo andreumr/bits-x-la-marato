@@ -31,13 +31,13 @@
 // i xatejar amb l'equip. Les seves sol·licituds no canvien res fins que coordinació valida.
 fixaRol('participant', 'participant:P001')
 const pid = rolActual().split(':')[1]
-let ruta = null, xat = [], mode = '', modeCita = '', oberta = '', text = '', avis = '', treballant = false
+let retirada = 'none', entesRetirada = false, ruta = null, xat = [], mode = '', modeCita = '', oberta = '', text = '', avis = '', treballant = false
 
 const durada = (a) => { const m = (Number(a.end.slice(0, 2)) * 60 + Number(a.end.slice(3, 5))) - (Number(a.start.slice(0, 2)) * 60 + Number(a.start.slice(3, 5))); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min` }
 
 async function carregaTot() {
-  const [r, x] = await Promise.all([apiRol('GET', `/participants/${pid}`), apiRol('GET', `/participants/${pid}/messages`)])
-  ruta = r; xat = x.items
+  const [r, x, w] = await Promise.all([apiRol('GET', `/participants/${pid}`), apiRol('GET', `/participants/${pid}/messages`), apiRol('GET', `/participants/${pid}/withdrawal`)])
+  ruta = r; xat = x.items; retirada = w.state
 }
 XAT.recarrega = carregaTot
 
@@ -46,7 +46,8 @@ const estatChip = (a) => a.status === 'confirmed' ? '<span class="chip verd">✓
 
 function dibuixa() {
   const avui = D.meta.today
-  const cites = ruta.appointments.filter((a) => a.status !== 'cancelled' && a.status !== 'done' && a.date >= avui).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+  const retirat = retirada === 'withdrawn'
+  const cites = retirat ? [] : ruta.appointments.filter((a) => a.status !== 'cancelled' && a.status !== 'done' && a.date >= avui).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
   const prop = cites[0], altres = cites.slice(1)
   pinta(`
     <div class="barra"><a href="participant.html" class="logo"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="22" height="22" rx="7" fill="#1F2750"/><rect x="15" y="15" width="17" height="17" rx="6" fill="#8E9BE8"/></svg><span>Assaig<b>Hub</b></span></a>
@@ -59,15 +60,40 @@ function dibuixa() {
         <p class="lloc">${esc(prop.location?.room || '')} · Edifici ${esc(prop.location?.building || '')}</p>
         <div style="margin-top:14px">${estatChip(prop)}</div></section>
       ${accions(prop)}`
+    : retirat ? '<section class="card" style="background:#EEF0F4;color:#6B7088"><p style="font-size:20px;font-weight:700">Has retirat el consentiment</p><p style="margin-top:8px;font-size:16px">Les teves cites s\'han cancel·lat i ja no formes part de l\'assaig. Gràcies pel teu temps.</p></section>'
     : '<section class="card"><p style="font-size:20px;font-weight:700">Encara no tens cites planificades</p><p class="muted" style="margin-top:8px;font-size:16px">Quan l\'equip ho planifiqui, les veuràs aquí.</p></section>'}
     ${altres.length ? `<section class="card"><p class="eyebrow">Les següents cites</p><p class="muted" style="font-size:14px;margin-top:4px">Toca una cita per confirmar-la, canviar-la o anul·lar-la.</p>${altres.slice(0, 12).map((a) => `<div>
         <div class="fila-cita" onclick="oberta='${oberta === a.id ? '' : a.id}';mode='';dibuixa()"><div class="data">${MESOS[_d(a.date).getUTCMonth()]}<b>${numDia(a.date)}</b></div>
           <div style="flex:1"><p style="font-size:17px;font-weight:700">${esc(a.activity_name)}</p><p class="muted" style="font-size:14px;margin-top:2px">${a.start} · ${durada(a)}${a.provisional ? ' · provisional' : ''}${pendent(a) ? ' · <b style="color:var(--taronja-text)">canvi demanat</b>' : ''}</p></div><span class="muted" aria-hidden="true">${oberta === a.id ? '▴' : '▾'}</span></div>
         ${oberta === a.id ? `<div style="padding:4px 0 14px">${accions(a, true)}</div>` : ''}</div>`).join('')}</section>` : ''}
+    ${consentimentHtml()}
     <section class="card"><p class="eyebrow">Missatges amb l'equip</p>
       <p class="muted" style="font-size:14px;margin:4px 0 12px">Aquí veus tot el que heu parlat, també les teves sol·licituds de canvi de cita.</p>
       ${xatHtml(xat, 'participant', true)}</section>`)
   xatAlFinal()
+}
+
+function consentimentHtml() {
+  if (retirada === 'withdrawn') return ''
+  if (retirada === 'pending') return '<div class="avis taronja"><span class="punt taronja"></span><p style="flex:1;font-size:16px"><b>Has sol·licitat retirar el consentiment.</b> L\'equip ho ha de validar. Fins que ho faci, les teves cites es mantenen.</p></div>'
+  if (mode === 'retirada') return `<section class="card" style="border:1.5px solid var(--vermell)"><p style="font-size:20px;font-weight:700;color:var(--vermell)">Vols retirar el teu consentiment?</p>
+    <p style="font-size:15px;margin:8px 0;line-height:1.5"><b>Aquesta decisió és irreversible.</b> Si l'equip la valida, deixaràs de participar en l'assaig, es cancel·laran totes les teves cites futures i no es podran tornar a planificar. Les dades ja recollides es conserven segons la normativa.</p>
+    <p class="muted" style="font-size:14px;margin-bottom:12px">Si només necessites canviar un dia, tria «Altre dia» a la cita. Això és un altre pas.</p>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-bottom:14px"><input type="checkbox" style="width:22px;height:22px;flex:none" ${entesRetirada ? 'checked' : ''} onchange="entesRetirada=this.checked;dibuixa()"> Entenc que no es pot desfer.</label>
+    <div style="display:flex;flex-direction:column;gap:8px"><button class="btn vermell gran" ${entesRetirada && !treballant ? '' : 'disabled'} onclick="demanaRetirada()">${treballant ? 'Enviant…' : 'Sol·licitar la retirada del consentiment'}</button>
+      <button class="btn blanc gran" onclick="mode='';entesRetirada=false;dibuixa()">Enrere</button></div></section>`
+  return `<section class="card"><p class="eyebrow">El teu consentiment</p><p class="muted" style="font-size:14px;margin:4px 0 12px">Pots retirar-lo en qualsevol moment. L'equip ho haurà de validar.</p>
+    <button class="btn blanc gran" style="color:var(--vermell)" onclick="mode='retirada';entesRetirada=false;dibuixa()">Vull retirar el consentiment</button></section>`
+}
+async function demanaRetirada() {
+  treballant = true; dibuixa()
+  try {
+    await apiRol('POST', `/participants/${pid}/withdrawal-request`)
+    avis = 'Sol·licitud enviada. L\'equip la revisarà i t\'ho confirmarà.'
+    mode = ''; entesRetirada = false
+    await carregaTot()
+  } catch (e) { avis = `No s'ha pogut enviar: ${esc(e.message)}` }
+  treballant = false; dibuixa()
 }
 
 function accions(a, petit) {
