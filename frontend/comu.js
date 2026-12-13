@@ -192,7 +192,7 @@ function htmlSenseProgramar(llista) {
 
 /* ---------- Barra lateral (igual a totes les pàgines) ---------- */
 function lateral(actiu) {
-  const pendents = D.alerts ? D.alerts.items.filter((a) => alerta(a.type).urgent).length : (D.proposals_pending?.items.length || 0)
+  const pendents = D.alerts ? D.alerts.items.filter((a) => alerta(a.type).urgent).length + (D.requests?.items || []).filter((r) => r.type !== 'question' && !r.proposal_id).length : (D.proposals_pending?.items.length || 0)
   const items = [
     ['inici', 'index.html', 'Inici', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
     ['estudis', 'estudis.html', 'Estudis i protocols', '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>'],
@@ -360,7 +360,7 @@ const iso10 = (x) => (x || '').slice(0, 10)
 function dataAfectada(propostaId, citaId) {
   const p = propostaId && proposta(propostaId)
   if (p) {
-    const dates = (p.alternatives?.[0]?.diff || []).map((x) => x.before?.date).filter(Boolean).sort()
+    const dates = (p.alternatives?.[0]?.diff || []).map((x) => x.before?.date || x.after?.date).filter(Boolean).sort()
     if (dates.length) return dates[0]
     const inc = [D.incident_E01_created, D.incident_E06_created].map((x) => x?.incident).find((i) => i && i.id === p.reason?.id)
     if (inc) return inc.date_from
@@ -400,7 +400,7 @@ function llistaAvisos(estudi) {
     titol: 'Missatge del participant', text: `«${r.message}»`, creat: r.created_at, afectada: null,
     href: 'ruta.html?id=' + r.participant_id + '#xat', accio: 'Respondre',
   }) : ({
-    k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: '' }, urgent: false, prioritat: 50,
+    k: 'sol', estudi: estudiDe(r.participant_id), tipus: { label: r.participant_id, chip: 'vermell-suau', punt: 'vermell' }, urgent: true, prioritat: 50,
     titol: r.type === 'cancel' ? 'Cancel·lació de cita' : 'Canvi de cita', text: `«${r.message}» · la cita es manté fins que validis.`,
     creat: r.created_at, afectada: dataAfectada(r.proposal_id, r.appointment_id),
     href: r.proposal_id ? href(r.proposal_id) : 'proposta.html?calc=req:' + r.id, accio: 'Veure alternatives',

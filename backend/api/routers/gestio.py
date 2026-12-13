@@ -795,46 +795,29 @@ def demo_incident(scenario: str, conn=Depends(get_conn)):
 
 
 # ------------------------------------------------------------------ E11: un altre estudi que comparteix recursos
-EXTERNAL_ID = "ESTUDI-FICTICI"
+EXTERNAL_ID = "PILOT-01"
 
 
 def _create_external_study(conn) -> dict:
+    """E11: nou estudi (protocol clonat) amb un participant sense cites. Calibrat perquè, un cop planificats
+    els 9 participants de l'estudi inicial, planificar-lo mogui unes poques cites de l'estudi anterior."""
     if repo.get_study(conn, EXTERNAL_ID):
-        raise ApiError(409, "already_exists", "L'estudi fictici ja existeix. Reinicia la demo per tornar-lo a crear.")
-    base = next((repo.get_protocol(conn, s) for s in repo.study_ids(conn) if repo.get_protocol(conn, s)), None)
+        raise ApiError(409, "already_exists", "L'estudi nou ja existeix. Reinicia la demo per tornar-lo a crear.")
+    base_id = next((s for s in repo.study_ids(conn) if repo.get_protocol(conn, s)), None)
+    base = repo.get_protocol(conn, base_id) if base_id else None
     if not base:
         raise ApiError(409, "no_protocol", "Cal almenys un protocol publicat.")
-    t = repo.today(conn)
-    # cites que ocupen el PET dies on el nostre estudi voldria venir
-    wanted = [("PET", ("PET01", "PET_SALA"), "08:00", "10:00")] * 4   # només PET: la RM és molt escassa i bloquejaria l'estudi
-    slots = {}
-    for kind, rids, s, e in wanted:
-        days = sorted({x["date"] for x in repo.calendar_slots(conn, *_month_bounds(_month_after(t, 2)), [rids[0]])
-                       if x["status"] == "FREE" and x["start"] <= s and x["end"] >= e and x["date"] > t})
-        used = {(a[0], a[1]) for a in slots.values()}
-        pick = next((d for d in days if (d, rids[0]) not in used), None)
-        if pick:
-            slots[len(slots)] = (pick, rids[0], rids, s, e)
-    if not slots:
-        raise ApiError(409, "no_free_slots", "No hi ha franges lliures a PET/RM per crear l'estudi fictici.")
-    proto = copy.deepcopy(base)
+    if not repo.list_appointments(conn, "2000-01-01", "2999-12-31"):
+        raise ApiError(409, "base_not_planned", "Primer planifica els participants de l'estudi inicial i valida la proposta.")
+    name = "Estudi nou (altre promotor)"
     with transaction(conn):
-        repo.create_study(conn, EXTERNAL_ID, "Estudi fictici (altre promotor)", "Promotor extern")
-        repo.publish_protocol(conn, EXTERNAL_ID, "1.0", {**proto, "name": "Estudi fictici (altre promotor)",
-                                                          "sponsor": "Promotor extern"})
-        created = []
-        for n, (day, rid, rids, s, e) in enumerate(slots.values(), 1):
-            pid = f"F{n:03d}"
-            repo.insert_participant(conn, {"id": pid, "study_id": EXTERNAL_ID, "status": "finished",   # no es replanifica: només ocupa recursos
-                                           
-                                           "d0_preferred": day, "d0_min": day, "d0_max": day, "d0": day,
-                                           "max_active_min_day": 240, "attributes": {},
-                                           "availability": [{"weekday": w, "start": "08:00", "end": "15:00"} for w in range(1, 6)]})
-            aid = repo.insert_appointment(conn, {
-                "participant_id": pid, "visit_id": "B", "activity_id": "A06" if rid.startswith("PET") else "A05",
-                "date": day, "start": s, "end": e, "resource_ids": list(rids), "status": "confirmed",
-                "provisional": False})
-            created.append({"id": aid, "participant_id": pid, "date": day, "start": s, "end": e, "resource_ids": list(rids)})
-        _log(conn, "study", EXTERNAL_ID, None, {"appointments": [c["id"] for c in created]},
-             "Entra un estudi que comparteix recursos")
-    return {"study_id": EXTERNAL_ID, "appointments": created}
+        repo.create_study(conn, EXTERNAL_ID, name, "Promotor extern")
+        repo.publish_protocol(conn, EXTERNAL_ID, "1.0", {**copy.deepcopy(base), "name": name,
+                                                          "sponsor": "Promotor extern", "study_id": EXTERNAL_ID})
+        pid = repo.new_participant_id(conn, EXTERNAL_ID, "P001")
+        repo.insert_participant(conn, {"id": pid, "study_id": EXTERNAL_ID, "status": "screening",
+                                       "d0_preferred": "2027-02-28", "d0_min": "2027-02-27", "d0_max": "2027-03-01",
+                                       "attributes": {"accepta_tau": False},
+                                       "availability": [{"weekday": w, "start": "08:00", "end": "15:00"} for w in range(1, 6)]})
+        _log(conn, "study", EXTERNAL_ID, None, {"participants": [pid]}, "Entra un estudi nou que comparteix recursos")
+    return {"study_id": EXTERNAL_ID, "participants": [pid]}

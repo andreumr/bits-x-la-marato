@@ -33,7 +33,7 @@ function dibuixa() {
       estudis: estudisDe([r.participant_id]), tipus: { label: 'Missatge', chip: '', punt: '' }, prioritat: 50,
       titol: `${r.participant_id} t'ha escrit`, text: `«${r.message}»`, href: `ruta.html?id=${r.participant_id}#xat`, accio: 'Respondre',
     }) : ({
-      estudis: estudisDe([r.participant_id]), tipus: { label: 'Sol·licitud', chip: '', punt: '' }, prioritat: 50,
+      estudis: estudisDe([r.participant_id]), tipus: { label: 'Sol·licitud', chip: 'vermell-suau', punt: 'vermell', urgent: true }, prioritat: 50,
       titol: `${r.participant_id} demana ${r.type === 'cancel' ? 'cancel·lar' : 'canviar'} una cita`, text: `«${r.message}»`,
       href: `proposta.html?calc=req:${r.id}`, accio: 'Veure alternatives',
     })),

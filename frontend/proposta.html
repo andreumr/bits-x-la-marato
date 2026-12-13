@@ -211,6 +211,7 @@ function accionsInviable() {
 
 inicia(async () => {
   await carregaComuna()
+  lateral(param('estudi') ? 'estudis' : 'propostes')
   // Sol·licitud encara sense proposta (d'un participant o d'un responsable de secció): el motor la calcula ara, que coordinació l'obre
   if (param('calc') && EN_LINIA) {
     const [tipus, cid] = param('calc').split(':')

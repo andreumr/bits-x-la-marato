@@ -24,6 +24,8 @@ let missatge = ''
 async function simular(id, prop) {
   // E02: el participant ho demana des de la seva vista (botó «Vull retirar el consentiment»)
   if (id === 'E02' && EN_LINIA) { window.location.href = 'participant.html'; return }
+  // E04: el coordinador edita l'activitat (durada de l'informe de RM) al protocol i veu els avisos que en surten
+  if (id === 'E04' && EN_LINIA) { window.location.href = `protocol.html?mode=editar&id=${estudiActiu()}`; return }
   if (EN_LINIA) {
     // Fa a la base de dades el que passaria de veritat; coordinació ho veu a Avisos i demana alternatives des d'allà
     try {
@@ -54,7 +56,7 @@ const GESTIO = [
   ['E08', 'Disponibilitat del mes següent sense actualitzar', 'Mostra l\'estat per secció i el recordatori'],
   ['E09', 'La demanda de PET supera la capacitat', 'Mostra l\'alerta preventiva'],
   ['E10', 'P001 demana canviar una cita', 'Crea la sol·licitud'],
-  ['E11', 'Entra un estudi fictici que comparteix recursos', 'Afegeix les seves cites i obre Planificar'],
+  ['E11', 'Entra un estudi nou que comparteix recursos', 'Crea l\'estudi amb un participant nou i obre Planificar: mou unes poques cites de l\'anterior'],
   ['E12', 'Visita completada amb un esdeveniment advers actiu', 'Genera un avís i marca la fitxa de P001'],
 ]
 
@@ -73,7 +75,7 @@ async function gestioReal(id, est) {
     const r = await api('POST', '/demo/scenarios/' + id)
     if (id === 'E07') window.location.href = 'avisos.html'
     else if (id === 'E08') window.location.href = 'avisos.html'
-    else if (id === 'E11') window.location.href = `planificar.html?id=${est}`
+    else if (id === 'E11') window.location.href = 'planificar.html?id=PILOT-01'
     else if (id === 'E09' && !r.alert) { missatge = r.message; dibuixa() }
     else window.location.href = 'avisos.html'
   } catch (e) { missatge = `${id}: ${e.message}`; dibuixa() }
