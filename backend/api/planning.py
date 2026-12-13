@@ -65,6 +65,7 @@ def _same_people(conn, core: dict, participant_ids: list[str] | None) -> bool:
     consentiment després de calcular-lo) i, en una planificació inicial, planifica exactament qui s'ha demanat."""
     from backend.db import repo
     status = {p["id"]: p["status"] for p in repo.participant_records(conn)}
+    planned = {a["participant_id"] for a in repo.list_appointments(conn, enrich=False) if a["status"] != "cancelled"}
     for alt in core.get("alternatives", []):
         touched = {d["participant_id"] for d in alt.get("diff", [])}
         if any(status.get(p) in INACTIVE or p not in status for p in touched):
@@ -72,6 +73,8 @@ def _same_people(conn, core: dict, participant_ids: list[str] | None) -> bool:
         created = {d["participant_id"] for d in alt.get("diff", []) if d["action"] == "create"}
         if participant_ids and created != set(participant_ids):
             return False
+        if not participant_ids and created - planned:
+            return False  # una replanificació no planifica qui encara no té cites
     return True
 
 
